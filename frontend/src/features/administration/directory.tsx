@@ -1,0 +1,664 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { apiClient } from '../../app/configuration/api.ts'
+import { ApiError } from '../../services/api/api-error.ts'
+import { useSession } from '../session/session.tsx'
+import { Workspace } from '../shell/Workspace.tsx'
+
+type ViewMode = 'table' | 'cards'
+type Screen = 'list' | 'create' | 'edit'
+
+interface Membership {
+  companyId: string
+  legalName: string
+}
+
+interface Assignment {
+  assignmentId: string
+  code: string
+  name: string
+  companyId: string | null
+}
+
+interface Person {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string | null
+  isActive: boolean
+  accountStatus: string
+  createdAt: string
+  lastLoginAt: string | null
+  companies: Membership[]
+  roles: Assignment[]
+}
+
+interface CompanyOption {
+  id: string
+  legalName: string
+}
+
+interface RoleOption {
+  code: string
+  name: string
+  permissions: string[]
+}
+
+export function UsersPage() {
+  return <Directory kind="accounts" />
+}
+
+export function PersonnelPage() {
+  return <Directory kind="staff" />
+}
+
+function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
+  const { load } = useSession()
+  const canManage = load.phase === 'ready' && load.session.permissions.includes('users.manage')
+  const title = kind === 'staff' ? 'Personal' : 'Plataforma web'
+  const description = kind === 'staff'
+    ? 'Directorio centralizado del personal registrado en la organización.'
+    : 'Administra las cuentas de acceso, empresas asociadas, roles y permisos de los usuarios de la plataforma.'
+  const endpoint = kind === 'staff' ? '/api/v1/staff' : '/api/v1/users'
+  const [people, setPeople] = useState<Person[]>([])
+  const [companies, setCompanies] = useState<CompanyOption[]>([])
+  const [roles, setRoles] = useState<RoleOption[]>([])
+  const [mode, setMode] = useState<ViewMode>('table')
+  const [screen, setScreen] = useState<Screen>('list')
+  const [selected, setSelected] = useState<Person | null>(null)
+  const [detail, setDetail] = useState<Person | null>(null)
+  const [accessFor, setAccessFor] = useState<Person | null>(null)
+  const [confirm, setConfirm] = useState<Person | null>(null)
+  const [query, setQuery] = useState('')
+  const [companyFilter, setCompanyFilter] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [sortKey, setSortKey] = useState<'name' | 'createdAt'>('name')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', companyId: '', roleCode: '' })
+
+  async function reload() {
+    const body = await apiClient.getJson(endpoint)
+    if (Array.isArray(body)) {
+      const next = body.filter(isPerson)
+      setPeople(next)
+      setSelected((current) => (current ? next.find((item) => item.id === current.id) ?? current : current))
+      setAccessFor((current) => (current ? next.find((item) => item.id === current.id) ?? null : current))
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    void reload().catch((caught: unknown) => {
+      if (active) setError(messageOf(caught))
+    })
+    if (canManage) {
+      void apiClient.getJson('/api/v1/companies').then((body) => {
+        if (active && Array.isArray(body)) setCompanies(body.filter(isCompany))
+      })
+      void apiClient.getJson('/api/v1/access/roles').then((body) => {
+        if (active && Array.isArray(body)) setRoles(body.filter(isRole))
+      })
+    }
+    return () => {
+      active = false
+    }
+  }, [canManage, endpoint])
+
+  const companyChoices = companies.length > 0
+    ? companies
+    : uniqueCompanies(people)
+  const roleChoices = roles.length > 0
+    ? roles.map((role) => ({ code: role.code, name: role.name }))
+    : uniqueRoles(people)
+
+  const filtered = useMemo(() => {
+    const text = query.trim().toLocaleLowerCase('es')
+    const rows = people.filter((person) => {
+      const haystack = `${person.firstName} ${person.lastName} ${person.email} ${person.companies.map((item) => item.legalName).join(' ')}`
+      if (text && !haystack.toLocaleLowerCase('es').includes(text)) return false
+      if (companyFilter && !person.companies.some((item) => item.companyId === companyFilter || item.legalName === companyFilter)) return false
+      if (roleFilter && !person.roles.some((item) => item.code === roleFilter || item.name === roleFilter)) return false
+      if (statusFilter && person.accountStatus !== statusFilter) return false
+      return true
+    })
+    rows.sort((left, right) => {
+      const result = sortKey === 'name'
+        ? `${left.lastName} ${left.firstName}`.localeCompare(`${right.lastName} ${right.firstName}`, 'es')
+        : new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
+      return sortDir === 'asc' ? result : -result
+    })
+    return rows
+  }, [people, query, companyFilter, roleFilter, statusFilter, sortKey, sortDir])
+
+  const pageSize = 8
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = Math.min(page, pageCount - 1)
+  const pageRows = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize)
+
+  function openCreate() {
+    setForm({ firstName: '', lastName: '', email: '', phone: '', companyId: '', roleCode: '' })
+    setError(null)
+    setScreen('create')
+  }
+
+  function openEdit(person: Person) {
+    setSelected(person)
+    setDetail(null)
+    setForm({
+      firstName: person.firstName,
+      lastName: person.lastName,
+      email: person.email,
+      phone: person.phone ?? '',
+      companyId: person.companies[0]?.companyId ?? '',
+      roleCode: person.roles[0]?.code ?? '',
+    })
+    setError(null)
+    setScreen('edit')
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    try {
+      if (screen === 'create') {
+        await apiClient.postJson('/api/v1/users', {
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim() || undefined,
+          companyId: form.companyId,
+          roleCode: form.roleCode,
+        })
+        setNotice('El registro quedó pendiente de activación y se envió la invitación.')
+      } else if (selected) {
+        await apiClient.patchJson(`/api/v1/users/${selected.id}`, {
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          phone: form.phone.trim(),
+        })
+        setNotice('Los datos se actualizaron.')
+      }
+      setScreen('list')
+      await reload()
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }
+
+  async function changeActive(person: Person) {
+    setError(null)
+    try {
+      await apiClient.patchJson(`/api/v1/users/${person.id}`, { isActive: !person.isActive })
+      setNotice(person.isActive ? 'El registro quedó inactivo.' : 'El registro quedó activo.')
+      setConfirm(null)
+      await reload()
+    } catch (caught) {
+      setConfirm(null)
+      setError(messageOf(caught))
+    }
+  }
+
+  function toggleSort(key: 'name' | 'createdAt') {
+    setPage(0)
+    if (sortKey === key) {
+      setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortKey(key)
+      setSortDir('asc')
+    }
+  }
+
+  if (screen !== 'list' && canManage) {
+    return (
+      <Workspace title={title}>
+        <form className="mx-auto max-w-2xl rounded-2xl border border-[#E3EAF1] bg-white p-6 shadow-sm" onSubmit={(event) => void save(event)}>
+          <button type="button" className="text-[13px] font-semibold text-tech" onClick={() => setScreen('list')}>Volver al listado</button>
+          <h2 className="mt-3 text-[24px] font-semibold text-navy">{screen === 'create' ? (kind === 'staff' ? 'Registrar personal' : 'Registrar usuario') : 'Editar registro'}</h2>
+          <p className="mt-2 text-[14px] leading-6 text-muted">
+            {screen === 'create'
+              ? 'La persona y su cuenta de acceso son el mismo registro. Al guardar queda pendiente y recibe la invitación por correo, sin contraseña.'
+              : 'El correo identifica la cuenta y se mantiene. La activación pendiente se resuelve desde la invitación.'}
+          </p>
+          <fieldset className="mt-6">
+            <legend className="text-[13px] font-semibold tracking-wide text-muted uppercase">Datos de la persona</legend>
+            <Field label="Nombres" value={form.firstName} onChange={(value) => setForm({ ...form, firstName: value })} required />
+            <Field label="Apellidos" value={form.lastName} onChange={(value) => setForm({ ...form, lastName: value })} required />
+            {screen === 'create' ? <Field label="Correo electrónico" value={form.email} onChange={(value) => setForm({ ...form, email: value })} required type="email" /> : <p className="mt-3 text-sm text-muted">{form.email}</p>}
+            <Field label="Teléfono" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
+          </fieldset>
+          {screen === 'create' ? (
+            <fieldset className="mt-6">
+              <legend className="text-[13px] font-semibold tracking-wide text-muted uppercase">Configuración de acceso</legend>
+              <Select label="Empresa" value={form.companyId} onChange={(value) => setForm({ ...form, companyId: value })} options={companies.map((company) => ({ value: company.id, label: company.legalName }))} />
+              <Select label="Rol inicial" value={form.roleCode} onChange={(value) => setForm({ ...form, roleCode: value })} options={roles.map((role) => ({ value: role.code, label: role.name }))} />
+              <p className="mt-3 text-[13px] text-muted">Estado inicial: pendiente de activación. La cuenta no puede ingresar hasta aceptar la invitación.</p>
+            </fieldset>
+          ) : null}
+          {error ? <p role="alert" className="mt-4 text-sm text-red-800">{error}</p> : null}
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" className="h-10 rounded-lg border border-[#D5DEE8] px-4 text-[14px] font-semibold text-navy" onClick={() => setScreen('list')}>Cancelar</button>
+            <button type="submit" className="h-10 rounded-lg bg-tech px-4 text-[14px] font-semibold text-white">Guardar</button>
+          </div>
+        </form>
+      </Workspace>
+    )
+  }
+
+  return (
+    <Workspace title={title}>
+      <section>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[24px] font-semibold text-navy">{title}</h2>
+            <p className="mt-1 max-w-2xl text-[14px] leading-6 text-muted">{description}</p>
+          </div>
+          {canManage ? (
+            <button type="button" className="h-10 rounded-lg bg-tech px-4 text-[14px] font-semibold text-white" onClick={openCreate}>
+              {kind === 'staff' ? '+ Registrar personal' : '+ Registrar usuario'}
+            </button>
+          ) : null}
+        </div>
+        {notice ? <p className="mt-4 text-sm text-tech">{notice}</p> : null}
+        {error ? <p role="alert" className="mt-4 text-sm text-red-800">{error}</p> : null}
+        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <input
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#D5DEE8] bg-white px-4 text-[14px] text-navy outline-none"
+            placeholder="Buscar por nombre, correo o empresa"
+            value={query}
+            onChange={(event) => { setPage(0); setQuery(event.target.value) }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Filter value={companyFilter} onChange={(value) => { setPage(0); setCompanyFilter(value) }} label="Empresa" options={companyChoices.map((item) => ({ value: 'id' in item ? item.id : item.companyId, label: item.legalName }))} />
+            <Filter value={roleFilter} onChange={(value) => { setPage(0); setRoleFilter(value) }} label="Rol" options={roleChoices.map((item) => ({ value: item.code, label: item.name }))} />
+            <Filter value={statusFilter} onChange={(value) => { setPage(0); setStatusFilter(value) }} label="Estado" options={[{ value: 'ACTIVE', label: 'Activo' }, { value: 'PENDING_ACTIVATION', label: 'Pendiente' }, { value: 'INACTIVE', label: 'Inactivo' }]} />
+            <ViewSwitch mode={mode} onChange={setMode} />
+          </div>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-[#D5DEE8] bg-white px-6 py-12 text-center">
+            <p className="text-sm text-muted">No hay registros que coincidan con la consulta.</p>
+            {canManage ? <button type="button" className="mt-4 text-sm font-semibold text-tech" onClick={openCreate}>{kind === 'staff' ? 'Registrar personal' : 'Registrar usuario'}</button> : null}
+          </div>
+        ) : mode === 'table' ? (
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-[#E3EAF1] bg-white">
+            <table className="w-full min-w-[920px] text-left text-[14px]">
+              <thead className="bg-[#F7F9FC] text-[12px] tracking-wide text-muted uppercase">
+                <tr>
+                  <th className="px-4 py-3"><SortButton label={kind === 'staff' ? 'Personal' : 'Usuario'} active={sortKey === 'name'} dir={sortDir} onClick={() => toggleSort('name')} /></th>
+                  {kind === 'staff' ? <th className="px-4 py-3">Correo</th> : null}
+                  <th className="px-4 py-3">Empresa</th>
+                  <th className="px-4 py-3">Rol</th>
+                  <th className="px-4 py-3">Estado</th>
+                  {kind === 'accounts' ? <th className="px-4 py-3">Activación</th> : null}
+                  <th className="px-4 py-3"><SortButton label="Registro" active={sortKey === 'createdAt'} dir={sortDir} onClick={() => toggleSort('createdAt')} /></th>
+                  {kind === 'accounts' ? <th className="px-4 py-3">Último acceso</th> : null}
+                  <th className="px-4 py-3">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((person) => (
+                  <tr key={person.id} className="border-t border-[#EEF2F6] hover:bg-[#F8FBFE]">
+                    <td className="px-4 py-3">
+                      <span className="flex items-center gap-3">
+                        <Avatar person={person} />
+                        <span>
+                          <span className="block font-semibold text-navy">{person.firstName} {person.lastName}</span>
+                          {kind === 'accounts' ? <span className="block text-[13px] text-muted">{person.email}</span> : null}
+                        </span>
+                      </span>
+                    </td>
+                    {kind === 'staff' ? <td className="px-4 py-3 text-muted">{person.email}</td> : null}
+                    <td className="px-4 py-3">{names(person.companies.map((item) => item.legalName))}</td>
+                    <td className="px-4 py-3">{names(person.roles.map((item) => item.name))}</td>
+                    <td className="px-4 py-3"><StatusBadge status={person.accountStatus} active={person.isActive} /></td>
+                    {kind === 'accounts' ? <td className="px-4 py-3 text-[13px]">{activationLabel(person.accountStatus)}</td> : null}
+                    <td className="px-4 py-3 text-[13px] text-muted">{formatDate(person.createdAt)}</td>
+                    {kind === 'accounts' ? <td className="px-4 py-3 text-[13px] text-muted">{person.lastLoginAt ? formatDate(person.lastLoginAt) : 'Sin acceso'}</td> : null}
+                    <td className="px-4 py-3"><RowMenu person={person} kind={kind} canManage={canManage} onView={() => setDetail(person)} onEdit={() => openEdit(person)} onAccess={() => setAccessFor(person)} onConfirm={() => setConfirm(person)} onResend={() => void resend(person, setNotice, setError)} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {pageRows.map((person) => (
+              <article key={person.id} className="flex min-h-64 flex-col rounded-2xl border border-[#E3EAF1] bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <Avatar person={person} />
+                  <StatusBadge status={person.accountStatus} active={person.isActive} />
+                </div>
+                <h3 className="mt-4 text-[18px] font-semibold text-navy">{person.firstName} {person.lastName}</h3>
+                <p className="text-[14px] text-muted">{person.email}</p>
+                <dl className="mt-4 flex flex-col gap-1 text-[13px] text-navy">
+                  <div>Empresa: {names(person.companies.map((item) => item.legalName))}</div>
+                  <div>Rol: {names(person.roles.map((item) => item.name))}</div>
+                  <div>Activación: {activationLabel(person.accountStatus)}</div>
+                  <div>Registro: {formatDate(person.createdAt)}</div>
+                </dl>
+                <div className="mt-auto flex items-center gap-3 border-t border-[#EEF2F6] pt-3">
+                  <button type="button" className="text-[13px] font-semibold text-tech" onClick={() => setDetail(person)}>Ver detalles</button>
+                  {canManage ? <button type="button" className="text-[13px] font-semibold text-tech" onClick={() => openEdit(person)}>Editar</button> : null}
+                  {canManage && kind === 'accounts' ? <button type="button" className="text-[13px] font-semibold text-navy" onClick={() => setAccessFor(person)}>Administrar acceso</button> : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
+          <span>{filtered.length} registros</span>
+          <div className="flex gap-2">
+            <button type="button" className="rounded-lg border border-[#D5DEE8] bg-white px-3 py-1 disabled:opacity-40" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Anterior</button>
+            <span className="px-2 py-1">{safePage + 1} / {pageCount}</span>
+            <button type="button" className="rounded-lg border border-[#D5DEE8] bg-white px-3 py-1 disabled:opacity-40" disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>Siguiente</button>
+          </div>
+        </div>
+      </section>
+      {detail ? <DetailDialog person={detail} onClose={() => setDetail(null)} onEdit={canManage ? () => openEdit(detail) : undefined} /> : null}
+      {accessFor && kind === 'accounts' ? (
+        <AccessDialog
+          person={accessFor}
+          companies={companies}
+          roles={roles}
+          onClose={() => setAccessFor(null)}
+          onSaved={async (message) => {
+            setNotice(message)
+            await reload()
+          }}
+          onError={setError}
+        />
+      ) : null}
+      {confirm ? (
+        <ConfirmDialog
+          title={confirm.isActive ? 'Desactivar registro' : 'Activar registro'}
+          body={confirm.accountStatus === 'PENDING_ACTIVATION' && !confirm.isActive
+            ? 'Una invitación pendiente se acepta desde el correo. Esta acción no sustituye esa activación.'
+            : `¿Confirmas el cambio de estado de ${confirm.firstName} ${confirm.lastName}?`}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => void changeActive(confirm)}
+        />
+      ) : null}
+    </Workspace>
+  )
+}
+
+function AccessDialog({
+  person,
+  companies,
+  roles,
+  onClose,
+  onSaved,
+  onError,
+}: {
+  person: Person
+  companies: CompanyOption[]
+  roles: RoleOption[]
+  onClose: () => void
+  onSaved: (message: string) => Promise<void>
+  onError: (message: string) => void
+}) {
+  const [companyId, setCompanyId] = useState(person.companies[0]?.companyId ?? '')
+  const [roleCode, setRoleCode] = useState('')
+  const selectedRole = roles.find((role) => role.code === roleCode)
+  async function assign(event: FormEvent) {
+    event.preventDefault()
+    try {
+      await apiClient.postJson(`/api/v1/users/${person.id}/access`, { companyId, roleCode })
+      await onSaved('Se actualizó la empresa y el rol. El cambio quedó en auditoría.')
+      onClose()
+    } catch (caught) {
+      onError(messageOf(caught))
+    }
+  }
+  async function revoke(assignmentId: string) {
+    try {
+      await apiClient.postJson(`/api/v1/users/role-assignments/${assignmentId}/revoke`, {})
+      await onSaved('Se retiró la asignación.')
+      onClose()
+    } catch (caught) {
+      onError(messageOf(caught))
+    }
+  }
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4" onClick={onClose}>
+      <form className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-lg" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void assign(event)}>
+        <h3 className="text-[20px] font-semibold text-navy">Administrar acceso</h3>
+        <p className="mt-1 text-sm text-muted">{person.firstName} {person.lastName} · {person.email}</p>
+        <p className="mt-4 text-[13px] font-semibold text-navy">Asignaciones actuales</p>
+        <ul className="mt-2 flex flex-col gap-2">
+          {person.roles.length === 0 ? <li className="text-sm text-muted">Sin rol asignado.</li> : null}
+          {person.roles.map((role) => (
+            <li key={role.assignmentId} className="flex items-center justify-between rounded-lg border border-[#E3EAF1] px-3 py-2 text-sm">
+              <span>{role.name} · {person.companies.find((item) => item.companyId === role.companyId)?.legalName ?? 'Plataforma'}</span>
+              <button type="button" className="font-semibold text-red-800" onClick={() => void revoke(role.assignmentId)}>Retirar</button>
+            </li>
+          ))}
+        </ul>
+        <Select label="Empresa" value={companyId} onChange={setCompanyId} options={companies.map((company) => ({ value: company.id, label: company.legalName }))} />
+        <Select label="Rol" value={roleCode} onChange={setRoleCode} options={roles.map((role) => ({ value: role.code, label: role.name }))} />
+        <div className="mt-4 rounded-xl bg-[#F7F9FC] p-3">
+          <p className="text-[13px] font-semibold text-navy">Permisos del rol seleccionado</p>
+          <p className="mt-1 text-[12px] leading-5 text-muted">Los permisos efectivos salen del rol y de la empresa. Un rol no abre el resto de empresas ni el acceso móvil.</p>
+          <ul className="mt-2 flex flex-wrap gap-1">
+            {(selectedRole?.permissions ?? []).map((permission) => (
+              <li key={permission} className="rounded-full bg-white px-2 py-1 text-[12px] text-navy">{permission}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-5 flex justify-end gap-3">
+          <button type="button" className="h-10 rounded-lg border border-[#D5DEE8] px-4 text-sm font-semibold" onClick={onClose}>Cerrar</button>
+          <button type="submit" className="h-10 rounded-lg bg-tech px-4 text-sm font-semibold text-white" disabled={!companyId || !roleCode}>Confirmar asignación</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function DetailDialog({ person, onClose, onEdit }: { person: Person; onClose: () => void; onEdit?: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4" onClick={onClose}>
+      <section className="w-full max-w-lg rounded-2xl bg-white p-6" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-center gap-3">
+          <Avatar person={person} />
+          <div>
+            <h3 className="text-[20px] font-semibold text-navy">{person.firstName} {person.lastName}</h3>
+            <p className="text-sm text-muted">{person.email}</p>
+          </div>
+        </div>
+        <dl className="mt-4 grid gap-2 text-sm">
+          <div>Teléfono: {person.phone ?? '—'}</div>
+          <div>Empresa: {names(person.companies.map((item) => item.legalName))}</div>
+          <div>Rol: {names(person.roles.map((item) => item.name))}</div>
+          <div>Estado: {statusText(person)}</div>
+          <div>Activación: {activationLabel(person.accountStatus)}</div>
+          <div>Registro: {formatDate(person.createdAt)}</div>
+          <div>Último acceso: {person.lastLoginAt ? formatDate(person.lastLoginAt) : 'Sin acceso'}</div>
+        </dl>
+        <div className="mt-5 flex justify-end gap-3">
+          {onEdit ? <button type="button" className="h-10 rounded-lg bg-tech px-4 text-sm font-semibold text-white" onClick={onEdit}>Editar</button> : null}
+          <button type="button" className="h-10 rounded-lg border border-[#D5DEE8] px-4 text-sm font-semibold" onClick={onClose}>Cerrar</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function ConfirmDialog({ title, body, onCancel, onConfirm }: { title: string; body: string; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4" onClick={onCancel}>
+      <section className="w-full max-w-md rounded-2xl bg-white p-6" onClick={(event) => event.stopPropagation()}>
+        <h3 className="text-lg font-semibold text-navy">{title}</h3>
+        <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
+        <div className="mt-5 flex justify-end gap-3">
+          <button type="button" className="h-10 rounded-lg border border-[#D5DEE8] px-4 text-sm font-semibold" onClick={onCancel}>Cancelar</button>
+          <button type="button" className="h-10 rounded-lg bg-navy px-4 text-sm font-semibold text-white" onClick={onConfirm}>Confirmar</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function RowMenu({ person, kind, canManage, onView, onEdit, onAccess, onConfirm, onResend }: {
+  person: Person
+  kind: 'staff' | 'accounts'
+  canManage: boolean
+  onView: () => void
+  onEdit: () => void
+  onAccess: () => void
+  onConfirm: () => void
+  onResend: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" className="text-[13px] font-semibold text-tech" onClick={onView}>Consultar</button>
+      {canManage ? <button type="button" className="text-[13px] font-semibold text-tech" onClick={onEdit}>Editar</button> : null}
+      <div className="relative">
+        <button type="button" aria-label="Más acciones" className="rounded-md px-2 py-1 text-navy hover:bg-canvas" onClick={() => setOpen((value) => !value)}>⋮</button>
+        {open ? (
+          <div className="absolute right-0 z-10 mt-1 w-48 rounded-xl border border-[#E3EAF1] bg-white py-1 shadow-md">
+            {canManage && kind === 'accounts' ? <MenuItem label="Administrar acceso" onClick={() => { setOpen(false); onAccess() }} /> : null}
+            {canManage && person.accountStatus === 'PENDING_ACTIVATION' ? <MenuItem label="Reenviar invitación" onClick={() => { setOpen(false); onResend() }} /> : null}
+            {canManage ? <MenuItem label={person.isActive ? 'Desactivar' : 'Activar'} onClick={() => { setOpen(false); onConfirm() }} /> : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button type="button" className="block w-full px-3 py-2 text-left text-[13px] text-navy hover:bg-canvas" onClick={onClick}>{label}</button>
+}
+
+function ViewSwitch({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewMode) => void }) {
+  return (
+    <div className="flex rounded-lg border border-[#D5DEE8] bg-white p-1">
+      <button type="button" title="Vista de tabla" aria-label="Vista de tabla" className={`rounded-md p-2 ${mode === 'table' ? 'bg-navy text-white' : 'text-navy'}`} onClick={() => onChange('table')}><ListIcon /></button>
+      <button type="button" title="Vista de bloques" aria-label="Vista de bloques" className={`rounded-md p-2 ${mode === 'cards' ? 'bg-navy text-white' : 'text-navy'}`} onClick={() => onChange('cards')}><GridIcon /></button>
+    </div>
+  )
+}
+
+function Filter({ value, onChange, label, options }: { value: string; onChange: (value: string) => void; label: string; options: { value: string; label: string }[] }) {
+  return (
+    <select aria-label={label} className="h-11 rounded-xl border border-[#D5DEE8] bg-white px-3 text-[13px] text-navy" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{label}</option>
+      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  )
+}
+
+function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <label className="mt-3 block text-sm text-navy">{label}
+      <select className="mt-1 h-11 w-full rounded-lg border border-[#D5DEE8] px-3" required value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Seleccione</option>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function Field({ label, value, onChange, required = false, type = 'text' }: { label: string; value: string; onChange: (value: string) => void; required?: boolean; type?: string }) {
+  return (
+    <label className="mt-3 block text-sm text-navy">{label}
+      <input className="mt-1 h-11 w-full rounded-lg border border-[#D5DEE8] px-3" type={type} required={required} value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  )
+}
+
+function SortButton({ label, active, dir, onClick }: { label: string; active: boolean; dir: 'asc' | 'desc'; onClick: () => void }) {
+  return <button type="button" className="font-semibold" onClick={onClick}>{label}{active ? (dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+}
+
+function Avatar({ person }: { person: Person }) {
+  const initials = `${person.firstName.charAt(0)}${person.lastName.charAt(0)}`.toUpperCase()
+  return <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7F1FA] text-[13px] font-semibold text-tech">{initials}</span>
+}
+
+function StatusBadge({ status, active }: { status: string; active: boolean }) {
+  const pending = status === 'PENDING_ACTIVATION'
+  const inactive = status === 'INACTIVE' || !active
+  const tone = pending ? 'bg-amber-50 text-amber-800' : inactive ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'
+  const label = pending ? 'Pendiente' : inactive ? 'Inactivo' : 'Activo'
+  return <span className={`inline-flex rounded-full px-2 py-1 text-[12px] font-semibold ${tone}`}>{label}</span>
+}
+
+function ListIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" /></svg>
+}
+
+function GridIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4"><rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
+}
+
+async function resend(person: Person, setNotice: (value: string) => void, setError: (value: string) => void) {
+  try {
+    await apiClient.postJson(`/api/v1/users/${person.id}/invitation`, {})
+    setNotice('Se reenvió la invitación de activación.')
+  } catch (caught) {
+    setError(messageOf(caught))
+  }
+}
+
+function names(values: string[]): string {
+  return values.length > 0 ? values.join(', ') : '—'
+}
+
+function activationLabel(status: string): string {
+  if (status === 'PENDING_ACTIVATION') return 'Pendiente'
+  if (status === 'ACTIVE') return 'Correo activado'
+  return 'Sin activación'
+}
+
+function statusText(person: Person): string {
+  if (person.accountStatus === 'PENDING_ACTIVATION') return 'Pendiente de activación'
+  if (person.accountStatus === 'INACTIVE' || !person.isActive) return 'Inactivo'
+  return 'Activo'
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium' })
+}
+
+function messageOf(caught: unknown): string {
+  return caught instanceof ApiError ? caught.message : 'No se pudo completar la operación.'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isPerson(value: unknown): value is Person {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.email === 'string' && typeof value.firstName === 'string' && typeof value.accountStatus === 'string' && Array.isArray(value.companies) && Array.isArray(value.roles)
+}
+
+function isCompany(value: unknown): value is CompanyOption {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.legalName === 'string'
+}
+
+function isRole(value: unknown): value is RoleOption {
+  return isRecord(value) && typeof value.code === 'string' && typeof value.name === 'string' && Array.isArray(value.permissions)
+}
+
+function uniqueCompanies(people: Person[]): Array<{ companyId: string; legalName: string }> {
+  const map = new Map<string, string>()
+  for (const person of people) {
+    for (const company of person.companies) map.set(company.companyId, company.legalName)
+  }
+  return [...map.entries()].map(([companyId, legalName]) => ({ companyId, legalName }))
+}
+
+function uniqueRoles(people: Person[]): Array<{ code: string; name: string }> {
+  const map = new Map<string, string>()
+  for (const person of people) {
+    for (const role of person.roles) map.set(role.code, role.name)
+  }
+  return [...map.entries()].map(([code, name]) => ({ code, name }))
+}

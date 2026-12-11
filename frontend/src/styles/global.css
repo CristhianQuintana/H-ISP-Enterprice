@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/manrope/800.css';
+
+@theme {
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #10243a;
+  --color-navy-mid: #173056;
+  --color-tech: #0c5d9a;
+  --color-tech-soft: #e7f4fd;
+  --color-accent: #ff8128;
+  --color-canvas: #f3f6fa;
+  --color-ink: #173056;
+  --color-muted: #465a70;
+  --color-line: #dbe6ef;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+}
+
+.brand-waves {
+  background-color: #10243a;
+  background-image: url('/brand/isonet-waves.jpg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
+
+.scroll-hidden {
+  scrollbar-width: none;
+}
+
+.scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.brand-waves-sidebar {
+  background-color: #10243a;
+  background-image:
+    linear-gradient(180deg, rgba(16, 36, 58, 0.34), rgba(16, 36, 58, 0.5)),
+    url('/brand/isonet-waves.jpg');
+  background-repeat: no-repeat;
+  background-position: 68% center;
+  background-size: cover;
+}
+
+.session-modal {
+  animation: session-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes session-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-modal {
+    animation: none;
+  }
+}
