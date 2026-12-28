@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useSession, type SessionState } from '../session/session.tsx'
+import { accountName } from '../session/account-label.ts'
+import { useSession } from '../session/session.tsx'
 import { categoryLabel, navigationCards } from '../shell/navigation.ts'
 import { NavIcon } from '../shell/nav-icons.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
@@ -23,50 +24,59 @@ export function HomePage() {
 
   return (
     <Workspace title="Inicio">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center pt-4 md:pt-8">
-        <header className="max-w-3xl text-center">
-          <h2 className="text-[26px] font-semibold text-navy">Bienvenido, {session?.user.firstName ?? 'usuario'}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-6 text-muted">
-            Centro de gestión empresarial de Corporación ISONET. Accede a las herramientas y áreas de trabajo habilitadas para tu cuenta.
-          </p>
-          {session ? <p className="mt-3 text-[13px] text-muted">{contextLine(session)}</p> : null}
-        </header>
-        <form className="mt-8 w-[min(100%,72%)] min-w-0" onSubmit={search}>
-          <label className="sr-only" htmlFor="module-search">Buscar módulos</label>
-          <div className="flex h-[52px] items-center rounded-full border border-[#D5DEE8] bg-white pr-1.5 pl-4 shadow-sm">
-            <SearchIcon />
-            <input
-              id="module-search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="¿Qué deseas gestionar?"
-              className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] text-navy outline-none"
-            />
-            <button type="submit" className="h-10 shrink-0 rounded-full bg-tech px-5 text-[14px] font-semibold text-white">
-              Buscar
-            </button>
+      <HomeMotion />
+      <div className="flex w-full min-w-0 flex-col items-center">
+        <section className="relative w-full overflow-hidden rounded-2xl border border-[#D5DEE8] bg-[#F8FBFE] shadow-[0_10px_28px_rgba(16,36,58,0.06)]">
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-tech" aria-hidden="true" />
+          <div className="home-shape-a pointer-events-none absolute -top-12 -right-8 h-40 w-40 rounded-full bg-[#E7F1FA]/80" aria-hidden="true" />
+          <div className="home-shape-b pointer-events-none absolute right-16 -bottom-10 h-24 w-24 rounded-full border border-[#D5E4F2]" aria-hidden="true" />
+          <div className="home-shape-c pointer-events-none absolute top-7 right-36 hidden h-9 w-9 rounded-md border border-[#D7E6F3] sm:block" aria-hidden="true" />
+          <div className="home-shape-a pointer-events-none absolute -top-10 -left-10 h-36 w-36 rounded-full bg-[#E7F1FA]/80 [animation-delay:-3s]" aria-hidden="true" />
+          <div className="home-shape-b pointer-events-none absolute -bottom-10 left-14 h-24 w-24 rounded-full border border-[#D5E4F2] [animation-delay:-4s]" aria-hidden="true" />
+          <div className="home-shape-c pointer-events-none absolute top-8 left-32 hidden h-9 w-9 rounded-md border border-[#D7E6F3] [animation-delay:-2s] sm:block" aria-hidden="true" />
+          <div className="relative px-6 py-8 text-center sm:px-8 md:px-12 md:py-10">
+            <WelcomeTitle name={session ? accountName(session) : 'usuario'} />
+            <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-7 font-normal text-[#5C7086]">
+              Centro de gestión empresarial de Corporación ISONET. Accede a las herramientas y áreas de trabajo habilitadas para tu cuenta.
+            </p>
+            <form className="mx-auto mt-7 w-[min(100%,72%)] min-w-0" onSubmit={search}>
+              <label className="sr-only" htmlFor="module-search">Buscar módulos</label>
+              <div className="flex h-[52px] items-center rounded-full border border-[#D5DEE8] bg-white pr-1.5 pl-4 shadow-sm">
+                <SearchIcon />
+                <input
+                  id="module-search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="¿Qué deseas gestionar?"
+                  className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] text-navy outline-none"
+                />
+                <button type="submit" className="h-10 shrink-0 rounded-full bg-tech px-5 text-[14px] font-semibold text-white">
+                  Buscar
+                </button>
+              </div>
+            </form>
+            {suggestions.length > 0 ? (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {suggestions.map((card) => (
+                  <button
+                    key={card.key}
+                    type="button"
+                    className="rounded-full border border-[#D5DEE8] bg-white px-3 py-1 text-[13px] text-navy hover:border-tech"
+                    onClick={() => setQuery(card.label)}
+                  >
+                    {card.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
-        </form>
-        {suggestions.length > 0 ? (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {suggestions.map((card) => (
-              <button
-                key={card.key}
-                type="button"
-                className="rounded-full border border-[#D5DEE8] bg-white px-3 py-1 text-[13px] text-navy hover:border-tech"
-                onClick={() => setQuery(card.label)}
-              >
-                {card.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        </section>
         <div className="mt-10 flex w-full flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-[22px] font-semibold text-navy">¿Qué deseas gestionar?</h3>
-            <p className="mt-1 text-[14px] text-muted">Selecciona un módulo autorizado para acceder a sus opciones.</p>
+            <h3 className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">¿Qué deseas gestionar?</h3>
+            <p className="mt-1 text-[15px] leading-6 font-normal text-[#5C7086]">Selecciona un módulo autorizado para acceder a sus opciones.</p>
           </div>
-          <p className="text-[13px] font-semibold text-muted">
+          <p className="text-[13px] font-medium text-[#6A7E93]">
             {normalized ? `${visible.length} coincidencias` : `${cards.length} módulos disponibles`}
           </p>
         </div>
@@ -75,22 +85,23 @@ export function HomePage() {
             No hay coincidencias entre los módulos habilitados.
           </p>
         ) : (
-          <div className="mt-6 grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid w-full auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {visible.map((card) => (
               <Link
                 key={card.key}
                 to={card.to}
-                className="group flex min-h-56 flex-col rounded-2xl border border-[#E3EAF1] bg-white p-5 shadow-[0_1px_2px_rgba(16,36,58,0.04)] transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                className="group relative flex h-full min-h-56 flex-col overflow-hidden rounded-xl border border-[#D5DEE8] bg-white p-5 shadow-[0_1px_2px_rgba(16,36,58,0.05)] transition-[transform,box-shadow,border-color,color] duration-200 ease-out outline-none hover:-translate-y-[3px] hover:border-[#B9C8D6] hover:shadow-[0_10px_22px_rgba(16,36,58,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
+                <span className="absolute inset-y-0 left-0 w-[3px] bg-tech" aria-hidden="true" />
                 <span className="flex items-start justify-between gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E7F1FA] text-tech transition group-hover:bg-[#D7E8F6]">
-                    <NavIcon name={card.icon} className="h-7 w-7" />
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#E8F3FB] text-tech transition-colors duration-200 group-hover:text-[#0874B5] motion-reduce:transition-none">
+                    <NavIcon name={card.icon} className="h-5 w-5" />
                   </span>
-                  <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">{categoryLabel(card.group)}</span>
+                  <span className="pt-1 text-[11px] leading-4 font-medium tracking-[0.14em] text-[#7B8DA0] uppercase">{categoryLabel(card.group)}</span>
                 </span>
-                <span className="mt-4 line-clamp-2 text-[18px] leading-6 font-semibold text-navy">{card.label}</span>
-                <span className="mt-2 line-clamp-3 text-[14px] leading-5 text-muted">{card.description}</span>
-                <span className="mt-auto flex items-center justify-between border-t border-[#EEF2F6] pt-3 text-[13px] font-semibold text-tech">
+                <span className="mt-4 line-clamp-2 text-[1.375rem] leading-7 font-extrabold tracking-[-0.03em] text-navy">{card.label}</span>
+                <span className="mt-2 line-clamp-3 text-[14px] leading-6 font-normal text-[#5C7086]">{card.description}</span>
+                <span className="mt-auto flex items-center justify-between border-t border-[#E6EDF3] pt-3 text-[13px] leading-5 font-semibold text-tech transition-colors duration-200 group-hover:text-[#0874B5] motion-reduce:transition-none">
                   Abrir módulo
                   <ArrowIcon />
                 </span>
@@ -103,15 +114,48 @@ export function HomePage() {
   )
 }
 
-function contextLine(session: SessionState): string {
-  const consolidated = session.roles.some((role) => role.code === 'general_administrator')
-  const active = session.companies.find((company) => company.companyId === session.activeCompanyId)
-  const context = consolidated ? 'Todas las empresas (consolidado)' : (active?.legalName ?? 'Empresa asignada')
-  const profile = session.roles.find((role) => role.code === 'general_administrator')?.name
-    ?? session.roles.find((role) => role.companyId === session.activeCompanyId)?.name
-    ?? session.roles[0]?.name
-    ?? 'Usuario'
-  return `Contexto activo: ${context} · Perfil: ${profile}`
+function WelcomeTitle({ name }: { name: string }) {
+  const typed = useTypedName(name)
+  return (
+    <h2 className="mx-auto max-w-4xl text-[clamp(1.85rem,4.2vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.045em] break-words text-navy">
+      Bienvenido, <span className="sr-only">{name}</span>
+      <span aria-hidden="true" className="text-tech">{typed}<span className="home-caret" /></span>
+    </h2>
+  )
+}
+
+function useTypedName(name: string) {
+  const [count, setCount] = useState(() => (prefersReducedMotion() ? name.length : 0))
+  useEffect(() => {
+    if (prefersReducedMotion() || name.length === 0) {
+      setCount(name.length)
+      return
+    }
+    let timeout = 0
+    const step = Math.max(45, Math.floor(Math.min(2200, 2400) / name.length))
+    const start = () => {
+      window.clearTimeout(timeout)
+      let index = 0
+      setCount(0)
+      const tick = () => {
+        index += 1
+        setCount(Math.min(index, name.length))
+        if (index < name.length) timeout = window.setTimeout(tick, step)
+      }
+      timeout = window.setTimeout(tick, 180)
+    }
+    start()
+    const loop = window.setInterval(start, 6000)
+    return () => {
+      window.clearTimeout(timeout)
+      window.clearInterval(loop)
+    }
+  }, [name])
+  return name.slice(0, count)
+}
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function SearchIcon() {
@@ -120,6 +164,44 @@ function SearchIcon() {
       <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.75" />
       <path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
     </svg>
+  )
+}
+
+function HomeMotion() {
+  return (
+    <style>{`
+      .home-shape-a { animation: home-drift-a 8.5s ease-in-out infinite; }
+      .home-shape-b { animation: home-drift-b 10.5s ease-in-out infinite; }
+      .home-shape-c { animation: home-drift-c 9s ease-in-out infinite; }
+      .home-caret {
+        display: inline-block;
+        width: 2px;
+        height: 0.78em;
+        margin-left: 2px;
+        vertical-align: -0.06em;
+        background: #0c5d9a;
+        animation: home-caret 1s steps(1) infinite;
+      }
+      @keyframes home-drift-a {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(-12px, 8px, 0); }
+      }
+      @keyframes home-drift-b {
+        0%, 100% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(8px, -12px, 0); }
+      }
+      @keyframes home-drift-c {
+        0%, 100% { transform: translate3d(0, 0, 0) rotate(12deg); }
+        50% { transform: translate3d(-6px, 8px, 0) rotate(20deg); }
+      }
+      @keyframes home-caret {
+        50% { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .home-shape-a, .home-shape-b, .home-shape-c, .home-caret { animation: none; }
+        .home-caret { display: none; }
+      }
+    `}</style>
   )
 }
 

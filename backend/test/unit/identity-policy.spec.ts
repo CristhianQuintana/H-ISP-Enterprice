@@ -110,8 +110,8 @@ describe('session and password policy', () => {
   it('expires an idle session at three minutes and keeps the absolute timeout as a separate ceiling', () => {
     const createdAt = new Date(now.getTime() - 60 * 60 * 1000);
     const lastActivityAt = new Date(now.getTime() - SESSION_IDLE_TIMEOUT_MS);
-    expect(isSessionIdleExpired(lastActivityAt, now)).toBe(true);
-    expect(isSessionIdleExpired(new Date(now.getTime() - SESSION_IDLE_TIMEOUT_MS + 1), now)).toBe(false);
+    expect(isSessionIdleExpired(lastActivityAt, now, SESSION_IDLE_TIMEOUT_MS)).toBe(true);
+    expect(isSessionIdleExpired(new Date(now.getTime() - SESSION_IDLE_TIMEOUT_MS + 1), now, SESSION_IDLE_TIMEOUT_MS)).toBe(false);
     expect(isSessionAbsoluteExpired(createdAt, now, 8 * 60 * 60 * 1000)).toBe(false);
     expect(isSessionAbsoluteExpired(createdAt, now, 30 * 60 * 1000)).toBe(true);
   });

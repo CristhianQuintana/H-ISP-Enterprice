@@ -1,5 +1,7 @@
 # H-ISP --- Diseño preliminar de la base de datos
 
+> **Nota de actualización (26/12/2026):** este documento conserva el diseño preliminar como referencia histórica. La documentación vigente se encuentra en [Evolución de la base de datos V2](HISP_Evolucion_Base_de_Datos_V2.md) y en el [Diccionario de datos V2](HISP_Diccionario_Base_de_Datos_V2.md).
+
 ## Versión 1.0 --- Modelo lógico inicial
 
 **Organización:** COTAS PERÚ S.A.C.\

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP · Proveedores</title>
+<style>
+:root{--navy:#102b45;--navy2:#173d58;--teal:#168f98;--teal2:#27a7a5;--bg:#f2f6f8;--ink:#20384b;--muted:#82919c;--line:#e3eaee;--white:#fff;--green:#219879;--amber:#d49a3b;--red:#c66d72;--shadow:0 12px 32px rgba(22,49,68,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);font-size:13px}.app{display:flex;min-height:100vh}.sidebar{width:250px;background:linear-gradient(160deg,#071c33,#0b2946 62%,#0a3551);color:#e8f1f7;padding:18px 14px;flex-shrink:0}.brand{height:68px;display:flex;align-items:center;gap:12px;padding:0 12px 18px;border-bottom:1px solid #ffffff22;font-size:25px;font-weight:800;letter-spacing:-1px}.brand small{display:block;font-size:9px;letter-spacing:4px;color:#d29a55;margin-top:1px}.brandmark{width:44px;height:44px;border:3px solid #1598bb;border-radius:50%;transform:skew(-20deg);display:grid;place-items:center;color:#27a8c9;font-size:24px}.navgroup{margin-top:22px}.navtitle{font-size:11px;font-weight:800;letter-spacing:.8px;color:#a9bfce;padding:0 10px 8px}.navitem{padding:11px 12px;border-radius:9px;margin:3px 0;color:#dce8ef;display:flex;gap:11px;align-items:center}.navitem.active{background:#ffffff25;color:white;box-shadow:inset 3px 0 #32b4c0}.navicon{width:18px;text-align:center;color:#b5d2df}.main{min-width:0;flex:1}.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}.crumb{font-size:11px;color:var(--muted)}.topname{font-size:16px;font-weight:750;margin-top:2px}.user{display:flex;align-items:center;gap:12px}.avatar{width:38px;height:38px;border-radius:50%;background:#147b9b;color:white;display:grid;place-items:center;font-weight:800}.user b{display:block}.user small{color:var(--muted)}.content{padding:26px 28px 42px;max-width:1700px;margin:auto}.eyebrow{color:#168c99;font-size:10px;font-weight:850;letter-spacing:1.5px;display:flex;align-items:center;gap:9px}.eyebrow:before{content:"";width:22px;height:3px;border-radius:5px;background:#28a6ad}h1{font-size:29px;letter-spacing:-.8px;margin:9px 0 5px;color:#16344c}.subtitle{color:#82919c;margin:0;line-height:1.5}.headrow{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);background:#fff;color:#3b5264;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center}.btn.primary{background:linear-gradient(120deg,#123b59,#147e91);border:0;color:white;box-shadow:0 7px 16px #126b8525}.btn:hover{transform:translateY(-1px)}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:24px 0 20px}.tab{padding:13px 18px;color:#738491;font-weight:750;border-bottom:3px solid transparent;cursor:pointer}.tab.active{color:#147e8c;border-color:#1a9aa3}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}.kpi:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-32px;bottom:-50px;background:#eaf5f5}.kpihead{display:flex;justify-content:space-between;align-items:center;color:#7b8c97;font-size:10px;font-weight:800;letter-spacing:.65px;text-transform:uppercase}.kpiicon{width:34px;height:34px;border-radius:10px;background:#edf7f7;color:#178b95;display:grid;place-items:center;font-size:17px}.kpinum{font-size:29px;font-weight:850;color:#173950;margin:9px 0 3px}.kpisub{font-size:11px;color:#8a98a2}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:18px}.panelhead{padding:17px 20px;border-bottom:1px solid #edf1f3;display:flex;align-items:center;justify-content:space-between;gap:12px}.panelhead h3{margin:0;font-size:15px}.panelhead p{margin:4px 0 0;color:#8a98a2;font-size:11px}.panelbody{padding:18px 20px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.search{position:relative;flex:1;min-width:220px}.search input{padding-left:36px}.search span{position:absolute;left:13px;top:11px;color:#8b9aa4}input,select,textarea{font:inherit;color:#334b5d;border:1px solid #dce5e9;background:#fff;border-radius:9px;padding:11px 12px;width:100%;outline:none}input:focus,select:focus,textarea:focus{border-color:#39a3aa;box-shadow:0 0 0 3px #1b9ba315}textarea{min-height:90px;resize:vertical}select{min-width:145px}.filters{display:flex;gap:9px;flex-wrap:wrap}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:930px}th{text-align:left;background:#f8fafb;color:#84939d;font-size:10px;letter-spacing:.65px;padding:13px 15px;font-weight:850}td{padding:14px 15px;border-top:1px solid #edf1f3;color:#526777;vertical-align:middle}tr:hover td{background:#fbfdfd}.provname{font-weight:800;color:#1c3a50}.provcode{font-size:10px;color:#8a9aa4;margin-top:4px}.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800;background:#eaf6f1;color:#21856c}.pill.off{background:#fff0f0;color:#b7656a}.pill.warn{background:#fff6e7;color:#ae7b2d}.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;cursor:pointer;color:#587080}.empty{padding:55px 20px;text-align:center;color:#8b9aa4}.empty .emptyicon{width:54px;height:54px;border-radius:16px;background:#edf6f7;color:#188c97;display:grid;place-items:center;font-size:24px;margin:0 auto 12px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.provcard{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fff;transition:.2s;cursor:pointer}.provcard:hover{border-color:#9bcdd0;box-shadow:0 10px 25px #16394c10;transform:translateY(-2px)}.provcardtop{display:flex;justify-content:space-between;gap:10px}.provlogo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#e5f4f4,#eff5fb);color:#147f8e;display:grid;place-items:center;font-weight:850}.provcard h4{margin:12px 0 4px;font-size:15px}.provcard p{margin:0;color:#8a98a2;font-size:11px}.provmeta{display:flex;justify-content:space-between;border-top:1px solid #edf1f3;margin-top:14px;padding-top:12px;color:#7c8b95;font-size:11px}.modalback{position:fixed;inset:0;background:#0b2034a6;backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:22px;z-index:20}.modalback.show{display:flex}.modal{width:min(1100px,100%);max-height:94vh;background:#fff;border-radius:19px;box-shadow:0 30px 90px #071a2c55;display:flex;flex-direction:column;overflow:hidden}.modalhead{padding:19px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modalhead h2{margin:0;font-size:20px}.modalhead p{margin:4px 0 0;color:#8796a0;font-size:11px}.x{border:1px solid var(--line);background:#fff;border-radius:9px;width:38px;height:38px;font-size:20px;cursor:pointer}.stepbar{display:flex;gap:6px;padding:13px 24px;background:#f8fafb;border-bottom:1px solid var(--line);overflow:auto}.step{white-space:nowrap;padding:9px 12px;border-radius:8px;color:#82919c;font-size:11px;font-weight:800;cursor:pointer}.step.active{background:#e6f4f4;color:#137f8a}.step.done{color:#258b78}.modalbody{padding:22px 24px;overflow:auto}.formsection{display:none}.formsection.active{display:block}.sectiontitle{display:flex;align-items:center;gap:11px;margin-bottom:17px}.sectionnum{width:34px;height:34px;border-radius:10px;background:#e9f5f5;color:#168995;display:grid;place-items:center;font-weight:850}.sectiontitle h3{margin:0;font-size:16px}.sectiontitle p{margin:3px 0 0;color:#8a98a2;font-size:11px}.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field label{display:block;font-size:11px;font-weight:750;color:#536a79;margin:0 0 7px}.field label em{font-style:normal;color:#c26d6d}.field.span2{grid-column:span 2}.field.full{grid-column:1/-1}.hint{font-size:10px;color:#94a0a8;margin-top:5px}.subpanel{border:1px solid #e6edef;border-radius:13px;padding:16px;margin:15px 0}.subpanelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.subpanelhead b{font-size:12px}.addlink{border:0;background:#eaf6f6;color:#167f8a;border-radius:8px;padding:8px 10px;font-weight:750;cursor:pointer}.repeater{border:1px solid #e5ecef;border-radius:12px;padding:14px;margin-bottom:12px;background:#fbfdfd}.repeaterhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.repeaterhead b{font-size:12px}.remove{border:0;background:transparent;color:#b86c70;cursor:pointer;font-weight:700}.modalfoot{padding:15px 24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#fff}.footright{display:flex;gap:9px}.detailgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.detailbox{background:#f8fafb;border:1px solid #e9eef0;border-radius:11px;padding:13px}.detailbox small{display:block;color:#8b99a2;font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.detailbox b{font-size:12px;color:#29485c}.detailsection{margin:20px 0}.detailsection h4{margin:0 0 11px;color:#17828d;font-size:11px;letter-spacing:.8px;text-transform:uppercase}.toast{position:fixed;bottom:22px;right:24px;background:#123a54;color:#fff;padding:13px 18px;border-radius:10px;box-shadow:var(--shadow);display:none;z-index:30}.toast.show{display:block}
+
+/* Directorio: filtros y tabla de alta densidad */
+.directory-tools{display:grid;grid-template-columns:minmax(300px,1.7fr) minmax(145px,.55fr) minmax(180px,.7fr) auto;gap:12px;align-items:end;padding:19px 20px 17px;border-bottom:1px solid #edf1f3;background:linear-gradient(180deg,#fff,#fbfcfd)}
+.searchbox{min-width:0}.searchbox .search{max-width:none}.searchbox .search input{height:46px;padding-left:42px;padding-right:60px;border-radius:12px;background:#fbfdfd;border-color:#dce7ea;font-size:12px}.searchbox .search span{left:15px;top:12px;font-size:18px}.searchbox kbd{position:absolute;right:12px;top:13px;font-size:10px;color:#94a2aa;border:1px solid #e1e8eb;border-radius:5px;padding:3px 6px;background:white}.searchhint{font-size:10px;color:#9aa6ad;margin:6px 0 0 3px}.filterbox{min-width:0}.filterlabel{font-size:9px;letter-spacing:.8px;color:#82939e;font-weight:850;margin:0 0 6px 2px}.filterbox select{height:46px;width:100%;min-width:0;border-radius:11px;background:#fbfdfd;border-color:#dce7ea;font-size:12px}.clearbtn{height:46px;white-space:nowrap;border-radius:11px}.tabletoolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 20px;background:#fff}.tabletoolbar b{display:block;font-size:13px;color:#28465a}.tabletoolbar small{display:block;color:#91a0a9;font-size:10px;margin-top:4px}.tableactions{display:flex;align-items:center;gap:12px}.viewcount{font-size:10px;color:#8797a1}.columnwrap{position:relative}.columnbtn{height:38px;border-radius:9px;background:#f9fbfc;font-size:11px}.columnmenu{display:none;position:absolute;z-index:12;right:0;top:45px;width:250px;background:#fff;border:1px solid #e1e9ec;border-radius:13px;box-shadow:0 18px 45px #19394b22;padding:14px}.columnmenu.show{display:block}.columnmenuhead{display:flex;justify-content:space-between;align-items:center}.columnmenuhead b{font-size:12px}.columnmenuhead button{border:0;background:none;font-size:19px;color:#84949e;cursor:pointer}.columnmenu p{font-size:10px;color:#8b9aa3;line-height:1.4;margin:7px 0 10px}.columncheck{display:flex;align-items:center;gap:9px;padding:7px 4px;border-top:1px solid #f0f3f4;font-size:11px;color:#506778;cursor:pointer}.columncheck input{width:15px;height:15px;accent-color:#168e98}.columnmenufoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf1f3;padding-top:10px;margin-top:7px}.columnmenufoot .btn{padding:8px 10px;font-size:10px}.directorytable{min-width:1320px;border-collapse:separate;border-spacing:0}.directorytable thead th{position:sticky;top:0;background:#f5f8f9;color:#7d909b;font-size:9px;letter-spacing:.65px;padding:14px 13px;border-top:1px solid #edf1f3;border-bottom:1px solid #e8eef0;white-space:nowrap}.directorytable tbody td{padding:14px 13px;font-size:11px;border-bottom:1px solid #eef2f4;white-space:nowrap;background:#fff}.directorytable tbody tr:nth-child(even) td{background:#fcfdfd}.directorytable tbody tr:hover td{background:#f2f9f9}.provider-cell{display:flex;align-items:center;gap:10px;min-width:190px}.provider-cell .provlogo{width:35px;height:35px;flex-shrink:0;border-radius:10px;font-size:11px}.directorytable .provname{font-size:11px;max-width:175px;overflow:hidden;text-overflow:ellipsis}.directorytable .provcode{font-size:9px;max-width:175px;overflow:hidden;text-overflow:ellipsis}.codebadge{font-size:10px;font-weight:800;color:#497083;background:#edf4f6;border:1px solid #e2ecef;padding:6px 8px;border-radius:7px}.rucvalue{font-variant-numeric:tabular-nums;color:#526a79}.typechip{display:inline-block;padding:5px 8px;background:#eef6f7;color:#367e88;border-radius:7px;font-size:10px;font-weight:750}.servicecount{color:#24465a;font-size:12px}.mutedcell{color:#9aa6ad;font-size:10px}.companyvalue,.contactvalue{color:#536c7b}.emailvalue{color:#25828c;text-decoration:none}.emailvalue:hover{text-decoration:underline}.rowaction{border:1px solid #dce9eb;background:#fff;color:#187e89;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:800;cursor:pointer}.rowaction span{margin-left:5px}.directorytable .pill{font-size:9px;padding:5px 8px}
+@media(max-width:1050px){.directory-tools{grid-template-columns:1fr 1fr}.searchbox{grid-column:1/-1}.clearbtn{justify-self:start}}
+@media(max-width:620px){.directory-tools{grid-template-columns:1fr}.searchbox{grid-column:auto}.tabletoolbar{align-items:flex-start;flex-direction:column}.tableactions{width:100%;justify-content:space-between}}
+
+
+/* Proveedores: directorio paginado, servicios y registro */
+.directory-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid #edf1f3;color:#758994;font-size:10px}.demo-note{display:block;color:#a0abb1;font-size:9px;margin-top:4px}.pager{display:flex;align-items:center;gap:8px}.pager label{display:flex;align-items:center;gap:6px;color:#82929b}.pager select{border:1px solid #e1e8eb;border-radius:7px;padding:6px 8px;background:#fff;color:#496171}.pagerbtn{width:30px;height:30px;border:1px solid #dfe8eb;border-radius:8px;background:#fff;color:#317c87;font-size:19px;cursor:pointer}.pagerbtn:disabled{opacity:.35;cursor:not-allowed}
+.service-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 20px 8px}.service-kpi{border:1px solid #e8eef0;border-radius:12px;padding:13px 15px;background:linear-gradient(145deg,#fff,#f8fbfc);position:relative;overflow:hidden}.service-kpi:after{content:"";position:absolute;width:60px;height:60px;border-radius:50%;background:#eaf5f5;right:-20px;bottom:-30px}.service-kpi span,.service-kpi small{display:block;color:#82929b;font-size:10px}.service-kpi b{display:block;color:#1c4358;font-size:23px;margin:5px 0;font-weight:850}.service-kpi small{font-size:9px}.service-filters{display:grid;grid-template-columns:minmax(260px,1.6fr) minmax(150px,.7fr) minmax(150px,.7fr) auto;gap:10px;padding:14px 20px 17px;align-items:center}.service-filters .search input{height:42px;font-size:11px}.service-filters select{height:42px;border:1px solid #e0e8eb;border-radius:9px;background:#fbfdfd;padding:0 12px;color:#526a78;font-size:11px}.servicetable{min-width:1050px}.servicetable th{background:#f5f8f9;color:#80929b;font-size:9px;letter-spacing:.6px;padding:14px 13px;border-bottom:1px solid #e8eef0;white-space:nowrap}.servicetable td{padding:15px 13px;border-bottom:1px solid #eef2f4;font-size:11px;color:#526a78;white-space:nowrap}.servicetable tbody tr:hover td{background:#f4f9f9}
+.modal{border-radius:20px;box-shadow:0 28px 90px #102f443d}.modalhead{padding:25px 30px;background:linear-gradient(115deg,#fff,#f4fafb);border-bottom:1px solid #e8eff1}.modalhead h2{font-size:23px;letter-spacing:-.5px}.modalhead p{font-size:11px}.stepbar{padding:13px 24px;background:#f6f9fa;gap:7px;overflow-x:auto}.step{border:1px solid transparent;border-radius:10px;padding:10px 12px;font-size:10px;white-space:nowrap}.step.active{background:#e4f4f2;border-color:#cce9e5;color:#137e82;box-shadow:0 3px 10px #188b8b12}.modalbody{padding:25px 30px;background:#fbfcfd}.formsection{background:#fff;border:1px solid #e8eef0;border-radius:16px;padding:23px;box-shadow:0 5px 18px #1d405009}.sectiontitle{margin-bottom:22px}.sectiontitle h3{font-size:17px;letter-spacing:-.25px}.sectiontitle p{font-size:11px}.sectionnum{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e2f4f1,#edf7f8);color:#13828b;font-weight:850;display:grid;place-items:center}.formgrid{gap:17px 16px}.field label{font-size:10px;color:#526b79;font-weight:800;margin-bottom:7px}.field input,.field select,.field textarea{border:1px solid #dfe8eb;border-radius:10px;background:#fbfdfd;min-height:43px;padding:11px 13px;font-size:12px;transition:.2s}.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:#36a0a5;box-shadow:0 0 0 3px #35a0a51a;background:#fff}.fieldhint{display:block;color:#9aa7ad;font-size:9px;margin-top:6px}.sunatlookup{display:flex;gap:7px}.sunatlookup input{min-width:0;flex:1}.sunatbtn{white-space:nowrap;border-color:#cce5e6;color:#177e86;background:#eff8f7;font-size:10px;padding:0 12px}.modalfoot{padding:15px 25px;background:#fff;border-top:1px solid #e8eef0}
+@media(max-width:900px){.service-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.service-filters{grid-template-columns:1fr 1fr}.service-filters .search{grid-column:1/-1}}
+@media(max-width:600px){.directory-pagination{align-items:flex-start;flex-direction:column}.service-summary{grid-template-columns:1fr 1fr}.service-filters{grid-template-columns:1fr}.service-filters .search{grid-column:auto}.modalbody{padding:14px}.formsection{padding:16px}.sunatlookup{flex-direction:column}}
+
+@media(max-width:1100px){.sidebar{width:210px}.kpis{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{display:none}.content{padding:20px 14px}.topbar{padding:0 15px}.headrow{display:block}.actions{margin-top:16px}.kpis,.cards{grid-template-columns:1fr}.formgrid,.detailgrid{grid-template-columns:1fr}.field.span2{grid-column:auto}.tabs{overflow:auto}.modalback{padding:7px}.modal{max-height:98vh}.modalbody{padding:16px}.modalhead,.modalfoot{padding:14px 16px}}
+
+/* Visual refresh: premium provider directory and service portfolio */
+.eyebrow{display:block;color:#168b91;font-size:9px;font-weight:900;letter-spacing:1.5px;margin-bottom:8px}
+.view-toggle{display:flex;align-items:center;padding:3px;border:1px solid #e0e9ec;border-radius:10px;background:#f4f8f9;gap:3px}
+.viewmode{border:0;background:transparent;padding:8px 12px;border-radius:8px;color:#82939c;font-size:10px;font-weight:800;cursor:pointer;transition:.2s}
+.viewmode.active{background:#fff;color:#147f87;box-shadow:0 2px 8px #143c5017}
+.tabletoolbar{background:linear-gradient(100deg,#fff,#f8fbfc)}
+.provider-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;padding:18px;background:#f6f9fa}
+.provider-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #e5edef;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfdfd 100%);box-shadow:0 5px 18px #1c43500a;transition:transform .22s,box-shadow .22s,border-color .22s;overflow:hidden}
+.provider-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#20a6a4,#246c91)}
+.provider-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px #153e5018;border-color:#c9e1e2}
+.provider-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.provider-avatar{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#e0f4f1,#eaf2fb);color:#157d84;font-size:13px;font-weight:900;box-shadow:inset 0 0 0 1px #d5eae9}
+.provider-card-title small{color:#16858b;font-size:9px;font-weight:850;letter-spacing:.7px}.provider-card-title h3{margin:5px 0 3px;color:#183b50;font-size:15px;letter-spacing:-.3px}.provider-card-title p{margin:0;color:#81919a;font-size:10px}
+.provider-card-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 12px}.provider-card-metrics>div{padding:10px 11px;border-radius:10px;background:#f3f8f9;border:1px solid #edf2f3}.provider-card-metrics small,.provider-card-company small{display:block;color:#91a0a7;font-size:8px;font-weight:800;letter-spacing:.7px}.provider-card-metrics b,.provider-card-company b{display:block;color:#29495b;font-size:10px;margin-top:5px}
+.provider-card-company{padding:10px 0;border-top:1px solid #edf1f2}.provider-card-contact{display:flex;flex-direction:column;gap:6px;color:#71848e;font-size:9px;padding:8px 0 13px}.provider-card-actions{margin-top:auto;padding-top:10px;border-top:1px solid #edf1f2}.provider-card-actions .btn{width:100%;justify-content:center;color:#167f87;background:#eff8f7;border-color:#d7ecea}
+.service-panel .panelhead{align-items:center;padding:22px 25px}.service-panel .panelhead h3{font-size:19px;color:#183c50;letter-spacing:-.4px}.service-panel .panelhead p{max-width:620px;line-height:1.6}
+.service-summary{padding:18px 22px 14px;gap:14px}.service-kpi{min-height:105px;border:1px solid #e5edef;border-radius:15px;background:linear-gradient(135deg,#fff 0%,#f5fafb 100%);box-shadow:0 5px 18px #1d47500a;padding:16px 18px}.service-kpi:after{width:95px;height:95px;background:linear-gradient(145deg,#e8f6f4,#edf3fb);right:-35px;bottom:-45px}.service-kpi i{position:absolute;right:16px;top:15px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#e9f5f4;color:#218b8d;font-style:normal;font-weight:900;font-size:14px}.service-kpi b{font-size:27px;color:#183e54;margin:7px 0 3px}.service-kpi span{font-size:10px;font-weight:750;color:#617985}.service-kpi small{font-size:9px}
+.service-filters{margin:0 22px 18px;padding:12px;border:1px solid #e8eff1;border-radius:13px;background:#f8fbfc;grid-template-columns:minmax(260px,1.7fr) minmax(150px,.65fr) minmax(150px,.65fr) auto}.service-filters .search{background:#fff;border-radius:10px;border:1px solid #e2eaec}.service-filters select{background:#fff}
+.service-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:2px 22px 22px}
+.service-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #e5edef;border-radius:16px;background:linear-gradient(145deg,#fff,#fbfdfd);box-shadow:0 6px 20px #1a45500a;transition:.2s;position:relative;overflow:hidden}
+.service-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#1b9b9b,#337b9a)}
+.service-card:hover{transform:translateY(-2px);box-shadow:0 13px 28px #1a455018;border-color:#cce1e3}
+.service-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:14px;border-bottom:1px solid #eef2f3}
+.service-brand{display:flex;align-items:center;gap:10px;min-width:0}.service-brand>div{min-width:0}.service-brand b{display:block;color:#1d4155;font-size:11px;letter-spacing:.2px}.service-brand small{display:block;color:#95a2a8;font-size:8px;margin-top:4px}
+.service-logo{width:38px;height:38px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;background:#e9f5f4;color:#18858b;font-weight:900;font-size:12px}.service-logo.purple{background:#f0edfa;color:#7867ae}.service-logo.amber{background:#fff4e4;color:#b78231}.service-logo.blue{background:#eaf1fb;color:#4a78b4}.service-logo.green{background:#e9f5ed;color:#468a65}
+.service-state{font-size:9px;font-weight:800;padding:7px 9px;border-radius:30px;white-space:nowrap}.service-state.active{background:#e8f6f0;color:#218365}.service-state.pending{background:#fff4e3;color:#ae7b2b}
+.service-main{padding:15px 0 13px}.service-type{font-size:8px;letter-spacing:1px;font-weight:900;color:#16868b}.service-main h4{font-size:15px;color:#1c4054;margin:6px 0}.service-main p{font-size:10px;color:#8998a0;margin:0;line-height:1.5}
+.service-specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:11px;background:#f4f8f9;border:1px solid #edf2f3}.service-specs small,.service-client small{display:block;color:#91a0a7;font-size:8px;font-weight:850;letter-spacing:.6px}.service-specs b{display:block;color:#345469;font-size:10px;margin-top:5px}
+.service-client{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eef2f3}.client-pin{width:30px;height:30px;display:grid;place-items:center;background:#eaf5f5;border-radius:9px;color:#16868b}.service-client>div{flex:1;min-width:0}.service-client b{display:block;color:#365367;font-size:10px;margin-top:4px}.service-arrow{color:#91a2aa}.service-card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;margin-top:auto}.service-card-foot span{font-size:8px;color:#99a5ab}.service-card-foot button{border:0;background:#edf7f6;color:#157d85;padding:8px 11px;border-radius:8px;font-size:9px;font-weight:850;cursor:pointer;white-space:nowrap}
+.service-results{display:flex;justify-content:space-between;gap:10px;padding:13px 23px;border-top:1px solid #edf1f2;color:#8a9aa2;font-size:9px}
+@media(max-width:1100px){.provider-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-card-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.provider-card-grid,.service-summary{grid-template-columns:1fr 1fr}.service-filters{grid-template-columns:1fr;margin:0 12px 14px}.service-card-grid{padding:0 12px 14px}.service-summary{padding:12px}.service-results{flex-direction:column}.tabletoolbar{align-items:flex-start;gap:10px;flex-direction:column}}
+@media(max-width:480px){.provider-card-grid,.service-summary{grid-template-columns:1fr}.service-card-top{align-items:flex-start;flex-direction:column}}
+
+
+/* Registro de proveedor · rediseño compacto y flexible */
+.modal{width:min(1180px,calc(100vw - 34px));max-height:min(92vh,900px);border:1px solid #dce8eb;border-radius:20px;box-shadow:0 32px 100px #09283d45}
+.modalhead{padding:17px 24px;background:linear-gradient(105deg,#fff 0%,#f4fbfa 100%);min-height:76px}
+.modalhead h2{font-size:21px;letter-spacing:-.65px;color:#153c52}
+.modalhead p{font-size:11px;color:#83949d}
+.stepbar{padding:10px 22px;background:#f7fafb;gap:5px;position:relative}
+.step{padding:8px 11px;font-size:10px;border:1px solid transparent;border-radius:9px}
+.step.active{background:#e4f4f1;border-color:#cde9e4;color:#117e80;box-shadow:0 2px 7px #1a8b8110}
+.modalbody{padding:18px 24px 24px;background:#f7fafb}
+.formsection.active{background:transparent}
+.sectiontitle{margin:0 0 15px;padding:0 0 13px;border-bottom:1px solid #e7eef0}
+.sectionnum{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#e2f4f0,#eaf3fb);color:#167e82}
+.sectiontitle h3{font-size:15px;color:#1b4054}
+.sectiontitle p{font-size:10px}
+.supplier-lookup-card{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(420px,1.1fr);align-items:center;gap:14px 24px;padding:16px 20px;margin:0 0 17px;border:1px solid #dcebea;border-radius:15px;background:linear-gradient(110deg,#f0faf8,#f8fbfd 65%,#fff);box-shadow:0 5px 18px #18465708}
+.lookup-copy{display:flex;align-items:center;gap:12px;min-width:0}.lookup-icon{width:76px;height:42px;flex:0 0 76px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #e5edef;border-radius:10px;background:#fff;padding:4px 5px}.lookup-icon img{display:block;width:100%;height:100%;object-fit:contain}
+.lookup-copy b{display:block;color:#20465a;font-size:12px}.lookup-copy small{display:block;color:#84969e;font-size:10px;line-height:1.45;margin-top:4px;max-width:310px}
+.lookup-input-wrap label{display:block;margin:0 0 6px;color:#5a7480;font-size:9px;font-weight:900;letter-spacing:.8px}.lookup-input-wrap label em{color:#c66c6c;font-style:normal}
+.supplier-lookup-card .sunatlookup{display:flex;gap:7px}.supplier-lookup-card .sunatlookup input{height:40px;min-height:40px;border:1px solid #cfdddf;border-radius:9px;background:#fff;padding:0 12px;font-size:13px;font-weight:700;letter-spacing:1.1px;min-width:0;flex:1}.supplier-lookup-card .sunatbtn{height:40px;min-height:40px;padding:0 13px;border:0;border-radius:9px;background:linear-gradient(110deg,#14516b,#168b8b);color:#fff;font-weight:800;box-shadow:0 5px 12px #176b791f}.sunatbtn b{margin-left:7px}
+.lookup-status{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:#81949c;font-size:9px;line-height:1.5;padding:2px 0 0 2px}.status-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#b9c8cd;box-shadow:0 0 0 4px #eaf0f1}.lookup-status.error{color:#b65e62}.lookup-status.error .status-dot{background:#d56b70;box-shadow:0 0 0 4px #f9e8e8}.lookup-status.info{color:#247c77}.lookup-status.info .status-dot{background:#2caaa0;box-shadow:0 0 0 4px #def3ef}
+.compact-formgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px 13px;padding:17px;border:1px solid #e4ecee;border-radius:15px;background:#fff;box-shadow:0 5px 20px #193f5007}
+.compact-formgrid .field label{font-size:10px;margin-bottom:5px;color:#58717e}.compact-formgrid .field input,.compact-formgrid .field select,.compact-formgrid .field textarea{min-height:38px;height:38px;padding:8px 11px;border-radius:9px;background:#fbfdfd;font-size:11px}.compact-formgrid .field textarea{height:auto;min-height:54px;resize:vertical}.compact-formgrid .field.full{grid-column:1/-1}.compact-formgrid .field.span2{grid-column:span 2}.optional-label{float:right;color:#9baab0;font-size:8px;letter-spacing:.7px}
+.invalid-field{border-color:#d56b70!important;box-shadow:0 0 0 3px #d56b7015!important}
+.modalfoot{padding:12px 24px;background:#fff;box-shadow:0 -6px 20px #173d4b08;z-index:2}.modalfoot .btn{min-height:40px;border-radius:10px}
+@media(max-width:900px){.supplier-lookup-card{grid-template-columns:minmax(210px,.8fr) minmax(300px,1.2fr);gap:12px 16px}.lookup-status{grid-column:1/-1}.compact-formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.modal{width:100vw;max-height:100vh;border-radius:0}.modalhead{padding:14px 16px}.stepbar{padding:9px 12px}.modalbody{padding:13px}.supplier-lookup-card{grid-template-columns:1fr;padding:13px}.lookup-status{grid-column:auto}.compact-formgrid{grid-template-columns:1fr;padding:13px}.compact-formgrid .field.span2,.compact-formgrid .field.full{grid-column:auto}.modalfoot{padding:10px 14px}}
+
+
+/* Línea de tiempo del registro: conectores visibles solo entre los nodos. */
+.stepbar{
+ position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;
+ padding:18px 26px 16px;background:linear-gradient(180deg,#f8fbfc 0%,#f3f8f9 100%);
+ border-bottom:1px solid #e4edef;overflow-x:auto;scrollbar-width:thin;isolation:isolate
+}
+.step-progress{
+ position:absolute;left:calc(8.333333% + 19px);right:calc(8.333333% + 19px);top:36px;
+ height:4px;border-radius:99px;background:#dce7e9;overflow:hidden;z-index:0
+}
+.step-progress span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#17627a 0%,#159e9a 100%);transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.step{
+ position:relative;z-index:1;min-width:0;min-height:91px;padding:0 5px 2px;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;
+ white-space:normal;text-align:center;background:transparent;border:0;border-radius:12px;
+ color:#788b95;box-shadow:none;transition:color .2s,transform .2s
+}
+.step:hover{transform:translateY(-2px);background:transparent;border:0;box-shadow:none;color:#24566a}
+.step-index{
+ position:relative;z-index:2;flex:0 0 38px;width:38px;height:38px;border-radius:50%;
+ display:grid;place-items:center;background:#fff;color:#758994;font-size:11px;font-weight:900;
+ border:2px solid #d6e2e5;box-shadow:0 0 0 5px #f5f9fa;transition:all .25s ease
+}
+.step-copy{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.step-copy small{font-size:8px;line-height:1;color:#9aa9b0;font-weight:850;letter-spacing:1.1px}
+.step-copy b{font-size:10px;line-height:1.25;color:#536b78;font-weight:800;overflow-wrap:anywhere}
+.step.active{background:transparent;border:0;color:#126f78;box-shadow:none}
+.step.active .step-index{background:linear-gradient(145deg,#143d59,#168f96);border:2px solid #fff;color:#fff;box-shadow:0 0 0 4px #cce8e4,0 5px 13px #147d8830;transform:scale(1.06)}
+.step.active .step-copy small{color:#16868a}
+.step.active .step-copy b{color:#145a68}
+.step.done{background:transparent;border:0;color:#25856d;box-shadow:none}
+.step.done .step-index{background:#219879;color:#fff;border:2px solid #fff;box-shadow:0 0 0 3px #d6eee5;font-size:0}
+.step.done .step-index:before{content:'✓';font-size:15px;font-weight:900}
+.step.done .step-copy small{color:#63a38e}
+.step.done .step-copy b{color:#327c68}
+@media(max-width:1120px){.stepbar{grid-template-columns:repeat(6,minmax(135px,1fr));padding-left:18px;padding-right:18px}.step-progress{left:calc(8.333333% + 12px);right:calc(8.333333% + 12px)}}
+@media(max-width:620px){.stepbar{grid-template-columns:repeat(6,minmax(125px,1fr));gap:4px;padding:14px 12px 12px}.step{min-height:84px}.step-index{width:34px;height:34px;flex-basis:34px}.step-progress{top:31px;left:calc(8.333333% + 9px);right:calc(8.333333% + 9px)}.step-copy b{font-size:9px}}
+
+
+/* Ajuste final del stepper: altura reservada, distribución uniforme y sin solapamiento. */
+.modal{display:flex;flex-direction:column;min-height:0}
+.stepbar{
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  align-items:start;
+  justify-items:stretch;
+  gap:10px;
+  min-height:132px;
+  height:132px;
+  padding:14px 28px 16px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  position:relative;
+  z-index:3;
+  isolation:isolate;
+  background:linear-gradient(180deg,#f8fbfc 0%,#f1f7f8 100%);
+}
+.step{
+  width:100%;
+  min-width:0;
+  min-height:96px;
+  height:auto;
+  padding:0 5px 5px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-direction:column;
+  gap:8px;
+  outline:none;
+}
+.step:focus{outline:none}
+.step:focus-visible .step-index{outline:3px solid #80c9c5;outline-offset:4px}
+.step-progress{
+  top:33px;
+  left:calc(8.333333% + 28px);
+  right:calc(8.333333% + 28px);
+  height:4px;
+  z-index:0;
+  pointer-events:none;
+}
+.step-index{width:40px;height:40px;flex:0 0 40px;box-shadow:0 0 0 5px #f4f8f9}
+.step-copy{width:100%;min-height:34px;justify-content:flex-start;gap:5px}
+.step-copy small{font-size:8px;letter-spacing:1px}
+.step-copy b{font-size:10px;line-height:1.25;max-width:145px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.modalbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.modalfoot{position:relative;z-index:2;flex:0 0 auto}
+@media(max-width:900px){
+ .stepbar{grid-template-columns:repeat(6,minmax(132px,1fr));height:132px;min-height:132px;padding-left:18px;padding-right:18px}
+ .step-progress{left:calc(8.333333% + 18px);right:calc(8.333333% + 18px)}
+}
+@media(max-width:620px){
+ .stepbar{grid-template-columns:repeat(6,minmax(126px,1fr));height:126px;min-height:126px;padding:12px 14px 14px;gap:5px}
+ .step-progress{top:31px;left:calc(8.333333% + 14px);right:calc(8.333333% + 14px)}
+ .step-index{width:36px;height:36px;flex-basis:36px}
+ .step-copy b{font-size:9px}
+}
+
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark">I</div><div>ISONet<small>CORPORATION</small></div></div>
+ <div class="navgroup"><div class="navtitle">GENERAL</div><div class="navitem">⌂　Inicio</div><div class="navitem">▦　Dashboard</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN COMERCIAL</div><div class="navitem">♙　Clientes</div><div class="navitem">◇　Servicios y planes</div><div class="navitem">▤　Contratos</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="navitem">♙　Personal</div><div class="navitem">▣　Tareas y órdenes de trabajo</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN LOGÍSTICA</div><div class="navitem">⌂　Almacén e inventario</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="navitem active">▱　Proveedores</div><div class="navitem">▤　Facturación</div><div class="navitem">▣　Cobranza</div></div>
+ <div class="navgroup"><div class="navtitle">CONSULTAS Y CONTROL</div><div class="navitem">▥　Reportes</div><div class="navitem">♧　Centro de actividad</div></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="crumb">H-ISP</div><div class="topname">Proveedores</div></div><div class="user"><span>♧</span><div class="avatar">AG</div><div><b>desarrolladorcotas</b><small>Administrador general</small></div></div></header>
+ <div class="content">
+  <div class="headrow"><div><div class="eyebrow">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><h1>Proveedores</h1><p class="subtitle">Directorio de proveedores, servicios contratados, condiciones económicas y datos técnicos asociados.</p></div><div class="actions"><button class="btn" onclick="toast('Exportación de demostración')">⇩ Exportar</button><button class="btn primary" onclick="openModal()">＋ Registrar proveedor</button></div></div>
+  <div class="tabs"><div class="tab active" onclick="switchTab('directorio',this)">Directorio de proveedores</div><div class="tab" onclick="switchTab('servicios',this)">Servicios contratados</div></div>
+  <div id="directorio">
+   <div class="kpis">
+    <div class="kpi"><div class="kpihead">Proveedores registrados <span class="kpiicon">▤</span></div><div class="kpinum" id="countProv">6</div><div class="kpisub">Proveedores en el directorio</div></div>
+    <div class="kpi"><div class="kpihead">Servicios activos <span class="kpiicon">⌁</span></div><div class="kpinum">8</div><div class="kpisub">Servicios actualmente operativos</div></div>
+    <div class="kpi"><div class="kpihead">Por renovar / revisar <span class="kpiicon" style="background:#fff5e8;color:#bd8b39">◷</span></div><div class="kpinum">2</div><div class="kpisub">Requieren seguimiento contractual</div></div>
+    <div class="kpi"><div class="kpihead">Desactivados <span class="kpiicon" style="background:#fff0f0;color:#b96b70">⊘</span></div><div class="kpinum">1</div><div class="kpisub">Proveedores o servicios inactivos</div></div>
+   </div>
+   <section class="panel">
+    <div class="panelhead"><div><h3>Directorio de proveedores</h3><p>Consulta los datos generales y accede al detalle de cada proveedor.</p></div><span class="pill">Vista consolidada</span></div>
+    <div class="directory-tools">
+      <div class="searchbox"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar proveedor por razón social, nombre comercial, RUC, código o contacto..." oninput="currentPage=1;render()"><kbd>⌘ K</kbd></div><div class="searchhint">Búsqueda global en el directorio</div></div>
+      <div class="filterbox"><div class="filterlabel">ESTADO</div><select id="statusFilter" onchange="currentPage=1;render()"><option value="">Todos los estados</option><option>Activo</option><option>Inactivo</option></select></div>
+      <div class="filterbox"><div class="filterlabel">TIPO DE SERVICIO</div><select id="typeFilter" onchange="currentPage=1;render()"><option value="">Todos los servicios</option><option>Conectividad</option><option>Transporte</option><option>Software</option><option>Internet satelital</option></select></div>
+      <button class="btn clearbtn" onclick="clearFilters()">↺ Limpiar filtros</button>
+    </div>
+    <div class="tabletoolbar"><div><b>Registros de proveedores</b><small>Vista configurable · Selecciona las columnas que necesitas consultar</small></div><div class="tableactions"><div class="view-toggle" role="group" aria-label="Vista del directorio"><button id="tableViewBtn" class="viewmode active" onclick="setDirectoryView('table')">▤ Tabla</button><button id="cardViewBtn" class="viewmode" onclick="setDirectoryView('cards')">▦ Bloques</button></div><span class="viewcount" id="visibleCols">8 columnas visibles</span><div class="columnwrap"><button class="btn columnbtn" onclick="toggleColumnMenu()">☷ Columnas <span>⌄</span></button><div class="columnmenu" id="columnMenu"><div class="columnmenuhead"><b>Personalizar columnas</b><button onclick="toggleColumnMenu()">×</button></div><p>Marca las columnas que deseas mostrar en la tabla.</p><div id="columnChecks"></div><div class="columnmenufoot"><button class="mini" onclick="resetColumns()">Restablecer</button><button class="btn primary" onclick="toggleColumnMenu()">Aplicar</button></div></div></div></div></div>
+    <div id="directoryTableView"><div class="tablewrap"><table class="directorytable"><thead><tr>
+      <th data-col="code">CÓDIGO</th><th data-col="provider">PROVEEDOR</th><th data-col="ruc">RUC</th><th data-col="type">TIPO DE SERVICIO</th><th data-col="services">SERVICIOS</th><th data-col="company">EMPRESA CONTRATANTE</th><th data-col="contact">CONTACTO PRINCIPAL</th><th data-col="email">CORREO</th><th data-col="phone">TELÉFONO</th><th data-col="status">ESTADO</th><th data-col="actions">ACCIONES</th>
+    </tr></thead><tbody id="rows"></tbody></table></div>
+    </div><div id="directoryCardsView" class="provider-card-grid" style="display:none"></div>
+    <div class="directory-pagination"><div><span id="resultCount">Mostrando 6 proveedores</span><span class="demo-note">Datos de demostración · No conectados al backend</span></div><div class="pager"><label>Filas <select id="pageSize" onchange="changePageSize()"><option>5</option><option>10</option><option>20</option></select></label><button class="pagerbtn" id="prevPage" onclick="changePage(-1)">‹</button><span id="pageInfo">1 / 2</span><button class="pagerbtn" id="nextPage" onclick="changePage(1)">›</button></div></div>
+   </section>
+  </div>
+  <div id="servicios" style="display:none">
+<section class="panel service-panel">
+<div class="panelhead"><div><span class="eyebrow">RELACIÓN CON TERCEROS · OPERACIÓN</span><h3>Servicios contratados</h3><p>Controla conectividad, transporte, plataformas y servicios externos asociados a empresas y sedes.</p></div><button class="btn primary" onclick="openModal(1)">＋ Registrar servicio</button></div>
+<div class="service-summary">
+<div class="service-kpi"><span>Servicios registrados</span><b>8</b><small>Contratos y prestaciones</small><i>▤</i></div><div class="service-kpi"><span>Activos</span><b>6</b><small>En operación</small><i>↗</i></div><div class="service-kpi"><span>En implementación</span><b>1</b><small>En proceso de activación</small><i>◷</i></div><div class="service-kpi"><span>Desactivados</span><b>1</b><small>Fuera de operación</small><i>⊘</i></div></div>
+<div class="service-filters"><div class="search"><span>⌕</span><input id="serviceSearch" oninput="filterServiceCards()" placeholder="Buscar proveedor, servicio, cliente, sede o referencia..."></div><select id="serviceStatus" onchange="filterServiceCards()"><option value="">Todos los estados</option><option>Activado</option><option>En implementación</option><option>Desactivado</option></select><select id="serviceKind" onchange="filterServiceCards()"><option value="">Todos los tipos</option><option>Conectividad</option><option>Transporte</option><option>Software</option><option>Internet satelital</option></select><button class="btn" onclick="clearServiceFilters()">↺ Limpiar</button></div>
+<div class="service-card-grid" id="serviceCards">
+<article class="service-card" data-status="Activado" data-kind="Conectividad" data-search="fiberlux fibra optica linea dedicada geohidraulica santa rosa">
+<div class="service-card-top"><div class="service-brand"><span class="service-logo ">FL</span><div><b>FIBERLUX TECH</b><small>PRV-001 · ISONET PERÚ S.A.C.</small></div></div><span class="service-state active">● Activado</span></div>
+<div class="service-main"><span class="service-type">CONECTIVIDAD</span><h4>Fibra óptica · Línea dedicada</h4><p>Enlace dedicado para operación empresarial y transporte de datos.</p></div>
+<div class="service-specs"><div><small>CAPACIDAD</small><b>100 Mbps</b></div><div><small>FACTURACIÓN</small><b>Mensual</b></div><div><small>REFERENCIA</small><b>ID 13821</b></div></div>
+<div class="service-client"><span class="client-pin">⌖</span><div><small>CLIENTE / SEDE</small><b>Geohidráulica · Santa Rosa</b></div><span class="service-arrow">↗</span></div>
+<div class="service-card-foot"><span>Contrato y parámetros técnicos registrados</span><button onclick="toast('Detalle del servicio (demostración)')">Ver detalle</button></div></article><article class="service-card" data-status="Activado" data-kind="Conectividad" data-search="telefonica fibra optica instituto adolfo viendrich tarma">
+<div class="service-card-top"><div class="service-brand"><span class="service-logo purple">T</span><div><b>TELEFÓNICA</b><small>PRV-002 · LOS PILARES S.A.C.</small></div></div><span class="service-state active">● Activado</span></div>
+<div class="service-main"><span class="service-type">CONECTIVIDAD</span><h4>Fibra óptica · Línea dedicada</h4><p>Conectividad principal para sede institucional.</p></div>
+<div class="service-specs"><div><small>CAPACIDAD</small><b>250 Mbps</b></div><div><small>FACTURACIÓN</small><b>Mensual</b></div><div><small>REFERENCIA</small><b>CD233638</b></div></div>
+<div class="service-client"><span class="client-pin">⌖</span><div><small>CLIENTE / SEDE</small><b>Instituto Adolfo Viendrich · Tarma</b></div><span class="service-arrow">↗</span></div>
+<div class="service-card-foot"><span>Contrato y parámetros técnicos registrados</span><button onclick="toast('Detalle del servicio (demostración)')">Ver detalle</button></div></article><article class="service-card" data-status="Activado" data-kind="Transporte" data-search="internexa transporte huancayo huancavelica">
+<div class="service-card-top"><div class="service-brand"><span class="service-logo amber">IN</span><div><b>INTERNEXA</b><small>PRV-004 · ISONET PERÚ S.A.C.</small></div></div><span class="service-state active">● Activado</span></div>
+<div class="service-main"><span class="service-type">TRANSPORTE</span><h4>Transporte de datos</h4><p>Capacidad de transporte entre nodos de la red.</p></div>
+<div class="service-specs"><div><small>CAPACIDAD</small><b>1 Gbps</b></div><div><small>FACTURACIÓN</small><b>Mensual</b></div><div><small>REFERENCIA</small><b>OFE-47474</b></div></div>
+<div class="service-client"><span class="client-pin">⌖</span><div><small>CLIENTE / SEDE</small><b>Transporte Huancayo–Huancavelica</b></div><span class="service-arrow">↗</span></div>
+<div class="service-card-foot"><span>Contrato y parámetros técnicos registrados</span><button onclick="toast('Detalle del servicio (demostración)')">Ver detalle</button></div></article><article class="service-card" data-status="Activado" data-kind="Conectividad" data-search="iptp networks transito ip pop huancayo">
+<div class="service-card-top"><div class="service-brand"><span class="service-logo blue">IP</span><div><b>IPTP NETWORKS</b><small>PRV-005 · IXANDESPARK S.A.C.</small></div></div><span class="service-state active">● Activado</span></div>
+<div class="service-main"><span class="service-type">CONECTIVIDAD</span><h4>Tránsito IP internacional</h4><p>Servicio de tránsito y conectividad para la red troncal.</p></div>
+<div class="service-specs"><div><small>CAPACIDAD</small><b>2 Gbps</b></div><div><small>FACTURACIÓN</small><b>Mensual</b></div><div><small>REFERENCIA</small><b>IPTP-PE-2041</b></div></div>
+<div class="service-client"><span class="client-pin">⌖</span><div><small>CLIENTE / SEDE</small><b>POP Huancayo · Principal</b></div><span class="service-arrow">↗</span></div>
+<div class="service-card-foot"><span>Contrato y parámetros técnicos registrados</span><button onclick="toast('Detalle del servicio (demostración)')">Ver detalle</button></div></article><article class="service-card" data-status="En implementación" data-kind="Internet satelital" data-search="starlink internet satelital sede rural acobamba">
+<div class="service-card-top"><div class="service-brand"><span class="service-logo green">S</span><div><b>STARLINK</b><small>PRV-006 · ISONET PERÚ S.A.C.</small></div></div><span class="service-state pending">● En implementación</span></div>
+<div class="service-main"><span class="service-type">INTERNET SATELITAL</span><h4>Internet satelital empresarial</h4><p>Servicio para cobertura en zona rural y continuidad operativa.</p></div>
+<div class="service-specs"><div><small>CAPACIDAD</small><b>200 Mbps</b></div><div><small>FACTURACIÓN</small><b>Mensual</b></div><div><small>REFERENCIA</small><b>STL-00918</b></div></div>
+<div class="service-client"><span class="client-pin">⌖</span><div><small>CLIENTE / SEDE</small><b>Sede rural · Acobamba</b></div><span class="service-arrow">↗</span></div>
+<div class="service-card-foot"><span>Contrato y parámetros técnicos registrados</span><button onclick="toast('Detalle del servicio (demostración)')">Ver detalle</button></div></article></div><div class="service-results"><span id="serviceResultCount">5 servicios mostrados</span><span>Datos demostrativos · La ficha real mostrará contrato, condiciones y parámetros técnicos.</span></div></section></div>
+ </div>
+</main>
+</div>
+
+<div class="modalback" id="modal">
+<div class="modal">
+ <div class="modalhead"><div><h2 id="modalTitle">Registrar nuevo proveedor</h2><p>Completa los datos generales y registra los servicios asociados.</p></div><button class="x" onclick="closeModal()">×</button></div>
+ <div class="stepbar" id="stepbar" aria-label="Etapas del registro">
+  <div class="step active" role="button" tabindex="0" aria-current="step" onclick="goStep(0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(0)}"><span class="step-index">01</span><span class="step-copy"><small>PASO 01</small><b>Datos generales</b></span></div>
+  <div class="step" role="button" tabindex="0" onclick="goStep(1)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(1)}"><span class="step-index">02</span><span class="step-copy"><small>PASO 02</small><b>Servicio y contrato</b></span></div>
+  <div class="step" role="button" tabindex="0" onclick="goStep(2)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(2)}"><span class="step-index">03</span><span class="step-copy"><small>PASO 03</small><b>Datos técnicos</b></span></div>
+  <div class="step" role="button" tabindex="0" onclick="goStep(3)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(3)}"><span class="step-index">04</span><span class="step-copy"><small>PASO 04</small><b>Contactos</b></span></div>
+  <div class="step" role="button" tabindex="0" onclick="goStep(4)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(4)}"><span class="step-index">05</span><span class="step-copy"><small>PASO 05</small><b>Facturación y pagos</b></span></div>
+  <div class="step" role="button" tabindex="0" onclick="goStep(5)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goStep(5)}"><span class="step-index">06</span><span class="step-copy"><small>PASO 06</small><b>Control</b></span></div>
+  <div class="step-progress"><span id="stepProgressFill"></span></div>
+ </div>
+ <div class="modalbody">
+  <section class="formsection active">
+   <div class="sectiontitle"><div class="sectionnum">01</div><div><h3>Información general del proveedor</h3><p>Identificación legal, comercial y empresa contratante.</p></div></div>
+   <div class="supplier-lookup-card">
+    <div class="lookup-copy"><span class="lookup-icon"><img src="data:image/webp;base64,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" alt="SUNAT"></span><div><b>Identificación tributaria</b><small>Ingresa el RUC para consultar la información registrada en SUNAT.</small></div></div>
+    <div class="lookup-input-wrap"><label for="rucLookup">RUC DEL PROVEEDOR <em>*</em></label><div class="sunatlookup"><input id="rucLookup" placeholder="11 dígitos" maxlength="11" inputmode="numeric" autocomplete="off"><button type="button" class="btn sunatbtn" onclick="lookupSunat()"><span>Consultar SUNAT</span><b>↗</b></button></div></div>
+    <div class="lookup-status" id="sunatStatus" style="display:none"><span class="status-dot"></span><span></span></div>
+   </div>
+   <div class="formgrid compact-formgrid">
+    <div class="field span2"><label>Razón social <em>*</em></label><input placeholder="Se completará con la consulta SUNAT"></div>
+    <div class="field"><label>Nombre comercial / proveedor</label><input placeholder="Nombre comercial"></div>
+    <div class="field"><label>Empresa contratante <em>*</em></label><select><option>COTAS PERÚ S.A.C.</option><option>ISONET PERÚ S.A.C.</option><option>MEGAS</option><option>ISONET CORP S.A.C.</option></select></div>
+    <div class="field"><label>Tipo de persona</label><select><option>Persona jurídica</option><option>Persona natural con negocio</option></select></div>
+    <div class="field"><label>Código interno</label><input placeholder="Autogenerado"></div>
+    <div class="field span2"><label>Dirección fiscal</label><input placeholder="Dirección declarada ante SUNAT"></div>
+    <div class="field"><label>País</label><select><option>Perú</option><option>Otro</option></select></div>
+    <div class="field"><label>Correo principal</label><input type="email" placeholder="contacto@proveedor.com"></div>
+    <div class="field"><label>Teléfono principal</label><input placeholder="+51 999 999 999"></div>
+    <div class="field"><label>Contacto comercial</label><input placeholder="Nombre del contacto"></div>
+    <div class="field full"><label>Observaciones <span class="optional-label">OPCIONAL</span></label><textarea rows="2" placeholder="Notas relevantes del proveedor..."></textarea></div>
+   </div>
+  </section>
+  <section class="formsection">
+   <div class="sectiontitle"><div class="sectionnum">02</div><div><h3>Servicios y condiciones contractuales</h3><p>Un proveedor puede tener varios servicios y contratos. Registra cada servicio por separado.</p></div></div>
+   <div class="subpanel"><div class="subpanelhead"><b>Servicio contratado 01</b><button class="addlink" onclick="addService()">＋ Agregar otro servicio</button></div>
+    <div id="servicesList"><div class="repeater"><div class="formgrid">
+     <div class="field"><label>Tipo de servicio <em>*</em></label><select><option>Fibra óptica – línea dedicada</option><option>Transporte</option><option>Internet empresarial</option><option>Internet satelital</option><option>Contenidos / SDN</option><option>Software / plataforma</option><option>Otro</option></select></div>
+     <div class="field"><label>Capacidad / plan</label><input placeholder="Ej. 100 Mb, 1 Gb, Plan básico"></div>
+     <div class="field"><label>Estado del servicio</label><select><option>Activado</option><option>En implementación</option><option>Suspendido</option><option>Desactivado</option></select></div>
+     <div class="field"><label>Número de contrato</label><input placeholder="Código o número contractual"></div>
+     <div class="field"><label>Fecha de contrato</label><input type="date"></div>
+     <div class="field"><label>Fecha de activación</label><input type="date"></div>
+     <div class="field"><label>Costo de instalación</label><input placeholder="0.00"></div>
+     <div class="field"><label>Costo de renta / mensualidad</label><input placeholder="0.00"></div>
+     <div class="field"><label>Moneda</label><select><option>Dólares (USD)</option><option>Soles (PEN)</option></select></div>
+     <div class="field"><label>Cliente relacionado</label><input placeholder="Buscar cliente registrado..."></div>
+     <div class="field span2"><label>Dirección / sede del servicio</label><input placeholder="Dirección donde se presta el servicio"></div>
+     <div class="field"><label>ID de servicio / referencia</label><input placeholder="ID, OIT, código de cliente..."></div>
+    </div></div></div>
+   </div>
+   <div class="hint">La ficha del proveedor se registra una sola vez. Los servicios, contratos, sedes y condiciones económicas se gestionan como registros relacionados.</div>
+  </section>
+  <section class="formsection">
+   <div class="sectiontitle"><div class="sectionnum">03</div><div><h3>Configuración técnica y direccionamiento IP</h3><p>Datos de conectividad asociados al servicio seleccionado. No todos los proveedores requieren esta sección.</p></div></div>
+   <div class="subpanel"><div class="subpanelhead"><b>Direccionamiento y parámetros de red</b><span class="pill">Opcional según servicio</span></div><div class="formgrid">
+    <div class="field"><label>IP asignadas / subred</label><input placeholder="Ej. 38.43.140.200/29"></div>
+    <div class="field"><label>Máscara de subred</label><input placeholder="Ej. 255.255.255.248"></div>
+    <div class="field"><label>Puerta de enlace</label><input placeholder="Ej. 38.43.140.201"></div>
+    <div class="field"><label>DNS primario</label><input placeholder="Dirección IP"></div>
+    <div class="field"><label>DNS secundario</label><input placeholder="Dirección IP"></div>
+    <div class="field"><label>IP LAN</label><input placeholder="Dirección / máscara"></div>
+    <div class="field"><label>Pool de IP / VLAN</label><input placeholder="Rango, pool o VLAN"></div>
+    <div class="field"><label>ID de circuito / enlace</label><input placeholder="Código de circuito"></div>
+    <div class="field"><label>Identificador adicional</label><input placeholder="OIT, orden, referencia técnica"></div>
+    <div class="field full"><label>Detalle técnico adicional</label><textarea placeholder="Rutas, WAN, LAN pública, parámetros, rangos disponibles y notas técnicas..."></textarea></div>
+   </div></div>
+  </section>
+  <section class="formsection">
+   <div class="sectiontitle"><div class="sectionnum">04</div><div><h3>Contactos y niveles de escalamiento</h3><p>Registra los canales de atención y responsables para soporte, NOC, comercial y facturación.</p></div></div>
+   <div class="subpanel"><div class="subpanelhead"><b>Contactos de soporte / escalamiento</b><button class="addlink" onclick="addContact()">＋ Agregar contacto</button></div><div id="contactsList">
+    <div class="repeater"><div class="formgrid">
+     <div class="field"><label>Nivel de atención</label><select><option>Nivel 1</option><option>Nivel 0 · Mesa de ayuda</option><option>Nivel 2</option><option>Nivel 3</option><option>Nivel 4</option><option>Comercial</option><option>Facturación</option><option>NOC</option></select></div>
+     <div class="field"><label>Nombre del responsable</label><input placeholder="Nombre completo"></div>
+     <div class="field"><label>Área / cargo</label><input placeholder="Ej. NOC, soporte, ejecutivo"></div>
+     <div class="field"><label>Teléfono / móvil</label><input placeholder="+51 ..."></div>
+     <div class="field"><label>Correo</label><input placeholder="soporte@proveedor.com"></div>
+     <div class="field"><label>Canal alternativo</label><input placeholder="WhatsApp, portal, ticket..."></div>
+    </div></div>
+   </div></div>
+   <div class="field"><label>Horario y procedimiento de atención</label><textarea placeholder="Horario, días de atención, teléfono central, opción de central telefónica, portal de tickets y pasos para reportar incidencias..."></textarea></div>
+  </section>
+  <section class="formsection">
+   <div class="sectiontitle"><div class="sectionnum">05</div><div><h3>Facturación y medios de pago</h3><p>Parámetros de facturación y cuentas bancarias del proveedor.</p></div></div>
+   <div class="subpanel"><div class="subpanelhead"><b>Configuración de facturación</b></div><div class="formgrid">
+    <div class="field"><label>Fecha de facturación / corte</label><input type="date"></div>
+    <div class="field"><label>Frecuencia</label><select><option>Mensual</option><option>Quincenal</option><option>Semanal</option><option>Por consumo</option><option>Otro</option></select></div>
+    <div class="field"><label>Día de vencimiento</label><input type="number" min="1" max="31" placeholder="Ej. 15"></div>
+    <div class="field"><label>Moneda de facturación</label><select><option>Dólares (USD)</option><option>Soles (PEN)</option></select></div>
+    <div class="field"><label>Correo para recepción de facturas</label><input type="email" placeholder="facturacion@empresa.com"></div>
+    <div class="field"><label>Referencia de pago / código</label><input placeholder="Código de cliente o convenio"></div>
+   </div></div>
+   <div class="subpanel"><div class="subpanelhead"><b>Cuentas bancarias del proveedor</b><button class="addlink" onclick="addBank()">＋ Agregar cuenta</button></div><div id="banksList"><div class="repeater"><div class="formgrid">
+    <div class="field"><label>Banco</label><select><option>BCP</option><option>BBVA</option><option>Scotiabank</option><option>Interbank</option><option>Otro</option></select></div>
+    <div class="field"><label>Moneda de cuenta</label><select><option>Dólares (USD)</option><option>Soles (PEN)</option></select></div>
+    <div class="field"><label>Tipo de cuenta</label><select><option>Cuenta corriente</option><option>Cuenta de ahorros</option></select></div>
+    <div class="field"><label>Número de cuenta</label><input placeholder="Número de cuenta"></div>
+    <div class="field"><label>CCI</label><input placeholder="Código de cuenta interbancario"></div>
+    <div class="field"><label>SWIFT / código internacional</label><input placeholder="Opcional"></div>
+    <div class="field full"><label>Instrucciones de pago</label><textarea placeholder="Aplicativo, ruta de pago, convenio, código a ingresar u otras instrucciones..."></textarea></div>
+   </div></div></div></div>
+   <div class="hint">El acceso a cuentas bancarias e instrucciones de pago debe estar protegido por permisos. No mostrar estos datos a usuarios que no tengan autorización.</div>
+  </section>
+  <section class="formsection">
+   <div class="sectiontitle"><div class="sectionnum">06</div><div><h3>Estado, control y observaciones</h3><p>Información administrativa para mantener la ficha actualizada y auditable.</p></div></div>
+   <div class="formgrid">
+    <div class="field"><label>Estado del proveedor</label><select><option>Activo</option><option>Inactivo</option><option>En evaluación</option><option>Bloqueado</option></select></div>
+    <div class="field"><label>Fecha de alta</label><input type="date"></div>
+    <div class="field"><label>Responsable interno</label><input placeholder="Usuario responsable de la relación"></div>
+    <div class="field full"><label>Observaciones administrativas</label><textarea placeholder="Renovaciones, incidencias, acuerdos, solicitudes de baja, cambios de tarifa y otros antecedentes..."></textarea></div>
+    <div class="field full"><label>Notas de trazabilidad</label><div class="hint">El sistema debe registrar automáticamente usuario creador, fecha de registro, usuario que modifica y fecha de última modificación. Los cambios de estado y de información bancaria deben quedar auditados.</div></div>
+   </div>
+  </section>
+ </div>
+ <div class="modalfoot"><button class="btn" onclick="closeModal()">Cancelar</button><div class="footright"><button class="btn" id="prevBtn" onclick="prevStep()" style="display:none">← Anterior</button><button class="btn primary" id="nextBtn" onclick="nextStep()">Continuar →</button></div></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const providers=[
+ {name:"FIBERLUX TECH",ruc:"20603210779",type:"Conectividad",service:"Fibra óptica · Línea dedicada",services:2,company:"ISONET PERÚ S.A.C.",status:"Activo",contact:"NOC · 913 795 489",email:"noc@fiberlux.pe",phone:"(064) 601 220",code:"PRV-001"},
+ {name:"TELEFÓNICA",ruc:"20100017491",type:"Conectividad",service:"Fibra óptica · Línea dedicada",services:2,company:"LOS PILARES S.A.C.",status:"Activo",contact:"Reportes · 0800 16600",email:"empresas@telefonica.com.pe",phone:"0800 16600",code:"PRV-002"},
+ {name:"ENTEL",ruc:"20106897914",type:"Conectividad",service:"Fibra óptica · Línea dedicada",services:1,company:"COTAS PERÚ S.A.C.",status:"Inactivo",contact:"Soporte técnico",email:"empresas@entel.pe",phone:"0800 09000",code:"PRV-003"},
+ {name:"INTERNEXA",ruc:"20536557858",type:"Transporte",service:"Transporte de datos",services:1,company:"ISONET PERÚ S.A.C.",status:"Activo",contact:"NOC · Mesa de ayuda",email:"noc@internexa.com",phone:"(01) 700 5000",code:"PRV-004"},
+ {name:"IPTP BUSINESS SOLUTION",ruc:"20613620533",type:"Conectividad",service:"Contenidos SDN",services:1,company:"IXANDESPARK S.A.C.",status:"Activo",contact:"Darko Quinteros",email:"soporte@iptp.net",phone:"+1 305 555 0180",code:"PRV-005"},
+ {name:"STARLINK",ruc:"",type:"Internet satelital",service:"Internet satelital",services:1,company:"ISONET PERÚ S.A.C.",status:"Activo",contact:"Soporte Starlink",email:"support@starlink.com",phone:"Atención digital",code:"PRV-006"}
+];
+const columnDefs=[["code","Código"],["provider","Proveedor"],["ruc","RUC"],["type","Tipo de servicio"],["services","Servicios"],["company","Empresa contratante"],["contact","Contacto principal"],["email","Correo"],["phone","Teléfono"],["status","Estado"],["actions","Acciones"]];
+let visibleColumns=["code","provider","ruc","type","services","company","status","actions"];
+let currentPage=1,pageSize=5,directoryView='table';
+function setDirectoryView(view){directoryView=view;document.getElementById('tableViewBtn').classList.toggle('active',view==='table');document.getElementById('cardViewBtn').classList.toggle('active',view==='cards');render()}
+function filterServiceCards(){const q=document.getElementById('serviceSearch').value.toLowerCase(),st=document.getElementById('serviceStatus').value,kind=document.getElementById('serviceKind').value;let n=0;document.querySelectorAll('.service-card').forEach(card=>{const ok=card.dataset.search.includes(q)&&(!st||card.dataset.status===st)&&(!kind||card.dataset.kind===kind);card.style.display=ok?'flex':'none';if(ok)n++});document.getElementById('serviceResultCount').textContent=`${n} servicios mostrados`;}
+function render(){let q=document.getElementById('search').value.toLowerCase(),s=document.getElementById('statusFilter').value,t=document.getElementById('typeFilter').value;let list=providers.filter(p=>(p.name+p.ruc+p.company+p.service+p.contact+p.email+p.phone+p.code).toLowerCase().includes(q)&&(!s||p.status===s)&&(!t||p.type===t));let pages=Math.max(1,Math.ceil(list.length/pageSize));currentPage=Math.min(currentPage,pages);let pageItems=list.slice((currentPage-1)*pageSize,currentPage*pageSize);document.getElementById('rows').innerHTML=pageItems.map((p,i)=>`<tr>
+<td data-col="code"><span class="codebadge">${p.code}</span></td>
+<td data-col="provider"><div class="provider-cell"><div class="provlogo">${p.name.slice(0,2)}</div><div><div class="provname">${p.name}</div><div class="provcode">${p.service}</div></div></div></td>
+<td data-col="ruc"><span class="rucvalue">${p.ruc||'—'}</span></td>
+<td data-col="type"><span class="typechip">${p.type}</span></td>
+<td data-col="services"><b class="servicecount">${p.services}</b><span class="mutedcell"> servicio(s)</span></td>
+<td data-col="company"><span class="companyvalue">${p.company}</span></td>
+<td data-col="contact"><span class="contactvalue">${p.contact}</span></td>
+<td data-col="email"><a class="emailvalue" href="mailto:${p.email}">${p.email}</a></td>
+<td data-col="phone">${p.phone}</td>
+<td data-col="status"><span class="pill ${p.status==='Activo'?'':'off'}">${p.status}</span></td>
+<td data-col="actions"><button class="rowaction" onclick="detail('${p.name}')">Ver ficha <span>↗</span></button></td>
+</tr>`).join('')||`<tr><td colspan="11"><div class="empty">No se encontraron proveedores con esos filtros.</div></td></tr>`;document.querySelectorAll('[data-col]').forEach(el=>el.style.display=visibleColumns.includes(el.dataset.col)?'':'none');document.getElementById('visibleCols').textContent=visibleColumns.length+' columnas visibles';document.getElementById('resultCount').textContent=`Mostrando ${list.length} de ${providers.length} proveedores`;document.getElementById('pageInfo').textContent=currentPage+' / '+pages;document.getElementById('prevPage').disabled=currentPage===1;document.getElementById('nextPage').disabled=currentPage===pages;document.getElementById('directoryCardsView').innerHTML=pageItems.map(p=>`<article class="provider-card"><div class="provider-card-head"><div class="provider-avatar">${p.name.slice(0,2)}</div><span class="pill ${p.status==='Activo'?'':'off'}">${p.status}</span></div><div class="provider-card-title"><small>${p.code} · ${p.type}</small><h3>${p.name}</h3><p>${p.service}</p></div><div class="provider-card-metrics"><div><small>RUC</small><b>${p.ruc||'No registrado'}</b></div><div><small>SERVICIOS</small><b>${p.services} asociados</b></div></div><div class="provider-card-company"><small>EMPRESA CONTRATANTE</small><b>${p.company}</b></div><div class="provider-card-contact"><span>◉ ${p.contact}</span><span>✉ ${p.email}</span></div><div class="provider-card-actions"><button class="btn" onclick="detail('${p.name}')">Ver ficha completa ↗</button></div></article>`).join('')||'<div class="empty">No hay proveedores que coincidan con la búsqueda.</div>';document.getElementById('directoryCardsView').style.display=directoryView==='cards'?'grid':'none';document.getElementById('directoryTableView').style.display=directoryView==='table'?'block':'none';}
+function buildColumnChecks(){document.getElementById('columnChecks').innerHTML=columnDefs.map(([key,label])=>`<label class="columncheck"><input type="checkbox" value="${key}" ${visibleColumns.includes(key)?'checked':''} onchange="setColumn('${key}',this.checked)"><span>${label}</span></label>`).join('')}
+function setColumn(key,on){if(on&&!visibleColumns.includes(key))visibleColumns.push(key);if(!on)visibleColumns=visibleColumns.filter(x=>x!==key);if(!visibleColumns.includes('provider')){visibleColumns.push('provider');toast('La columna Proveedor es obligatoria.')}render()}
+function resetColumns(){visibleColumns=["code","provider","ruc","type","services","company","status","actions"];buildColumnChecks();render()}
+function toggleColumnMenu(){document.getElementById('columnMenu').classList.toggle('show')}
+
+function clearFilters(){document.getElementById('search').value='';document.getElementById('statusFilter').value='';document.getElementById('typeFilter').value='';currentPage=1;render()}
+function changePage(delta){currentPage+=delta;render()}
+function changePageSize(){pageSize=Number(document.getElementById('pageSize').value);currentPage=1;render()}
+function clearServiceFilters(){['serviceSearch','serviceStatus','serviceKind'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});filterServiceCards()}
+function lookupSunat(){const input=document.getElementById('rucLookup'),ruc=input.value.trim(),status=document.getElementById('sunatStatus');if(!/^\\d{11}$/.test(ruc)){input.focus();input.classList.add('invalid-field');status.style.display='flex';status.className='lookup-status error';status.innerHTML='<span class="status-dot"></span><span>El RUC debe contener exactamente 11 dígitos.</span>';toast('Ingresa un RUC válido de 11 dígitos.');return}input.classList.remove('invalid-field');status.style.display='flex';status.className='lookup-status info';status.innerHTML='<span class="status-dot"></span><span>RUC válido. La consulta real requiere conectar el servicio SUNAT autorizado.</span>';toast('Validación local correcta. La integración SUNAT aún está pendiente.');}
+function switchTab(id,el){['directorio','servicios'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.remove('active'));el.classList.add('active')}
+let step=0;
+const formMarkup=document.querySelector('.modalbody').innerHTML;
+const defaultFooter='<button class="btn" onclick="closeModal()">Cancelar</button><div class="footright"><button class="btn" id="prevBtn" onclick="prevStep()" style="display:none">← Anterior</button><button class="btn primary" id="nextBtn" onclick="nextStep()">Continuar →</button></div>';
+function openModal(start=0){document.querySelector('.stepbar').style.display='flex';document.querySelector('.modalbody').innerHTML=formMarkup;document.querySelector('.modalfoot').innerHTML=defaultFooter;document.getElementById('modalTitle').textContent='Registrar nuevo proveedor';document.querySelector('.modalhead p').textContent='Completa los datos generales y registra los servicios asociados.';step=start;document.getElementById('modal').classList.add('show');goStep(step)}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function goStep(n){step=Math.max(0,Math.min(5,n));document.querySelectorAll('.formsection').forEach((x,i)=>x.classList.toggle('active',i===step));document.querySelectorAll('.step').forEach((x,i)=>{x.classList.toggle('active',i===step);x.classList.toggle('done',i<step);if(i===step)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')});const progress=document.getElementById('stepProgressFill');if(progress)progress.style.width=(step/5*100)+'%';document.getElementById('prevBtn').style.display=step?'inline-flex':'none';document.getElementById('nextBtn').textContent=step===5?'Guardar proveedor':'Continuar →'}
+function nextStep(){if(step<5)goStep(step+1);else{closeModal();toast('Proveedor registrado (demostración).')}}
+function prevStep(){goStep(step-1)}
+function addService(){let el=document.createElement('div');el.className='repeater';el.innerHTML=`<div class="repeaterhead"><b>Servicio adicional</b><button class="remove" onclick="this.closest('.repeater').remove()">Quitar ×</button></div><div class="formgrid"><div class="field"><label>Tipo de servicio</label><select><option>Fibra óptica – línea dedicada</option><option>Transporte</option><option>Internet empresarial</option><option>Internet satelital</option><option>Software / plataforma</option><option>Otro</option></select></div><div class="field"><label>Capacidad / plan</label><input placeholder="Ej. 1 Gb"></div><div class="field"><label>Estado</label><select><option>Activado</option><option>En implementación</option><option>Suspendido</option><option>Desactivado</option></select></div><div class="field"><label>Número de contrato</label><input placeholder="Código contractual"></div><div class="field"><label>Fecha de contrato</label><input type="date"></div><div class="field"><label>Fecha de activación</label><input type="date"></div><div class="field"><label>Costo de instalación</label><input placeholder="0.00"></div><div class="field"><label>Costo de renta</label><input placeholder="0.00"></div><div class="field"><label>Moneda</label><select><option>USD</option><option>PEN</option></select></div><div class="field"><label>Cliente relacionado</label><input placeholder="Buscar cliente..."></div><div class="field span2"><label>Dirección / sede</label><input placeholder="Ubicación del servicio"></div><div class="field"><label>ID de servicio</label><input placeholder="ID / OIT"></div></div>`;document.getElementById('servicesList').appendChild(el)}
+function addContact(){let el=document.createElement('div');el.className='repeater';el.innerHTML=`<div class="repeaterhead"><b>Contacto adicional</b><button class="remove" onclick="this.closest('.repeater').remove()">Quitar ×</button></div><div class="formgrid"><div class="field"><label>Nivel</label><select><option>Nivel 1</option><option>Nivel 2</option><option>Nivel 3</option><option>Nivel 4</option><option>NOC</option><option>Comercial</option><option>Facturación</option></select></div><div class="field"><label>Responsable</label><input placeholder="Nombre"></div><div class="field"><label>Área / cargo</label><input placeholder="Área"></div><div class="field"><label>Teléfono</label><input placeholder="+51..."></div><div class="field"><label>Correo</label><input placeholder="correo@empresa.com"></div><div class="field"><label>Canal alternativo</label><input placeholder="WhatsApp / portal"></div></div>`;document.getElementById('contactsList').appendChild(el)}
+function addBank(){let el=document.createElement('div');el.className='repeater';el.innerHTML=`<div class="repeaterhead"><b>Cuenta bancaria adicional</b><button class="remove" onclick="this.closest('.repeater').remove()">Quitar ×</button></div><div class="formgrid"><div class="field"><label>Banco</label><input placeholder="Banco"></div><div class="field"><label>Moneda</label><select><option>USD</option><option>PEN</option></select></div><div class="field"><label>Tipo de cuenta</label><select><option>Corriente</option><option>Ahorros</option></select></div><div class="field"><label>Número de cuenta</label><input placeholder="Número"></div><div class="field"><label>CCI</label><input placeholder="CCI"></div><div class="field"><label>SWIFT</label><input placeholder="Opcional"></div><div class="field full"><label>Instrucciones de pago</label><textarea placeholder="Instrucciones..."></textarea></div></div>`;document.getElementById('banksList').appendChild(el)}
+function detail(name){let p=providers.find(x=>x.name===name);document.getElementById('modalTitle').textContent=p.name+' · Ficha del proveedor';document.querySelector('.modalhead p').textContent='Resumen de datos generales, servicios asociados y control operativo.';document.querySelector('.stepbar').style.display='none';document.querySelector('.modalfoot').innerHTML='<button class="btn" onclick="closeModal()">Cerrar</button><div class="footright"><button class="btn primary" onclick="toast(&quot;Edición de demostración&quot;)">Editar proveedor</button></div>';document.querySelector('.modalbody').innerHTML=`<div class="detailsection"><h4>Identificación del proveedor</h4><div class="detailgrid"><div class="detailbox"><small>Nombre comercial</small><b>${p.name}</b></div><div class="detailbox"><small>RUC</small><b>${p.ruc||'No registrado'}</b></div><div class="detailbox"><small>Estado</small><b>${p.status}</b></div><div class="detailbox"><small>Empresa contratante</small><b>${p.company}</b></div><div class="detailbox"><small>Tipo de servicio</small><b>${p.service}</b></div><div class="detailbox"><small>Servicios registrados</small><b>${p.services}</b></div></div></div><div class="detailsection"><h4>Servicios vinculados</h4><div class="panel" style="box-shadow:none;margin:0"><div class="panelbody"><b>${p.service}</b><p style="color:#8796a0">Cliente, capacidad, contrato, condiciones económicas y parámetros técnicos se consultan dentro de cada servicio vinculado.</p><span class="pill ${p.status==='Activo'?'':'off'}">${p.status}</span></div></div></div><div class="detailsection"><h4>Contactos y escalamiento</h4><div class="detailbox"><small>Contacto principal</small><b>${p.contact}</b></div></div><div class="detailsection"><h4>Auditoría</h4><div class="hint">En el sistema real se mostrarán creador, fecha de alta, última modificación y bitácora de cambios.</div></div>`;document.getElementById('modal').classList.add('show')}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});buildColumnChecks();render();
+</script>
+</body></html>

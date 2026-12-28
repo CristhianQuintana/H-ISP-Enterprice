@@ -7,10 +7,10 @@ export type NavIconName =
   | 'staff'
   | 'workOrders'
   | 'warehouse'
+  | 'network'
   | 'suppliers'
   | 'billing'
   | 'collections'
-  | 'reports'
   | 'notifications'
   | 'companies'
   | 'users'
@@ -53,14 +53,14 @@ function IconPath({ name }: { name: NavIconName }) {
       return <path {...common} d="M8 4h8a1 1 0 0 1 1 1v15l-5-2.5L7 20V5a1 1 0 0 1 1-1zm1.5 5h5M9.5 12h5" />
     case 'warehouse':
       return <path {...common} d="M3 9.5 12 4l9 5.5V20H3zM8 20v-6h8v6" />
+    case 'network':
+      return <path {...common} d="M12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM4.5 16a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm15 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM10.2 8.8 6.2 15.2M13.8 8.8l3.9 6.4M6.5 18h11" />
     case 'suppliers':
       return <path {...common} d="M3 7h11v8H3zm11 2h4l3 3v3h-7zM7 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" />
     case 'billing':
       return <path {...common} d="M6 3h12v18l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2L6 21zm3 5h6M9 11h6M9 15h3" />
     case 'collections':
       return <path {...common} d="M4 7h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm0 4h16M16 15h2" />
-    case 'reports':
-      return <path {...common} d="M5 19V9M12 19V5M19 19v-7" />
     case 'notifications':
       return <path {...common} d="M6 16h12l-1.2-2.1V10a4.8 4.8 0 0 0-9.6 0v3.9zM10 16a2 2 0 0 0 4 0" />
     case 'companies':

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clientes | Alertas y Recordatorios – H-ISP</title>
+<style>
+:root{--navy:#17364b;--ink:#263f52;--muted:#7b8b98;--line:#e2e9ee;--blue:#087da5;--blue2:#126f9c;--teal:#159b98;--bg:#f4f7f9;--pale:#eef7fa;--green:#23845d;--amber:#a96b16;--red:#b84a4a}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{max-width:1450px;margin:0 auto;padding:34px 34px 50px}
+.eyebrow{font-size:10px;letter-spacing:.14em;font-weight:850;color:#6c8796;margin-bottom:8px}
+h1{font-size:28px;line-height:1.15;margin:0 0 7px;color:#19384d;font-weight:850}
+.subtitle{font-size:13px;color:#788995;margin:0}
+.tabs{display:flex;gap:28px;border-bottom:1px solid #dce5ea;margin:26px 0 24px;padding:0 8px}
+.tab{position:relative;border:0;background:transparent;padding:0 10px 14px;color:#728391;font-size:12px;font-weight:750;cursor:pointer}
+.tab.active{color:#087da5}.tab.active:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:#087da5;border-radius:4px 4px 0 0}
+.tab:hover{color:#087da5}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.section-heading h2{font-size:18px;margin:0 0 4px;color:#213e52}.section-heading p{font-size:12px;color:var(--muted);margin:0}
+.actions{display:flex;gap:9px;align-items:center}
+.btn{border:1px solid #d9e2e8;background:#fff;color:#395367;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 4px 12px #087da51c}
+.btn:hover{filter:brightness(.97)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px}
+.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.metric .label{font-size:11px;color:#788995;font-weight:650;margin-bottom:8px}
+.metric .value{font-size:23px;font-weight:850;color:#213f54;line-height:1.1}
+.metric .detail{font-size:10px;color:#8b99a3;margin-top:6px}
+.metric .value small{font-size:11px;color:#7b8b98;font-weight:650}
+.content-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.card-head{padding:17px 19px;border-bottom:1px solid #edf1f4;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-head h3{font-size:14px;margin:0;color:#29475b}.card-head p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.card-body{padding:17px 19px}
+.search{width:100%;height:37px;border:1px solid #dce5eb;border-radius:8px;padding:0 12px;font-size:11px;outline:none;color:#3b5365}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.chip{border:1px solid #e0e8ed;border-radius:18px;padding:6px 10px;font-size:10px;color:#617787;background:#fff}
+.chip.active{background:#eef8fb;border-color:#b9dce7;color:#087da5;font-weight:750}
+.rule{border:1px solid #e7edf1;border-radius:10px;padding:13px 14px;margin-top:11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.rule-title{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.rule-title strong{font-size:12px;color:#29475b}
+.rule-desc{font-size:10px;color:#7d8c98;line-height:1.5}
+.rule-meta{display:flex;gap:13px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:#718391}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#159b78;margin-right:5px}
+.dot.off{background:#aeb9c1}
+.badge{border-radius:14px;padding:5px 8px;font-size:9px;font-weight:800;background:#eaf7f0;color:#25805b}
+.badge.paused{background:#f0f2f4;color:#75838e}
+.switch{width:37px;height:21px;border-radius:20px;background:#159b98;position:relative;border:0;cursor:pointer}
+.switch:after{content:"";position:absolute;top:3px;right:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.15s}
+.switch.off{background:#c5cfd5}.switch.off:after{right:19px}
+.row-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{border:1px solid #e1e8ed;background:#fff;color:#657b89;border-radius:7px;width:30px;height:30px;cursor:pointer}
+.integration{background:linear-gradient(145deg,#f5fbfc,#fff);border:1px solid #dcebef;border-radius:12px;padding:16px}
+.integration-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.integration h3{font-size:13px;margin:0;color:#29475b}
+.connection{font-size:10px;color:#25805b;font-weight:800}
+.integration p{font-size:10px;color:#788995;line-height:1.5;margin:0 0 12px}
+.info-row{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #e8eff2;font-size:10px;color:#6d808d}
+.info-row b{color:#39566a}
+.template{border:1px solid #e4ebef;border-radius:10px;padding:13px;margin-top:12px}
+.template h4{font-size:11px;margin:0 0 7px;color:#315066}
+.template p{font-size:10px;line-height:1.55;color:#6e808d;margin:0}
+.note{margin-top:14px;padding:11px 12px;border-radius:9px;background:#f6f9fb;color:#748592;font-size:10px;line-height:1.5}
+.overlay{position:fixed;inset:0;background:#10283b77;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;z-index:30}
+.modal{width:min(790px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 25px 80px #061a2b55}
+.modal-head{padding:21px 24px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start}
+.modal-head h2{font-size:19px;margin:0 0 5px;color:#203e53}.modal-head p{font-size:11px;color:var(--muted);margin:0}
+.close{border:0;border-radius:8px;background:#f1f4f6;color:#687987;width:32px;height:32px;font-size:19px;cursor:pointer}
+.modal-body{padding:19px 24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field.full{grid-column:1/-1}
+.field label{display:block;font-size:11px;font-weight:800;color:#395469;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dce5eb;border-radius:8px;padding:10px 11px;font:inherit;font-size:11px;color:#3d5668;background:#fff;outline:none}
+.field textarea{min-height:78px;resize:vertical;line-height:1.5}
+.hint{font-size:9px;color:#8a98a2;margin-top:5px}
+.section-label{font-size:12px;font-weight:850;color:#29485d;margin:18px 0 11px;padding-bottom:8px;border-bottom:1px solid #edf1f4}
+.inline-checks{display:flex;gap:16px;flex-wrap:wrap;padding:8px 0}
+.inline-checks label{font-size:11px;color:#526b7c;display:flex;gap:7px;align-items:center}
+.inline-checks input{accent-color:#087da5}
+.modal-foot{padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;background:#fbfcfd;border-radius:0 0 16px 16px}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.page{padding:25px 15px}.toolbar{align-items:flex-start;flex-direction:column}.actions{width:100%}.actions .btn{flex:1;justify-content:center}.tabs{gap:8px;overflow:auto}.tab{white-space:nowrap;padding-left:7px;padding-right:7px}.metrics{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.modal-head,.modal-body{padding-left:17px;padding-right:17px}.rule{grid-template-columns:1fr}.row-actions{justify-content:flex-end}}
+
+.field-help{font-size:11px;color:#758795;line-height:1.5;margin:-3px 0 12px}
+.timing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.timing-option{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #dfe8ed;border-radius:9px;cursor:pointer;background:#fff}
+.timing-option:has(input:checked){border-color:#83bfce;background:#f0f8fa}
+.timing-option input{accent-color:#087da5;margin-top:2px}
+.timing-option b{display:block;font-size:11px;color:#385469}
+.timing-option small{display:block;font-size:9px;color:#84939d;margin-top:4px}
+.custom-days{margin-top:15px}
+.custom-days-row{display:flex;align-items:center;gap:8px}
+.custom-days-row select,.custom-days-row input{border:1px solid #dce5eb;border-radius:8px;padding:10px;font-size:11px;color:#3d5668;background:#fff;min-width:0}
+.custom-days-row input{width:130px}
+.custom-days-row span{font-size:10px;color:#748591}
+.custom-added{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.custom-tag{background:#eef7fa;color:#087da5;border:1px solid #cde5ec;border-radius:14px;padding:5px 9px;font-size:10px;font-weight:700}
+.client-picker{border:1px solid #e1e8ed;border-radius:9px;margin-top:8px;overflow:hidden}
+.client-option{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #edf1f4;cursor:pointer}
+.client-option:last-child{border-bottom:0}
+.client-option input{accent-color:#087da5;margin-top:3px}
+.client-option b{display:block;font-size:10px;color:#395469}
+.client-option small{display:block;font-size:9px;color:#83929c;margin-top:3px}
+@media(max-width:650px){.timing-grid{grid-template-columns:1fr 1fr}.custom-days-row{flex-wrap:wrap}.custom-days-row select{flex:1}.custom-days-row input{flex:1}}
+
+
+/* Selector compacto para listas extensas de clientes */
+.selected-summary{display:flex;justify-content:space-between;align-items:center;background:#f3f8fa;border:1px solid #e1ebef;border-radius:8px;padding:9px 12px;font-size:11px;color:#526c7d;margin-bottom:8px}
+.selected-summary b{color:#087da5;font-size:13px}
+.text-action{border:0;background:transparent;color:#087da5;font-size:10px;font-weight:800;cursor:pointer}
+.selected-chips{display:flex;flex-wrap:wrap;gap:6px;max-height:74px;overflow:auto;padding:2px 0 8px}
+.empty-selection{font-size:10px;color:#8b99a3;padding:5px 0}
+.client-chip{display:inline-flex;align-items:center;gap:7px;background:#eaf5f8;border:1px solid #d2e8ee;border-radius:15px;padding:4px 7px 4px 10px;color:#31596c;font-size:9px;font-weight:800}
+.client-chip button{border:0;background:transparent;color:#66818f;font-size:14px;cursor:pointer;line-height:1;padding:0}
+.client-search-wrap{border:1px solid #dfe8ed;border-radius:10px;padding:10px}
+.client-results-head{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 6px;font-size:10px;font-weight:800;color:#617887}
+.client-picker{max-height:185px;overflow-y:auto;border:1px solid #e5ecef;border-radius:8px;margin:0}
+.client-option{min-height:48px}
+.client-option span{min-width:0}
+.client-option b{overflow-wrap:anywhere}
+.schedule-builder{border:1px solid #dfe8ed;border-radius:12px;background:#fbfdfe;padding:15px}
+.schedule-builder-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.schedule-builder-head b{display:block;font-size:12px;color:#29485d}
+.schedule-builder-head small{display:block;font-size:10px;color:#82919b;margin-top:4px}
+.schedule-count{white-space:nowrap;background:#eaf5f8;color:#087da5;border-radius:14px;padding:5px 9px;font-size:10px;font-weight:800}
+.schedule-rows{display:flex;flex-direction:column;gap:8px}
+.schedule-row{display:grid;grid-template-columns:30px minmax(65px,.55fr) minmax(95px,.7fr) minmax(145px,1.2fr) 30px;gap:8px;align-items:center;background:#fff;border:1px solid #e4ebef;border-radius:9px;padding:8px}
+.sequence-number{width:25px;height:25px;border-radius:7px;background:#eef5f7;color:#5a7788;display:grid;place-items:center;font-size:9px;font-weight:850}
+.schedule-row input,.schedule-row select{width:100%;min-width:0;height:34px;border:1px solid #dce5eb;border-radius:7px;padding:0 8px;background:#fff;color:#425b6c;font:inherit;font-size:10px}
+.remove-schedule{width:28px;height:28px;border:1px solid #e5eaee;background:#fff;color:#82919b;border-radius:7px;font-size:17px;cursor:pointer}
+.remove-schedule:hover{color:#b84a4a;border-color:#e7caca;background:#fff8f8}
+.add-schedule{margin-top:11px;width:100%;border:1px dashed #8abac9;background:#f2f9fb;color:#087da5;border-radius:8px;padding:10px;font-size:11px;font-weight:800;cursor:pointer}
+.schedule-footnote{font-size:10px;color:#82919b;line-height:1.5;margin-top:11px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:650px){.schedule-row{grid-template-columns:25px 1fr 1fr 30px}.schedule-direction{grid-column:2/4}.remove-schedule{grid-column:4;grid-row:1}.schedule-builder{padding:10px}}
+
+
+/* Destinatarios y remitente: selección escalable */
+.sender-panel{border:1px solid #dfe8ed;border-radius:12px;background:#fbfdfe;padding:14px;margin-bottom:18px}
+.sender-panel-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:11px}
+.sender-panel-head b{display:block;font-size:12px;color:#29485d}
+.sender-panel-head small{display:block;font-size:10px;color:#84939d;margin-top:4px}
+.sender-status{font-size:9px;font-weight:800;color:#25805b;background:#eaf7f0;padding:6px 9px;border-radius:14px}
+.sender-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sender-option{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #e0e8ed;border-radius:9px;background:#fff;cursor:pointer;min-width:0}
+.sender-option.selected{border-color:#77b6c7;background:#f0f8fa}
+.sender-option input{accent-color:#087da5}
+.sender-icon{width:31px;height:31px;display:grid;place-items:center;background:#e7f5f0;color:#208b68;font-size:9px;font-weight:900;border-radius:9px;flex:none}
+.sender-copy{min-width:0;flex:1}
+.sender-copy b{display:block;font-size:10px;color:#365267}
+.sender-copy small{display:block;font-size:9px;color:#83919b;margin-top:4px}
+.sender-state{font-size:9px;font-weight:800;color:#087da5;white-space:nowrap}
+.sender-state.muted{color:#87949d}
+.audience-type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.audience-type{display:flex;align-items:center;gap:8px;border:1px solid #dfe8ed;border-radius:9px;padding:11px;background:#fff;cursor:pointer}
+.audience-type.selected{border-color:#7db8c8;background:#f0f8fa}
+.audience-type input{accent-color:#087da5}
+.audience-type b{display:block;font-size:11px;color:#385469}
+.audience-type small{display:block;font-size:9px;color:#82919b;margin-top:3px}
+.audience-filters{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px;padding:13px;border:1px solid #e5ecef;border-radius:10px;background:#fbfdfe}
+.audience-filters .field label{font-size:10px}
+.audience-preview{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;background:#f0f7f9;border-radius:8px}
+.audience-preview b{display:block;font-size:10px;color:#39576b}
+.audience-preview small{display:block;font-size:9px;color:#83919b;margin-top:3px}
+.audience-preview strong{font-size:11px;color:#087da5;white-space:nowrap}
+.manual-selection-card{border:1px solid #dfe8ed;border-radius:11px;background:#fbfdfe;overflow:hidden}
+.manual-selection-top{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:15px}
+.manual-selection-top strong{font-size:23px;color:#087da5}
+.manual-selection-top span{font-size:11px;color:#617887}
+.manual-selection-top small{display:block;font-size:10px;color:#84939d;margin-top:4px}
+.manual-selection-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 15px;border-top:1px solid #e8eef1;background:#fff;font-size:10px;color:#718391}
+.picker-overlay{z-index:45}
+.picker-modal{width:min(820px,100%)}
+.picker-toolbar>input,.picker-filter-grid select{width:100%;height:38px;border:1px solid #dce5eb;border-radius:8px;padding:0 11px;background:#fff;color:#40596b;font:inherit;font-size:11px}
+.picker-filter-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.picker-selection-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-top:14px;background:#f1f7f9;border:1px solid #e0ebef;border-radius:8px;font-size:11px;color:#607888}
+.picker-selection-bar b{font-size:14px;color:#087da5}
+.picker-selection-bar>div{display:flex;gap:12px}
+.picker-list{border:1px solid #e1e8ed;border-radius:9px;margin-top:9px;max-height:310px;overflow:auto}
+.picker-client{display:flex;align-items:center;gap:11px;padding:11px 13px;border-bottom:1px solid #edf1f4;cursor:pointer}
+.picker-client:last-child{border-bottom:0}
+.picker-client>input{accent-color:#087da5}
+.picker-avatar{width:34px;height:34px;border-radius:9px;background:#edf4f7;color:#41667b;display:grid;place-items:center;font-size:10px;font-weight:850;flex:none}
+.picker-client-info{flex:1;min-width:0}
+.picker-client-info b{display:block;font-size:11px;color:#365267;overflow-wrap:anywhere}
+.picker-client-info small{display:block;font-size:9px;color:#84929c;margin-top:4px}
+.client-kind{font-size:9px;font-weight:800;padding:5px 8px;border-radius:12px;background:#edf7f8;color:#267c91;white-space:nowrap}
+.client-kind.corporate{background:#f0eef9;color:#6d5a9c}
+.picker-pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:9px;color:#84929c}
+.picker-pagination>div{display:flex;align-items:center;gap:7px}
+.picker-pagination .btn{padding:6px 9px}
+.picker-pagination select{border:1px solid #dce5eb;border-radius:7px;padding:6px;font-size:9px;color:#617887}
+@media(max-width:650px){.sender-options,.audience-type-grid,.audience-filters{grid-template-columns:1fr}.manual-selection-top{align-items:flex-start;flex-direction:column}.picker-filter-grid{grid-template-columns:1fr}.picker-selection-bar,.picker-pagination{align-items:flex-start;flex-direction:column}.picker-client{gap:7px}.client-kind{font-size:8px}}
+
+
+/* Rediseño de recordatorios: tarjetas en cuadrícula */
+#ruleList{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  gap:14px;
+  align-items:stretch;
+  margin-top:15px;
+}
+#ruleList .rule{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:16px;
+  min-height:184px;
+  margin:0;
+  padding:17px 17px 13px;
+  border:1px solid #e2eaf0;
+  border-radius:14px;
+  background:linear-gradient(150deg,#ffffff 0%,#fbfdff 100%);
+  box-shadow:0 3px 12px rgba(31,67,87,.035);
+  transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+  overflow:hidden;
+}
+#ruleList .rule:before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:3px;
+  background:#159b98;
+}
+#ruleList .rule[data-state="paused"]:before{background:#aebbc4}
+#ruleList .rule:hover{
+  border-color:#b9d5df;
+  box-shadow:0 8px 22px rgba(31,67,87,.08);
+  transform:translateY(-2px);
+}
+#ruleList .rule>div:first-child{min-width:0}
+#ruleList .rule-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 10px;
+}
+#ruleList .rule-title strong{
+  font-size:13px;
+  line-height:1.35;
+  letter-spacing:-.1px;
+  color:#203f54;
+}
+#ruleList .rule-desc{
+  min-height:32px;
+  max-width:95%;
+  font-size:11px;
+  line-height:1.55;
+  color:#748592;
+}
+#ruleList .rule-meta{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:6px;
+  margin-top:13px;
+  font-size:10px;
+  line-height:1.4;
+  color:#617887;
+}
+#ruleList .rule-meta span{
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+}
+#ruleList .rule-meta span:before{
+  content:"";
+  width:6px;height:6px;flex:none;
+  margin-top:4px;
+  border-radius:50%;
+  background:#78aebb;
+}
+#ruleList .row-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  padding-top:11px;
+  border-top:1px solid #edf1f4;
+}
+#ruleList .switch{margin-right:auto;width:39px;height:22px}
+#ruleList .icon-btn{
+  width:32px;height:32px;
+  border-radius:9px;
+  font-size:14px;
+  background:#fff;
+  transition:background .15s,border-color .15s,color .15s;
+}
+#ruleList .icon-btn:hover{background:#eff7fa;border-color:#b8d4de;color:#087da5}
+#ruleList .badge{white-space:nowrap}
+@media(max-width:720px){
+  #ruleList{grid-template-columns:1fr;gap:10px}
+  #ruleList .rule{min-height:0}
+}
+
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="eyebrow">GESTIÓN COMERCIAL</div>
+  <h1>Clientes</h1>
+  <p class="subtitle">Administración de clientes, comunicación y seguimiento de compromisos.</p>
+
+  <nav class="tabs" aria-label="Secciones de clientes">
+    <button class="tab" onclick="selectTab(this)">Gestión de clientes</button>
+    <button class="tab active" onclick="selectTab(this)">Alertas y Recordatorios</button>
+  </nav>
+
+  <div class="toolbar">
+    <div class="section-heading">
+      <h2>Alertas y Recordatorios</h2>
+      <p>Configura recordatorios automáticos por WhatsApp según los eventos y fechas de cada servicio.</p>
+    </div>
+    <div class="actions">
+      
+      <button class="btn primary" onclick="openModal()">＋ Nuevo recordatorio</button>
+    </div>
+  </div>
+
+  <section class="metrics">
+    <div class="metric"><div class="label">Recordatorios configurados</div><div class="value">08</div><div class="detail">Reglas creadas en el sistema</div></div>
+    <div class="metric"><div class="label">Activos</div><div class="value">06</div><div class="detail">Se ejecutan según su programación</div></div>
+    <div class="metric"><div class="label">Mensajes enviados hoy</div><div class="value">124</div><div class="detail">Mensajes procesados por WhatsApp</div></div>
+    <div class="metric"><div class="label">Pendientes de envío</div><div class="value">17</div><div class="detail">En cola de procesamiento</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div><h3>Recordatorios configurados</h3><p>Consulta, busca y administra las reglas automáticas de comunicación con tus clientes.</p></div>
+      <span class="badge">WhatsApp · Canal único</span>
+    </div>
+    <div class="card-body">
+      <input class="search" id="ruleSearch" placeholder="Buscar recordatorio por nombre, evento o descripción..." oninput="filterRules(this.value)">
+      <div class="filters">
+        <button class="chip active" onclick="filterChip(this,'all')">Todos</button>
+        <button class="chip" onclick="filterChip(this,'active')">Activos</button>
+        <button class="chip" onclick="filterChip(this,'paused')">Pausados</button>
+      </div>
+      <div id="ruleList">
+        <article class="rule" data-state="active" data-search="recordatorio de pago próximo vencimiento recibo pago clientes activos">
+          <div><div class="rule-title"><strong>Recordatorio de pago próximo</strong><span class="badge">Activo</span></div><div class="rule-desc">Avisar al cliente antes de la fecha de vencimiento de su recibo.</div><div class="rule-meta"><span>Evento: Vencimiento de recibo</span><span>Envíos: 3, 2 y 1 día antes</span><span>Destinatarios: Clientes activos</span></div></div>
+          <div class="row-actions"><button class="switch" onclick="toggleSwitch(this)" aria-label="Pausar regla"></button><button class="icon-btn" onclick="openModal('Recordatorio de pago próximo')" title="Editar">✎</button><button class="icon-btn" title="Más opciones">···</button></div>
+        </article>
+        <article class="rule" data-state="active" data-search="aviso de recibo vencido deuda recibo pendiente">
+          <div><div class="rule-title"><strong>Aviso de recibo vencido</strong><span class="badge">Activo</span></div><div class="rule-desc">Notificar cuando un recibo registra saldo pendiente después de su vencimiento.</div><div class="rule-meta"><span>Evento: Recibo vencido</span><span>Envíos: 1 y 3 días después</span><span>Destinatarios: Clientes con deuda</span></div></div>
+          <div class="row-actions"><button class="switch" onclick="toggleSwitch(this)" aria-label="Pausar regla"></button><button class="icon-btn" onclick="openModal('Aviso de recibo vencido')" title="Editar">✎</button><button class="icon-btn" title="Más opciones">···</button></div>
+        </article>
+        <article class="rule" data-state="active" data-search="confirmación de instalación servicio técnico programada">
+          <div><div class="rule-title"><strong>Confirmación de instalación</strong><span class="badge">Activo</span></div><div class="rule-desc">Enviar información al cliente cuando se programe una instalación.</div><div class="rule-meta"><span>Evento: Instalación programada</span><span>Envío: Al programar</span><span>Destinatarios: Clientes con orden</span></div></div>
+          <div class="row-actions"><button class="switch" onclick="toggleSwitch(this)" aria-label="Pausar regla"></button><button class="icon-btn" onclick="openModal('Confirmación de instalación')" title="Editar">✎</button><button class="icon-btn" title="Más opciones">···</button></div>
+        </article>
+        <article class="rule" data-state="paused" data-search="recordatorio de mantenimiento visita servicio">
+          <div><div class="rule-title"><strong>Recordatorio de mantenimiento</strong><span class="badge paused">Pausado</span></div><div class="rule-desc">Aviso previo de una visita de mantenimiento programada.</div><div class="rule-meta"><span>Evento: Mantenimiento programado</span><span>Envío: 1 día antes</span><span>Destinatarios: Clientes programados</span></div></div>
+          <div class="row-actions"><button class="switch off" onclick="toggleSwitch(this)" aria-label="Activar regla"></button><button class="icon-btn" onclick="openModal('Recordatorio de mantenimiento')" title="Editar">✎</button><button class="icon-btn" title="Más opciones">···</button></div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="ruleModal" onclick="if(event.target===this)closeModal()">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header class="modal-head"><div><div class="eyebrow">CONFIGURACIÓN DE AUTOMATIZACIÓN</div><h2 id="modalTitle">Nuevo recordatorio</h2><p>Define el evento, los clientes destinatarios y el mensaje que se enviará por WhatsApp.</p></div><button class="close" onclick="closeModal()">×</button></header>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field full"><label>Nombre del recordatorio *</label><input id="ruleName" placeholder="Ej. Recordatorio de pago próximo"></div>
+        <div class="field"><label>Evento que activa el mensaje *</label><select><option>Seleccionar evento</option><option>Próximo vencimiento de recibo</option><option>Recibo vencido</option><option>Instalación programada</option><option>Mantenimiento programado</option><option>Contrato próximo a vencer</option><option>Servicio suspendido</option><option>Pago registrado</option></select></div>
+      </div>
+
+      <div class="section-label">Remitente de WhatsApp</div>
+      <div class="sender-panel">
+        <div class="sender-panel-head"><div><b>¿Desde qué número se enviarán los mensajes?</b><small>Selecciona una sesión de WhatsApp vinculada a Baileys.</small></div><span class="sender-status">Sesiones disponibles</span></div>
+        <div class="sender-options">
+          <label class="sender-option selected"><input type="radio" name="sender" checked><span class="sender-icon">WA</span><span class="sender-copy"><b>Remitente principal · COTAS PERÚ</b><small>+51 9•• ••• ••00 · Sesión principal</small></span><span class="sender-state">Seleccionado</span></label>
+          <label class="sender-option"><input type="radio" name="sender"><span class="sender-icon">WA</span><span class="sender-copy"><b>Remitente secundario</b><small>Vincula o selecciona otra sesión de WhatsApp</small></span><span class="sender-state muted">No seleccionado</span></label>
+        </div>
+        <div class="hint">El remitente define el número emisor de toda la secuencia. La sesión y su estado se administrarán desde la configuración de WhatsApp; aquí solo se selecciona cuál utilizar.</div>
+      </div>
+
+      <div class="section-label">Destinatarios</div>
+      <div class="form-grid">
+        <div class="field full"><label>Tipo de destinatarios *</label><select id="recipientMode" onchange="toggleRecipientMode()"><option value="segment">Grupo de clientes (filtros automáticos)</option><option value="custom">Selección manual de clientes</option></select></div>
+        <div class="field full" id="segmentField">
+          <label>Definir grupo de clientes *</label>
+          <div class="audience-type-grid">
+            <label class="audience-type selected"><input type="radio" name="audienceType" value="all" checked><span><b>Todos</b><small>Sin distinción de tipo</small></span></label>
+            <label class="audience-type"><input type="radio" name="audienceType" value="domestic"><span><b>Domésticos</b><small>Clientes residenciales</small></span></label>
+            <label class="audience-type"><input type="radio" name="audienceType" value="corporate"><span><b>Corporativos</b><small>Empresas y organizaciones</small></span></label>
+          </div>
+          <div class="audience-filters">
+            <div class="field"><label>Estado del cliente</label><select><option>Activos</option><option>Todos los estados</option><option>Con deuda pendiente</option><option>Con servicio suspendido</option></select></div>
+            <div class="field"><label>Servicio asociado</label><select><option>Todos los servicios</option><option>Internet</option><option>IPTV</option><option>Internet + IPTV</option></select></div>
+            <div class="field"><label>Empresa responsable</label><select><option>Todas las empresas</option><option>COTAS PERÚ S.A.C.</option></select></div>
+            <div class="field"><label>Ubicación</label><select><option>Todos los distritos</option><option>Huancayo</option><option>El Tambo</option><option>Chilca</option></select></div>
+          </div>
+          <div class="audience-preview"><span><b>Vista previa del grupo</b><small>La cantidad se calculará con los filtros aplicados.</small></span><strong>— clientes</strong></div>
+        </div>
+        <div class="field full" id="customField" style="display:none">
+          <label>Clientes seleccionados *</label>
+          <div class="manual-selection-card">
+            <div class="manual-selection-top"><div><strong id="selectedClientCount">0</strong><span> clientes seleccionados</span><small id="selectedClientSummary">Selecciona clientes del directorio para crear un grupo personalizado.</small></div><button type="button" class="btn primary" onclick="openClientPicker()">＋ Seleccionar clientes</button></div>
+            <div class="manual-selection-bottom"><span id="selectedClientNames">No hay clientes seleccionados.</span><button type="button" class="text-action" onclick="clearClientSelection()">Limpiar selección</button></div>
+          </div>
+          <div class="hint">La selección se conserva como un conjunto de identificadores de cliente. No se mostrarán todos los nombres en el formulario, incluso si seleccionas cientos de registros.</div>
+        </div>
+      </div>
+
+      <div class="section-label">Programación de envíos</div>
+      <p class="field-help">Define exactamente cuándo se enviará cada mensaje respecto a la fecha del evento. Puedes agregar tantos momentos como necesites y modificar o eliminar cada uno.</p>
+      <div class="schedule-builder">
+        <div class="schedule-builder-head"><div><b>Secuencia de recordatorios</b><small>Ejemplo inicial: 3, 2 y 1 día antes. Puedes personalizarlo.</small></div><span class="schedule-count" id="scheduleCount">3 envíos</span></div>
+        <div class="schedule-rows" id="scheduleRows">
+          <div class="schedule-row"><span class="sequence-number">01</span><label class="sr-only">Cantidad</label><input type="number" min="0" step="1" value="3" class="schedule-amount"><select class="schedule-unit"><option value="días">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select class="schedule-direction"><option value="before">antes del evento</option><option value="after">después del evento</option><option value="same">el mismo día</option></select><button type="button" class="remove-schedule" onclick="removeSchedule(this)" aria-label="Eliminar momento">×</button></div>
+          <div class="schedule-row"><span class="sequence-number">02</span><input type="number" min="0" step="1" value="2" class="schedule-amount"><select class="schedule-unit"><option value="días">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select class="schedule-direction"><option value="before">antes del evento</option><option value="after">después del evento</option><option value="same">el mismo día</option></select><button type="button" class="remove-schedule" onclick="removeSchedule(this)" aria-label="Eliminar momento">×</button></div>
+          <div class="schedule-row"><span class="sequence-number">03</span><input type="number" min="0" step="1" value="1" class="schedule-amount"><select class="schedule-unit"><option value="días">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select class="schedule-direction"><option value="before">antes del evento</option><option value="after">después del evento</option><option value="same">el mismo día</option></select><button type="button" class="remove-schedule" onclick="removeSchedule(this)" aria-label="Eliminar momento">×</button></div>
+        </div>
+        <button type="button" class="add-schedule" onclick="addSchedule()">＋ Agregar momento de envío</button>
+        <div class="schedule-footnote">El envío se calculará usando la fecha real del recibo, pago, contrato, instalación u otro evento seleccionado. No se define aquí una hora fija: se utilizará la hora de ejecución configurada para el sistema.</div>
+      </div>
+
+      <div class="section-label">Mensaje de WhatsApp</div>
+      <div class="field full"><label>Mensaje *</label><textarea placeholder="Escribe el mensaje que recibirán los clientes. Puedes utilizar variables como {{nombre_cliente}}, {{monto}}, {{fecha_vencimiento}} y {{servicio}}."></textarea><div class="hint">El mensaje se enviará al número de WhatsApp registrado en la ficha del cliente. Verifica que el contenido y las variables correspondan al evento seleccionado.</div></div>
+    </div>
+    <footer class="modal-foot"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="alert('Prototipo visual: aquí se guardará la regla de recordatorio.')">Guardar recordatorio</button></footer>
+  </section>
+</div>
+
+
+<div class="overlay picker-overlay" id="clientPickerModal" onclick="if(event.target===this)closeClientPicker()">
+  <section class="modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="clientPickerTitle">
+    <header class="modal-head"><div><div class="eyebrow">DIRECTORIO DE CLIENTES</div><h2 id="clientPickerTitle">Seleccionar destinatarios</h2><p>Busca, filtra y selecciona los clientes que recibirán este recordatorio.</p></div><button class="close" onclick="closeClientPicker()">×</button></header>
+    <div class="modal-body">
+      <div class="picker-toolbar">
+        <input id="pickerSearch" placeholder="Buscar por código, nombre, DNI/RUC o teléfono..." oninput="filterPickerClients()">
+        <div class="picker-filter-grid">
+          <select id="pickerType" onchange="filterPickerClients()"><option value="all">Todos los tipos</option><option value="domestic">Domésticos</option><option value="corporate">Corporativos</option></select>
+          <select id="pickerStatus" onchange="filterPickerClients()"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select>
+          <select id="pickerDistrict" onchange="filterPickerClients()"><option value="all">Todos los distritos</option><option>Huancayo</option><option>El Tambo</option><option>Chilca</option></select>
+        </div>
+      </div>
+      <div class="picker-selection-bar"><span><b id="pickerSelectedCount">0</b> seleccionados</span><div><button class="text-action" onclick="selectVisiblePickerClients()">Seleccionar visibles</button><button class="text-action" onclick="clearVisiblePickerClients()">Limpiar visibles</button></div></div>
+      <div class="picker-list" id="pickerList">
+        <label class="picker-client" data-id="CLI-00001" data-type="domestic" data-status="active" data-district="Huancayo"><input type="checkbox" onchange="syncPickerSelection(this)"><span class="picker-avatar">JC</span><span class="picker-client-info"><b>Jhonny Cristhian Quintana Carhuaricra</b><small>CLI-00001 · DNI · 961 008 897 · Huancayo</small></span><span class="client-kind">Doméstico</span></label>
+        <label class="picker-client" data-id="CLI-00002" data-type="domestic" data-status="active" data-district="Huancayo"><input type="checkbox" onchange="syncPickerSelection(this)"><span class="picker-avatar">MR</span><span class="picker-client-info"><b>María Fernanda Rojas</b><small>CLI-00002 · DNI · 964 220 115 · Huancayo</small></span><span class="client-kind">Doméstico</span></label>
+        <label class="picker-client" data-id="CLI-00003" data-type="corporate" data-status="active" data-district="Huancayo"><input type="checkbox" onchange="syncPickerSelection(this)"><span class="picker-avatar">ED</span><span class="picker-client-info"><b>Empresa Demo S.A.C.</b><small>CLI-00003 · RUC · 064 221 880 · Huancayo</small></span><span class="client-kind corporate">Corporativo</span></label>
+      </div>
+      <div class="picker-pagination"><span>Mostrando resultados de ejemplo</span><div><button class="btn" disabled>‹</button><b>1</b><button class="btn" disabled>›</button><select><option>25 por página</option><option>50 por página</option><option>100 por página</option></select></div></div>
+    </div>
+    <footer class="modal-foot"><button class="btn" onclick="closeClientPicker()">Cancelar</button><button class="btn primary" onclick="confirmClientSelection()">Confirmar selección</button></footer>
+  </section>
+</div>
+
+<script>
+function selectTab(el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active')}
+function openModal(name){
+  document.getElementById('ruleModal').style.display='flex';
+  document.getElementById('modalTitle').textContent=name?'Editar recordatorio':'Nuevo recordatorio';
+  document.getElementById('ruleName').value=name||'';
+}
+function closeModal(){document.getElementById('ruleModal').style.display='none'}
+function toggleSwitch(el){
+  el.classList.toggle('off');
+  const rule=el.closest('.rule'), active=!el.classList.contains('off');
+  rule.dataset.state=active?'active':'paused';
+  const badge=rule.querySelector('.badge');
+  badge.textContent=active?'Activo':'Pausado';
+  badge.classList.toggle('paused',!active);
+  el.setAttribute('aria-label',active?'Pausar regla':'Activar regla');
+}
+function filterRules(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('.rule').forEach(r=>r.style.display=r.dataset.search.includes(q)?'grid':'none');
+}
+function filterChip(el,state){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.rule').forEach(r=>{
+    const matchesSearch=r.dataset.search.includes((document.getElementById('ruleSearch').value||'').toLowerCase());
+    r.style.display=(state==='all'||r.dataset.state===state)&&matchesSearch?'grid':'none';
+  });
+}
+let selectedClientIds=new Set();
+function toggleRecipientMode(){
+  const custom=document.getElementById('recipientMode').value==='custom';
+  document.getElementById('customField').style.display=custom?'block':'none';
+  document.getElementById('segmentField').style.display=custom?'none':'block';
+}
+function openClientPicker(){
+  document.getElementById('clientPickerModal').style.display='flex';
+  document.querySelectorAll('.picker-client').forEach(row=>row.querySelector('input').checked=selectedClientIds.has(row.dataset.id));
+  filterPickerClients();updatePickerCount();
+}
+function closeClientPicker(){document.getElementById('clientPickerModal').style.display='none'}
+function filterPickerClients(){
+  const q=(document.getElementById('pickerSearch').value||'').toLowerCase();
+  const type=document.getElementById('pickerType').value;
+  const status=document.getElementById('pickerStatus').value;
+  const district=document.getElementById('pickerDistrict').value;
+  document.querySelectorAll('.picker-client').forEach(row=>{
+    const matchText=row.innerText.toLowerCase().includes(q);
+    const matchType=type==='all'||row.dataset.type===type;
+    const matchStatus=status==='all'||row.dataset.status===status;
+    const matchDistrict=district==='all'||row.dataset.district===district;
+    row.style.display=matchText&&matchType&&matchStatus&&matchDistrict?'flex':'none';
+  });
+}
+function syncPickerSelection(input){
+  const id=input.closest('.picker-client').dataset.id;
+  if(input.checked)selectedClientIds.add(id);else selectedClientIds.delete(id);
+  updatePickerCount();
+}
+function selectVisiblePickerClients(){
+  document.querySelectorAll('.picker-client').forEach(row=>{
+    if(row.style.display!=='none'){row.querySelector('input').checked=true;selectedClientIds.add(row.dataset.id)}
+  });updatePickerCount();
+}
+function clearVisiblePickerClients(){
+  document.querySelectorAll('.picker-client').forEach(row=>{
+    if(row.style.display!=='none'){row.querySelector('input').checked=false;selectedClientIds.delete(row.dataset.id)}
+  });updatePickerCount();
+}
+function updatePickerCount(){document.getElementById('pickerSelectedCount').textContent=selectedClientIds.size}
+function confirmClientSelection(){
+  const rows=[...document.querySelectorAll('.picker-client')].filter(row=>selectedClientIds.has(row.dataset.id));
+  document.getElementById('selectedClientCount').textContent=selectedClientIds.size;
+  document.getElementById('selectedClientSummary').textContent=selectedClientIds.size?'La selección se aplicará a '+selectedClientIds.size+' destinatarios.':'Selecciona clientes del directorio para crear un grupo personalizado.';
+  document.getElementById('selectedClientNames').textContent=rows.length?rows.slice(0,3).map(r=>r.querySelector('.picker-client-info b').textContent).join(' · ')+(selectedClientIds.size>3?' · y '+(selectedClientIds.size-3)+' más':''):'No hay clientes seleccionados.';
+  closeClientPicker();
+}
+function clearClientSelection(){selectedClientIds.clear();confirmClientSelection()}
+function renumberSchedules(){
+  const rows=[...document.querySelectorAll('.schedule-row')];
+  rows.forEach((row,i)=>row.querySelector('.sequence-number').textContent=String(i+1).padStart(2,'0'));
+  document.getElementById('scheduleCount').textContent=rows.length+' '+(rows.length===1?'envío':'envíos');
+}
+function addSchedule(){
+  const row=document.createElement('div');row.className='schedule-row';
+  row.innerHTML='<span class="sequence-number"></span><input type="number" min="0" step="1" value="1" class="schedule-amount" aria-label="Cantidad"><select class="schedule-unit" aria-label="Unidad"><option value="días">días</option><option value="semanas">semanas</option><option value="meses">meses</option></select><select class="schedule-direction" aria-label="Relación con el evento"><option value="before">antes del evento</option><option value="after">después del evento</option><option value="same">el mismo día</option></select><button type="button" class="remove-schedule" onclick="removeSchedule(this)" aria-label="Eliminar momento">×</button>';
+  document.getElementById('scheduleRows').appendChild(row);renumberSchedules();
+}
+function removeSchedule(button){
+  button.closest('.schedule-row').remove();renumberSchedules();
+}
+
+document.querySelectorAll('.sender-option input').forEach(input=>input.addEventListener('change',()=>{
+  document.querySelectorAll('.sender-option').forEach(card=>{card.classList.toggle('selected',card.querySelector('input').checked);card.querySelector('.sender-state').textContent=card.querySelector('input').checked?'Seleccionado':'No seleccionado'});
+}));
+document.querySelectorAll('.audience-type input').forEach(input=>input.addEventListener('change',()=>{
+  document.querySelectorAll('.audience-type').forEach(card=>card.classList.toggle('selected',card.querySelector('input').checked));
+}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeClientPicker()}});
+</script>
+</body>
+</html>

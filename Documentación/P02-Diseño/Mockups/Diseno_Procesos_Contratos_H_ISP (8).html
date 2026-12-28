@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Diseño de procesos contractuales</title>
+<style>
+:root{--navy:#102b49;--navy2:#173e60;--blue:#147d9d;--cyan:#20a0b8;--ink:#24394d;--muted:#78899a;--line:#e2e9ef;--bg:#f3f6f9;--white:#fff;--soft:#f7fafc;--green:#16866d;--amber:#b47a20;--red:#b95752;--shadow:0 8px 25px rgba(18,42,67,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:13px Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:238px;background:linear-gradient(160deg,#091d35,#103454);color:#e8f0f7;z-index:10;display:flex;flex-direction:column}.brand{height:82px;display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #ffffff18}.brand-mark{width:39px;height:39px;border:2px solid #31a5bd;border-radius:13px;display:grid;place-items:center;color:#8ce0e9;font-weight:900;font-size:20px}.brand b{font-size:22px;letter-spacing:-1px}.brand small{display:block;color:#c9a56c;font-size:9px;letter-spacing:3px;margin-top:1px}.nav{padding:17px 12px}.nav-label{font-size:9px;letter-spacing:1.4px;color:#89a2b8;font-weight:800;padding:13px 10px 7px}.nav a{display:flex;align-items:center;gap:11px;text-decoration:none;color:#d7e4ef;padding:11px 12px;border-radius:9px;margin:3px 0;font-size:12px}.nav a.active{background:#ffffff1c;box-shadow:inset 3px 0 #35b0c4;color:#fff}.nav a span:first-child{width:19px;text-align:center;font-size:15px}.side-foot{margin-top:auto;padding:17px 20px;border-top:1px solid #ffffff18;color:#91a9bd;font-size:10px;line-height:1.7}.main{margin-left:238px;min-width:0}.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}.crumb{font-size:10px;color:#91a0ad}.page-name{font-size:16px;font-weight:800;margin-top:3px;color:#1c354c}.user{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#126d91;color:white;font-weight:800}.user strong{font-size:11px;display:block}.user small{font-size:10px;color:var(--muted)}.content{padding:25px 28px 45px;max-width:1800px;margin:auto}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:19px}.eyebrow{font-size:9px;letter-spacing:1.5px;color:#147f9e;font-weight:900;margin-bottom:7px}.page-head h1{font-size:24px;letter-spacing:-.6px;margin:0;color:#1b3248}.page-head p{font-size:12px;color:#82909d;margin:7px 0 0}.head-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #d8e2e9;background:#fff;color:#345168;border-radius:9px;padding:9px 13px;font-weight:750;font-size:11px;display:inline-flex;align-items:center;gap:7px}.btn:hover{border-color:#91bdca;background:#f8fcfd}.btn.primary{background:linear-gradient(135deg,#102b49,#176487);border-color:#164e70;color:#fff;box-shadow:0 5px 14px #0d29471c}.btn.soft{background:#edf6f8;color:#14738e;border-color:#d7e9ed}.btn.danger{color:#b65350;border-color:#efd7d5}.btn:disabled{opacity:.45;cursor:not-allowed}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:19px}.tab{border:0;background:transparent;padding:12px 15px;color:#758596;font-weight:800;font-size:11px;border-bottom:3px solid transparent}.tab.active{color:#147b98;border-color:#1594ac}.section-card{background:#fff;border:1px solid #e3eaf0;border-radius:15px;box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}.section-head{padding:19px 21px 15px;display:flex;justify-content:space-between;align-items:center;gap:14px}.section-head h2{font-size:17px;margin:0;color:#20394f}.section-head p{font-size:11px;color:#8795a2;margin:5px 0 0}.subtabs{display:flex;gap:7px;flex-wrap:wrap;padding:0 21px 16px}.subtab{border:1px solid #dce5eb;background:#fff;color:#63788a;border-radius:8px;padding:8px 12px;font-size:10px;font-weight:800}.subtab.active{background:#112f4d;color:#fff;border-color:#112f4d}.template-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:0 21px 19px}.template-card{border:1px solid #e2eaf0;border-radius:11px;padding:13px 14px;background:linear-gradient(145deg,#fff,#f9fcfd);min-width:0}.template-card.active{border-color:#56a5b8;box-shadow:0 0 0 3px #2493aa12}.template-card h3{font-size:12px;margin:9px 0 5px;color:#2a4358}.template-card p{font-size:10px;line-height:1.5;color:#83919e;margin:0;min-height:30px}.template-meta{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf1f4;padding-top:10px;margin-top:10px;color:#82909c;font-size:9px}.pill{display:inline-flex;align-items:center;border-radius:20px;padding:4px 8px;font-size:9px;font-weight:800}.pill.green{background:#eaf7f1;color:#16866d}.pill.amber{background:#fff5e5;color:#ad7926}.pill.blue{background:#eaf5f8;color:#177b98}.builder-head{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 20px;border-bottom:1px solid #eaf0f4;background:linear-gradient(90deg,#fff,#f8fbfc)}.builder-title strong{font-size:15px;color:#1c394f}.builder-title p{font-size:10px;color:#83919e;margin:5px 0 0}.builder-actions{display:flex;gap:7px;flex-wrap:wrap}.builder-meta{display:flex;gap:8px;align-items:center;padding:12px 20px;background:#fbfdfe;border-bottom:1px solid #edf1f4;flex-wrap:wrap}.meta-field{display:flex;align-items:center;gap:7px;font-size:10px;color:#6f8292}.meta-field label{font-weight:800;color:#8a99a6}.meta-field select,.meta-field input{border:1px solid #dfe7ed;border-radius:7px;background:white;padding:7px 9px;color:#3d566b;font-size:10px}.meta-field input{width:170px}.version{margin-left:auto}.builder-grid{display:grid;grid-template-columns:225px minmax(420px,1fr);gap:13px;padding:15px;background:#f4f7f9;align-items:stretch}.panel{background:#fff;border:1px solid #e2e9ef;border-radius:12px;overflow:hidden;min-width:0}.panel-head{padding:14px 15px;border-bottom:1px solid #edf1f4}.panel-head h3{font-size:12px;margin:0;color:#29445a}.panel-head p{font-size:9px;color:#8a98a5;line-height:1.45;margin:5px 0 0}.panel-body{padding:13px}.group-label{font-size:9px;letter-spacing:1px;font-weight:900;color:#8796a3;margin:7px 0 9px}.block-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e4ebf0;border-radius:9px;margin-bottom:7px;background:#fff;cursor:grab;transition:.15s}.block-item:hover{border-color:#82b9c7;background:#f7fbfc;transform:translateY(-1px)}.block-icon{width:29px;height:29px;border-radius:8px;background:#edf6f8;color:#177e9b;display:grid;place-items:center;font-weight:850;font-size:11px;flex:0 0 auto}.block-item strong{display:block;font-size:10px;color:#344e63}.block-item small{display:block;font-size:9px;color:#8b99a5;margin-top:3px}.block-item.finish .block-icon{background:#eaf7f1;color:#16866d}.phase-note{font-size:9px;color:#9a762f;background:#fff9ed;border:1px solid #f1e5ca;padding:9px;border-radius:8px;line-height:1.5;margin-top:10px}.canvas-panel{position:relative;min-height:620px;overflow:hidden}.canvas-top{padding:15px 17px;border-bottom:1px solid #edf1f4;display:flex;justify-content:space-between;align-items:center;gap:10px}.canvas-top strong{font-size:13px;color:#1d3b52}.canvas-top small{display:block;color:#8a98a5;font-size:9px;margin-top:4px}.canvas-tools{display:flex;align-items:center;gap:5px}.canvas-tools button{height:27px;min-width:28px;border:1px solid #dfe7ed;background:#fff;border-radius:7px;color:#5b7487;font-size:10px;font-weight:800}.canvas-tools span{font-size:9px;color:#8795a2;min-width:34px;text-align:center}.canvas{min-height:545px;padding:30px 25px 38px;background:linear-gradient(180deg,#fbfdfe,#f4f8fa);overflow:auto}.flow-start,.flow-end{display:flex;align-items:center;justify-content:center;width:max-content;margin:0 auto;background:#eaf7f1;color:#16866d;border:1px solid #d5eee4;border-radius:20px;padding:8px 17px;font-size:9px;font-weight:900;letter-spacing:.3px;white-space:nowrap}.flow-end{background:#f0f6f4;border-color:#cde4da;margin-top:13px}.flow-line{width:2px;height:17px;background:#c6d6df;margin:0 auto}.stage-card{width:min(100%,540px);margin:0 auto;background:white;border:1px solid #dfe8ee;border-radius:11px;box-shadow:0 4px 12px #1736500a;cursor:pointer;transition:.15s;overflow:hidden}.stage-card:hover{border-color:#9dc5d0;box-shadow:0 7px 17px #17365012}.stage-card.selected{border:1.5px solid #218ba7;box-shadow:0 0 0 3px #218ba714,0 7px 17px #17365010}.stage-top{display:flex;align-items:center;gap:10px;padding:11px 13px}.stage-number{width:29px;height:29px;border-radius:8px;background:#eaf5f8;color:#147e9b;display:grid;place-items:center;font-size:10px;font-weight:900;flex:0 0 auto}.stage-info{min-width:0}.stage-name{font-size:11px;font-weight:850;color:#30495e}.stage-sub{font-size:9px;color:#8a99a6;margin-top:4px}.stage-card-tools{margin-left:auto;display:flex;align-items:center;gap:6px}.stage-delete{border:1px solid #f0dddd;background:#fffafa;color:#b65d5d;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800}.stage-count{margin-left:0;font-size:9px;color:#8494a1;background:#f4f7f9;border-radius:20px;padding:5px 8px}.stage-blocks{border-top:1px solid #eff3f5;padding:8px 12px;display:flex;gap:5px;flex-wrap:wrap}.mini-block{font-size:8px;color:#6d8191;background:#f3f7f9;border:1px solid #e7edf1;border-radius:5px;padding:5px 7px}.canvas-actions{display:flex;justify-content:center;gap:8px;margin:16px auto 0;flex-wrap:wrap}.add-stage{border:1px dashed #9bbdca;background:#fff;color:#287f98;border-radius:8px;padding:9px 14px;font-size:10px;font-weight:800}.insert-stage{display:block;margin:7px auto 7px;border:1px dashed #b7cbd4;background:#fff;color:#39839a;border-radius:7px;padding:5px 10px;font-size:9px;font-weight:800}.insert-stage:hover{background:#eef8fa;border-color:#76afbf}.empty-canvas{padding:45px 15px;text-align:center;color:#8494a1;font-size:11px}.right-info .panel-body{padding:13px}.info-box{padding:11px;border:1px solid #e8eef2;border-radius:9px;margin-bottom:9px;background:#fbfdfe}.info-box small{display:block;font-size:8px;color:#8a99a6;font-weight:850;letter-spacing:.7px;margin-bottom:6px}.info-box strong{font-size:11px;color:#334e63}.info-box p{font-size:9px;line-height:1.5;color:#82919e;margin:5px 0 0}.stat-line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #edf1f4;font-size:9px;color:#708395}.stat-line:last-child{border:0}.stat-line b{color:#354f64}.check-status{display:flex;align-items:center;gap:7px;font-size:9px;color:#667e90;padding:7px 0}.check-status i{width:7px;height:7px;border-radius:50%;background:#d1dbe1}.check-status.ok i{background:#1b9a7c}.check-status.warn i{background:#d5a044}.properties-scrim{position:absolute;inset:0;background:#102b4933;z-index:6;opacity:0;visibility:hidden;transition:.25s}.properties-scrim.open{opacity:1;visibility:visible}.properties-drawer{position:absolute;top:0;right:0;bottom:0;width:min(410px,94%);background:#fff;z-index:7;box-shadow:-16px 0 42px #102b4926;transform:translateX(103%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;border-left:1px solid #dfe8ee}.properties-drawer.open{transform:translateX(0)}.drawer-head{padding:17px 18px;border-bottom:1px solid #eaf0f4;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(120deg,#fff,#f5fafc)}.drawer-head h3{font-size:14px;margin:0;color:#203b52}.drawer-head p{font-size:9px;color:#8795a2;margin:5px 0 0}.drawer-body{padding:17px 18px;overflow:auto;flex:1}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}.field label{font-size:9px;color:#5e7385;font-weight:850}.field input,.field select,.field textarea{border:1px solid #dce6ec;border-radius:8px;padding:9px 10px;background:#fbfdfe;color:#30495e;font-size:10px;outline:none;width:100%}.field textarea{resize:vertical;min-height:65px}.field input:focus,.field select:focus,.field textarea:focus{border-color:#55a2b8;box-shadow:0 0 0 3px #3b9cb51a}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.switch-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #edf1f4;font-size:10px;color:#586f81}.switch{width:31px;height:18px;border-radius:20px;background:#cbd5dc;position:relative;cursor:pointer}.switch:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:white;transition:.15s}.switch.on{background:#168da5}.switch.on:after{left:15px}.drawer-foot{padding:13px 18px;border-top:1px solid #eaf0f4;display:flex;justify-content:flex-end;gap:7px}.notice{font-size:9px;line-height:1.55;color:#896c35;background:#fff9ed;border:1px solid #f0e3c8;padding:10px 12px;border-radius:9px;margin:14px 20px 18px}.toast{position:fixed;right:22px;bottom:22px;background:#102d49;color:white;padding:12px 16px;border-radius:9px;box-shadow:var(--shadow);font-size:11px;opacity:0;transform:translateY(8px);transition:.2s;z-index:50;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}.modal-backdrop{position:fixed;inset:0;background:#0a1c31a6;z-index:30;display:none;align-items:center;justify-content:center;padding:18px}.modal-backdrop.open{display:flex}.modal{width:min(570px,100%);background:#fff;border-radius:14px;box-shadow:0 25px 80px #06172b55;overflow:hidden}.modal-head{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.modal-head h3{font-size:15px;margin:0}.modal-body{padding:20px}.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .full{grid-column:1/-1}.hidden{display:none!important}.template-list{display:flex;flex-direction:column;gap:9px;padding:0 21px 20px}.template-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #e2eaf0;border-radius:11px;background:#fff;transition:.15s}.template-row:hover{border-color:#9bc4cf;background:#fbfdfe}.template-row .template-main{flex:1;min-width:0}.template-row h3{font-size:12px;margin:0 0 5px;color:#2a4358}.template-row p{font-size:10px;color:#83919e;margin:0}.template-row .template-tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.template-row .template-meta{border:0;padding:0;margin:0;gap:12px;justify-content:flex-start}.create-template-row{border:1px dashed #9bbdca;background:#f9fcfd;justify-content:center;min-height:72px;color:#287f98;font-weight:800}.create-template-row:hover{background:#f0f8fa}.builder-workspace{margin-top:16px}.builder-workspace.hidden{display:none!important}.builder-head{border:1px solid #e3eaf0;border-radius:12px 12px 0 0}.builder-grid{border:1px solid #e3eaf0;border-top:0;border-radius:0 0 12px 12px}.builder-back{margin-right:auto}
+
+/* Catálogo de flujos en tarjetas agrupadas */
+.template-toolbar{display:flex;gap:10px;align-items:center;padding:0 21px 17px;flex-wrap:wrap}.template-search{position:relative;flex:1;min-width:220px}.template-search input{width:100%;border:1px solid #dce6ec;border-radius:9px;padding:11px 13px 11px 36px;background:#fbfdfe;color:#30495e;font-size:11px;outline:none}.template-search:before{content:'⌕';position:absolute;left:13px;top:7px;font-size:19px;color:#8295a4}.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px;padding:0 21px 22px}.flow-tile{position:relative;min-width:0;background:linear-gradient(145deg,#fff,#f9fcfd);border:1px solid #e1e9ef;border-radius:13px;padding:16px;transition:.16s}.flow-tile:hover{border-color:#9bc4cf;box-shadow:0 8px 22px #1736500d;transform:translateY(-1px)}.flow-tile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.flow-symbol{width:39px;height:39px;border-radius:11px;background:#eaf5f8;color:#147e9b;display:grid;place-items:center;font-size:17px;font-weight:900}.flow-menu-wrap{position:relative}.flow-menu-trigger{width:31px;height:31px;border:1px solid #e2e9ee;border-radius:8px;background:#fff;color:#60788b;font-size:19px;line-height:1}.flow-menu{position:absolute;right:0;top:36px;z-index:8;width:170px;padding:5px;background:#fff;border:1px solid #e1e8ed;border-radius:9px;box-shadow:0 10px 25px #102b4920;display:none}.flow-menu.open{display:block}.flow-menu button{width:100%;border:0;background:#fff;text-align:left;padding:9px;border-radius:6px;color:#435d70;font-size:10px}.flow-menu button:hover{background:#f1f7f9}.flow-menu button.danger{color:#b65350}.flow-tile h3{font-size:13px;color:#29445a;margin:13px 0 6px}.flow-tile p{font-size:10px;color:#82919e;line-height:1.5;margin:0;min-height:30px}.flow-tile-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.flow-tile-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf1f4;margin-top:14px;padding-top:12px;gap:8px}.flow-tile-foot small{font-size:9px;color:#82919e}.flow-create{border:1.5px dashed #9bbdca;background:#f9fcfd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:220px;color:#287f98;cursor:pointer}.flow-create:hover{background:#f0f8fa;border-color:#4b9bb0}.flow-create .plus{width:43px;height:43px;border-radius:13px;background:#e8f4f7;display:grid;place-items:center;font-size:25px;margin-bottom:12px}.flow-create strong{font-size:12px}.flow-create small{font-size:10px;color:#8796a3;margin-top:6px}.no-flows{grid-column:1/-1;padding:35px;text-align:center;color:#83919e;border:1px dashed #d6e1e8;border-radius:12px;font-size:11px}
+@media(max-width:1250px){.builder-grid{grid-template-columns:205px minmax(360px,1fr)}.properties-drawer{width:min(390px,94%)}}@media(max-width:850px){.sidebar{width:65px}.brand{padding:12px;justify-content:center}.brand>div:last-child,.nav-label,.nav a span:last-child,.side-foot{display:none}.nav a{justify-content:center;padding:13px 5px}.main{margin-left:65px}.topbar{padding:0 14px}.content{padding:17px 12px}.page-head{flex-direction:column}.template-strip{grid-template-columns:1fr}.template-grid{grid-template-columns:1fr}.template-toolbar{padding:0 14px 14px}.builder-grid{grid-template-columns:1fr}.right-info{grid-column:auto}.right-info .panel-body{display:block}.canvas-panel{min-height:520px}.builder-head{align-items:flex-start;flex-direction:column}.builder-meta{align-items:flex-start}.version{margin-left:0}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}}@media(max-width:520px){.user>div:last-child{display:none}.section-head{align-items:flex-start;flex-direction:column}.properties-drawer{width:96%}.canvas{padding:25px 12px}.stage-card{width:100%}}
+
+.block-config{border:1px solid #e2eaf0;border-radius:10px;padding:11px;margin:10px 0;background:#fbfdfe}
+.block-config-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.block-config-head strong{font-size:11px;color:#29445a}
+.block-config-head button,.item-remove{border:0;background:transparent;color:#a05b5b;font-weight:800;padding:3px 5px}
+.config-item{display:flex;align-items:center;gap:6px;margin:6px 0}
+.config-item input{flex:1;min-width:0}
+.config-item .item-remove{flex:0 0 auto}
+.add-config-item{border:1px dashed #a9c6d0;background:#fff;color:#247e98;border-radius:7px;padding:7px 9px;font-size:9px;font-weight:800;margin-top:5px}
+.block-config .field{margin-bottom:8px}
+.block-config .field:last-child{margin-bottom:0}
+.block-hint{font-size:9px;color:#8795a2;line-height:1.45;margin:0 0 8px}
+
+.properties-drawer .drawer-body{padding:16px 18px 22px}
+.drawer-section{padding:13px 0;border-bottom:1px solid #e8eef2}
+.drawer-section:last-child{border-bottom:0}
+.drawer-section-title{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#1d536a;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.drawer-section-title .step-dot{width:22px;height:22px;border-radius:7px;background:#eaf5f6;color:#197c91;display:grid;place-items:center;font-size:10px}
+.drawer-intro{font-size:10px;color:#7b8b98;line-height:1.5;margin:-3px 0 10px}
+.block-config{background:#fff;border:1px solid #dfe8ed;border-radius:11px;padding:12px;margin:10px 0;box-shadow:0 2px 7px #173e6010}
+.block-config-head{padding-bottom:8px;border-bottom:1px solid #edf1f4;margin-bottom:10px}
+.block-config-head strong{font-size:11px;color:#1e455e}
+.block-config-head:before{content:'Contenido';font-size:8px;color:#81929f;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-right:auto}
+.block-config-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.block-config-head strong{order:2;margin-right:auto}
+.block-config-head button{order:3}
+.block-config .field label,.drawer-section .field label{font-size:9px;color:#607384;font-weight:800}
+.block-config input,.block-config select,.block-config textarea,.drawer-section input,.drawer-section select,.drawer-section textarea{border:1px solid #dce5eb;border-radius:7px;background:#fbfdfe;padding:8px 9px;font-size:10px;width:100%;color:#29445a}
+.block-config textarea,.drawer-section textarea{min-height:65px;resize:vertical}
+.config-item{padding:5px 0;border-bottom:1px solid #f0f3f5}
+.config-item:last-of-type{border-bottom:0}
+.config-item input{background:#fff}
+.add-config-item{width:100%;text-align:left;background:#f4fafb;border-color:#c9e0e5}
+.drawer-section .field{margin-bottom:10px}
+.drawer-section .field:last-child{margin-bottom:0}
+.block-hint{font-size:9px;color:#81909b;line-height:1.5}
+.stage-sub{white-space:normal}
+
+[data-block='Decisión / ramificación'],.block-library-item[data-name='Decisión / ramificación']{display:none!important}\n.person-picker{border:1px solid #e0e9ee;border-radius:9px;padding:9px;background:#fbfdfe}
+.person-search{width:100%;border:1px solid #dce5eb;border-radius:7px;padding:9px;font-size:10px}
+.person-results{display:none;max-height:150px;overflow:auto;margin-top:5px;border:1px solid #e5edf1;border-radius:7px;background:#fff}
+.person-results.open{display:block}
+.person-result{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px;border:0;border-bottom:1px solid #f0f3f5;background:#fff;text-align:left;font-size:10px;color:#29445a}
+.person-result small{color:#82919d}
+.selected-people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.person-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border-radius:20px;background:#eaf5f6;color:#23647a;font-size:9px}
+.person-chip small{color:#718896}
+.person-chip button{border:0;background:transparent;color:#9a5c5c;font-weight:900}
+.question-config,.upload-requirement{padding:11px;margin:9px 0;border:1px solid #e5edf1;border-radius:9px;background:#fcfefe}
+.question-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.question-head strong{font-size:9px;color:#24758a;text-transform:uppercase;letter-spacing:.05em}
+.required-choice{display:flex;align-items:center;gap:6px;font-size:9px;color:#526a7c;white-space:nowrap}
+.alternatives{margin-top:9px;padding:9px;border-radius:8px;background:#f4f8fa}
+.alternatives>label{font-size:9px;font-weight:800;color:#5d7180}
+.file-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px;border:1px solid #e2eaf0;border-radius:7px;background:#fff}
+.file-types label{display:flex;align-items:center;gap:5px;font-size:9px;color:#526a7c}
+.file-types input,.required-choice input{width:auto}
+
+.stage-menu-wrap{position:relative}
+.stage-menu-trigger{width:29px;height:29px;border:1px solid #e2e9ee;border-radius:7px;background:#fff;color:#61798a;font-size:18px;line-height:1}
+.stage-menu{display:none;position:absolute;right:0;top:33px;z-index:20;width:155px;padding:5px;background:#fff;border:1px solid #e0e8ed;border-radius:8px;box-shadow:0 9px 24px #183b5520}
+.stage-menu.open{display:block}
+.stage-menu button{display:block;width:100%;padding:8px;border:0;border-radius:5px;background:#fff;text-align:left;font-size:9px;color:#405a6e}
+.stage-menu button:hover{background:#f2f7f9}
+.stage-menu button.danger{color:#b65350}
+.stage-publish-state{font-size:8px;color:#8a99a5;background:#f3f6f8;padding:5px 7px;border-radius:12px}
+.stage-publish-state.is-published{color:#18765c;background:#e8f6ef}
+.condition-explanation{padding:11px 12px;margin:8px 0 12px;border-radius:8px;background:#f1f7f9;border:1px solid #dcebef;color:#536d7d;font-size:9px;line-height:1.55}
+.condition-explanation strong{color:#245a70}
+.approval-mode{padding:11px;border:1px solid #e1eaf0;border-radius:9px;background:#fbfdfe}
+.approval-preview{padding:10px;border-radius:8px;background:#f3f8fa}
+.approval-preview strong{font-size:10px;color:#2a566d}
+.approval-preview p{font-size:9px;line-height:1.5;color:#647987}
+.approval-actions{display:flex;gap:7px;margin:8px 0}
+.approval-actions button{flex:1;border-radius:7px;padding:8px;border:1px solid #cbdde4;background:#fff;color:#28677c;font-size:9px;font-weight:800}
+.approval-actions .primary{background:#247b91;color:white;border-color:#247b91}
+
+/* Biblioteca de bloques: tarjetas más claras, agrupadas y distinguibles */
+#palette{padding:16px 14px 20px;background:linear-gradient(180deg,#fbfdfe 0%,#f6f9fb 100%)}
+#palette .group-label{display:flex;align-items:center;gap:8px;margin:15px 2px 11px;color:#547083;font-size:9px;letter-spacing:1.15px}
+#palette .group-label:after{content:'';height:1px;flex:1;background:#e1e9ee}
+#palette .block-item{position:relative;min-height:62px;gap:12px;padding:10px 12px;margin-bottom:9px;border:1px solid #e1e9ef;border-radius:12px;background:linear-gradient(145deg,#fff,#fbfdfe);box-shadow:0 2px 5px rgba(22,55,78,.035);transition:transform .16s,border-color .16s,box-shadow .16s,background .16s}
+#palette .block-item:hover{transform:translateY(-2px);border-color:#80b8c7;background:#fff;box-shadow:0 7px 16px rgba(20,89,112,.10)}
+#palette .block-item:active{cursor:grabbing;transform:scale(.99)}
+#palette .block-icon{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#e9f5f7,#f2f8fa);color:#167b94;font-size:15px;box-shadow:inset 0 0 0 1px #dcecef}
+#palette .block-item strong{font-size:11px;font-weight:800;color:#29465b;letter-spacing:-.1px}
+#palette .block-item small{font-size:9px;line-height:1.4;color:#81919e;margin-top:4px}
+#palette .block-item.finish{border-color:#d7ece3;background:linear-gradient(145deg,#fff,#f8fcfa)}
+#palette .block-item.finish .block-icon{background:linear-gradient(145deg,#e3f4ec,#f2faf6);color:#16866d;box-shadow:inset 0 0 0 1px #d5ebe0}
+#palette .phase-note{padding:11px 12px;border-radius:10px;background:#fff9ee;border-color:#f0e3c9;font-size:9px;line-height:1.55}
+#palette .block-item:focus-visible{outline:3px solid #b9dce5;outline-offset:2px}
+.flow-tile{border:1px solid #e1e9ef;border-radius:15px;background:linear-gradient(150deg,#fff 0%,#fbfdfe 100%);box-shadow:0 4px 14px rgba(20,49,72,.045);transition:transform .18s,box-shadow .18s,border-color .18s}
+.flow-tile:hover{transform:translateY(-3px);border-color:#a8cbd5;box-shadow:0 12px 25px rgba(20,69,91,.10)}
+.flow-symbol{width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#e7f4f7,#f4f9fb);color:#167b94;display:grid;place-items:center;font-size:19px;box-shadow:inset 0 0 0 1px #dcebef}
+.flow-tile h3{font-size:13px;letter-spacing:-.2px;color:#213e54}
+.tile-company{display:inline-flex;align-items:center;padding:5px 8px;border-radius:20px;background:#edf6f8;color:#39788b;font-size:8px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand"><div class="brand-mark">I</div><div><b>ISONet</b><small>CORPORATION</small></div></div>
+ <nav class="nav">
+  <div class="nav-label">GENERAL</div><a href="#"><span>⌂</span><span>Inicio</span></a><a href="#"><span>▦</span><span>Dashboard</span></a>
+  <div class="nav-label">GESTIÓN COMERCIAL</div><a href="#"><span>♙</span><span>Clientes</span></a><a href="#"><span>◇</span><span>Servicios y planes</span></a><a class="active" href="#"><span>▤</span><span>Contratos</span></a>
+  <div class="nav-label">OPERACIONES</div><a href="#"><span>♧</span><span>Personal</span></a><a href="#"><span>▣</span><span>Tareas y órdenes</span></a>
+ </nav>
+ <div class="side-foot">H-ISP · Plataforma corporativa<br>Prototipo funcional de interfaz</div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="crumb">H-ISP / Gestión comercial</div><div class="page-name">Contratos</div></div><div class="user"><div class="avatar">AG</div><div><strong>Administrador general</strong><small>COTAS PERÚ S.A.C.</small></div></div></header>
+ <div class="content">
+  <div class="page-head"><div><div class="eyebrow">GESTIÓN COMERCIAL Y CONTRACTUAL</div><h1>Diseño de procesos</h1><p>Configura plantillas independientes por empresa y modalidad de contratación.</p></div><div class="head-actions"><button class="btn" id="backContracts">← Contratos</button></div></div>
+  <div class="tabs"><button class="tab" id="tabContracts">Contratos</button><button class="tab active">Configuración de flujos</button></div>
+  <section class="section-card">
+   <div class="section-head"><div><div class="eyebrow">DISEÑO DE PROCESOS</div><h2>Plantillas de flujos contractuales</h2><p>Administra procedimientos independientes por empresa y modalidad.</p></div><span class="pill blue">Constructor configurable</span></div>
+   <div class="template-toolbar" id="templateToolbar"><div class="template-search"><input id="flowSearch" type="search" placeholder="Buscar flujo por nombre, empresa o tipo..."></div><button class="btn primary" id="quickNew">＋ Crear nuevo flujo</button></div>
+   <div class="template-grid" id="templateCards"></div>
+   <div class="builder-workspace hidden" id="builderWorkspace">
+    <div class="builder-head">
+     <button class="btn builder-back" id="backToTemplates">← Todas las plantillas</button>
+     <div class="builder-title"><strong id="builderTemplateTitle">Diseño del flujo</strong></div>
+     <div class="builder-actions"><button class="btn" id="saveDraft">Guardar borrador</button><button class="btn" id="previewFlow">Vista previa</button><button class="btn primary" id="publishFlow">Validar y publicar</button></div>
+    </div>
+   <div class="builder-grid">
+    <!-- COLUMNA 1: BIBLIOTECA -->
+    <aside class="panel">
+     <div class="panel-head"><h3>Biblioteca de bloques</h3><p>Selecciona o arrastra un bloque al lienzo. Los bloques de contenido se agregan a la etapa seleccionada.</p></div>
+     <div class="panel-body" id="palette">
+      <div class="group-label">ESTRUCTURA</div>
+      <div class="block-item" draggable="true" data-block="Etapa"><div class="block-icon">01</div><div><strong>Etapa</strong><small>Contenedor de actividades</small></div></div>
+      <div class="group-label">CONTENIDO Y CONTROL</div>
+      <div class="block-item" draggable="true" data-block="Instrucciones"><div class="block-icon">≡</div><div><strong>Instrucciones</strong><small>Indicaciones para ejecutar la etapa</small></div></div>
+      <div class="block-item" draggable="true" data-block="Descripción"><div class="block-icon">¶</div><div><strong>Descripción</strong><small>Contenido informativo visible</small></div></div>
+      <div class="block-item" draggable="true" data-block="Asignación"><div class="block-icon">♙</div><div><strong>Asignación de personal</strong><small>Roles y responsables</small></div></div>
+      <div class="block-item" draggable="true" data-block="Plazo"><div class="block-icon">◷</div><div><strong>Plazo</strong><small>Horas o días</small></div></div>
+      <div class="block-item" draggable="true" data-block="Checklist"><div class="block-icon">☑</div><div><strong>Checklist</strong><small>Requisitos para avanzar</small></div></div>
+      <div class="block-item" draggable="true" data-block="Formulario"><div class="block-icon">▤</div><div><strong>Formulario</strong><small>Datos estructurados</small></div></div>
+      <div class="block-item" draggable="true" data-block="Aprobación"><div class="block-icon">✓</div><div><strong>Aprobación</strong><small>Revisión y decisión</small></div></div>
+      <div class="block-item" draggable="true" data-block="Notificación"><div class="block-icon">♧</div><div><strong>Notificación</strong><small>Emite eventos al sistema</small></div></div>
+      <div class="block-item" draggable="true" data-block="Observaciones"><div class="block-icon">✎</div><div><strong>Observaciones</strong><small>Comentarios e historial</small></div></div>
+      <div class="block-item finish" draggable="true" data-block="Fin del proceso"><div class="block-icon">◎</div><div><strong>Fin del proceso</strong><small>Bloque de cierre del flujo</small></div></div>
+      <div class="group-label" style="margin-top:14px">FASE POSTERIOR</div>
+      <div class="block-item" draggable="true" data-block="Subir archivo"><div class="block-icon">↑</div><div><strong>Subir archivo</strong><small>Configura el nombre y las indicaciones</small></div></div>
+      <div class="phase-note">Puedes definir el nombre del documento solicitado y las instrucciones. La carga real se habilitará en una fase posterior.</div>
+     </div>
+    </aside>
+    <!-- COLUMNA 2: LIENZO -->
+    <section class="panel canvas-panel">
+     <div class="canvas-top"><div><strong id="canvasTitle">Flujo: Compra directa estándar</strong><small id="canvasSubtitle">Borrador · Versión de trabajo · Selecciona una etapa para editarla</small></div><div class="canvas-tools"><button id="zoomOut" title="Reducir">−</button><span id="zoomLabel">100%</span><button id="zoomIn" title="Ampliar">＋</button><button id="zoomReset">Ajustar</button></div></div>
+     <div class="canvas" id="flowCanvas"><div class="flow-start">INICIO DEL PROCESO</div><div id="stageList"></div><div class="flow-end" id="flowEnd">FIN DEL PROCESO</div><div class="canvas-actions"><button class="add-stage" id="addStage">＋ Agregar etapa</button></div></div>
+     <div class="properties-scrim" id="propertiesScrim"></div>
+     <!-- DETALLE DESLIZABLE DENTRO DEL BLOQUE DEL FLUJO -->
+     <aside class="properties-drawer" id="propertiesDrawer">
+      <div class="drawer-head"><div><h3 id="drawerHeading">Propiedades de etapa</h3><p id="drawerSubheading">Configura la etapa seleccionada.</p></div><button class="btn" id="closeProperties">✕</button></div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot"><button class="btn" id="cancelProperties">Cancelar</button><button class="btn primary" id="applyProperties">Guardar cambios</button></div>
+     </aside>
+    </section>
+   </div>
+   <div class="notice">Fase 1: carta de presentación, análisis de requerimientos y propuesta económica se registran mediante datos estructurados. El apartado «Subir archivo» permite definir el documento solicitado; la carga real se habilitará en una fase posterior. Los plazos se incorporan únicamente cuando se agrega el bloque «Plazo».</div>
+   </div>
+  </section>
+ </div>
+</main>
+</div>
+<div class="modal-backdrop" id="templateModal"><div class="modal"><div class="modal-head"><div><h3 id="templateModalTitle">Registrar nuevo flujo</h3><p style="font-size:10px;color:#8795a2;margin:5px 0 0">Define el nombre, descripción y tipo de procedimiento de esta plantilla.</p></div><button class="btn" data-close>✕</button></div><div class="modal-body"><div class="form-grid"><div class="field"><label>Tipo de flujo *</label><select id="newTemplateMode"><option>Compra directa</option><option>Contrataciones</option><option>Licitaciones</option></select></div><div class="field full"><label>Nombre del flujo *</label><input id="newTemplateName" placeholder="Ej. Compra directa corporativa"></div><div class="field full"><label>Descripción</label><textarea id="newTemplateDesc" placeholder="Describe el objetivo de este procedimiento..."></textarea></div></div></div><div class="modal-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="createTemplate">Registrar y configurar flujo</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let currentMode='Compra directa',selectedId=1,zoom=1,drawerDraft=null,templateStatus='Borrador · v. trabajo';
+let stages=[
+{id:1,name:'Recepción de solicitud',owner:'Área comercial',days:'1',unit:'Días hábiles',description:'Registrar la solicitud del cliente, identificar la necesidad del servicio y verificar que la información inicial esté completa.',approval:false,checklist:true,returnable:true,condition:'Todos los requisitos completados',blocks:['Instrucciones','Asignación','Formulario']},
+{id:2,name:'Análisis de requerimientos',owner:'Área técnica',days:'3',unit:'Días hábiles',description:'Analizar los requerimientos técnicos y comerciales para determinar las condiciones necesarias para atender el servicio solicitado.',approval:true,checklist:true,returnable:true,condition:'Aprobación del responsable',blocks:['Checklist','Formulario','Aprobación']},
+{id:3,name:'Evaluación técnica',owner:'Ingeniería',days:'2',unit:'Días hábiles',description:'Validar la factibilidad técnica, recursos y condiciones de implementación.',approval:false,checklist:true,returnable:true,condition:'Todos los requisitos completados',blocks:['Checklist','Observaciones']},
+{id:4,name:'Propuesta económica',owner:'Área comercial',days:'2',unit:'Días hábiles',description:'Preparar y validar la propuesta económica de acuerdo con el alcance técnico y las condiciones negociadas.',approval:true,checklist:true,returnable:true,condition:'Aprobación del responsable',blocks:['Formulario','Aprobación']},
+{id:5,name:'Formalización y firma',owner:'Administración',days:'',unit:'Por definir',description:'Completar los datos de formalización, registrar el número de contrato y establecer las fechas y condiciones contractuales.',approval:false,checklist:true,returnable:false,condition:'Todos los requisitos completados',blocks:['Checklist','Formulario']},
+{id:6,name:'Instalación y pruebas',owner:'Operaciones',days:'',unit:'Según plazo contractual',description:'Coordinar y ejecutar la instalación del servicio dentro del plazo pactado, registrar verificaciones y cerrar la etapa.',approval:false,checklist:true,returnable:true,condition:'Todos los requisitos completados',blocks:['Asignación','Checklist','Cierre de etapa']}
+];
+function normalizeStageBlocks(list){
+ list.forEach(stage=>{
+  stage.blocks=(stage.blocks||[]).map(block=>{
+   if(typeof block==='string'){
+    const type=block;
+    if(type==='Checklist') return {type,title:'Checklist de requisitos',items:['Verificar información','Validar requisitos']};
+    if(type==='Formulario') return {type,title:'Formulario de registro',fields:[{label:'Dato solicitado',kind:'Texto',required:true}]};
+    if(type==='Instrucciones') return {type,title:'Instrucciones de la etapa',content:''};
+    if(type==='Asignación') return {type,title:'Asignación de personal',role:'Por asignar',notes:''};
+    if(type==='Plazo') return {type,title:'Plazo de atención',value:'',unit:'Días hábiles'};
+    if(type==='Aprobación') return {type,title:'Aprobación requerida',approver:'Responsable de la etapa',notes:''};
+    if(type==='Notificación') return {type,title:'Notificación',recipient:'Responsable de la etapa',message:''};
+    if(type==='Observaciones') return {type,title:'Registro de observaciones',required:false};
+    return {type,title:type};
+   }
+   if(block.type==='Subir archivo'&&!block.documents){
+    block.documents=[{title:block.title||'Documento solicitado',help:block.help||'',formats:(block.formats||'PDF').split(',').map(x=>x.trim()),required:!!block.required}];
+   }
+   if(block.type==='Asignación') block.people=block.people||[];
+   if(block.type==='Aprobación') block.approvers=block.approvers||[];
+   if(block.type==='Notificación') block.recipients=block.recipients||[];
+   if(block.type==='Plazo'){block.startDate=block.startDate||'';block.endDate=block.endDate||'';}
+   if(block.type==='Formulario') (block.fields||[]).forEach(f=>{
+    if(f.kind==='Texto'||!f.kind)f.kind='Respuesta escrita';
+    if(['Número','Fecha','Correo','Teléfono','Selección de alternativas','Lista de opciones'].includes(f.kind))f.kind='Selección de alternativas';
+    if(['Texto','Respuesta escrita'].includes(f.kind))f.kind='Respuesta escrita';
+    if(f.kind==='Sí / No')f.kind='Sí / No';
+    f.options=f.options||[];
+   });
+   return block;
+  });
+ });
+}
+normalizeStageBlocks(stages);
+const BLOCK_ORDER={'Instrucciones':10,'Descripción':15,'Asignación':20,'Formulario':30,'Plazo':40,'Decisión':50,'Aprobación':60,'Notificación':70,'Observaciones':80,'Subir archivo':85,'Checklist':90};
+function sortStageBlocks(stage){
+ stage.blocks.sort((a,b)=>(BLOCK_ORDER[typeof a==='string'?a:a.type]??75)-(BLOCK_ORDER[typeof b==='string'?b:b.type]??75));
+}
+stages.forEach(sortStageBlocks);
+
+const defaultStages=JSON.parse(JSON.stringify(stages));
+let activeTemplate=null;
+let templates={
+'Compra directa':[
+{name:'Compra directa estándar',desc:'Flujo base para servicios corporativos.',stages:6,status:'Publicado · v1'},
+{name:'Compra directa simplificada',desc:'Proceso reducido para clientes existentes.',stages:4,status:'Borrador'}
+],
+'Contrataciones':[
+{name:'Contratación corporativa',desc:'Evaluación, propuesta y formalización contractual.',stages:8,status:'Publicado · v1'}
+],
+'Licitaciones':[
+{name:'Licitación pública estándar',desc:'Convocatoria, evaluación y resultado.',stages:10,status:'Publicado · v1'}
+]};
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let editingTemplate=null;
+function renderTemplates(){
+ const q=($('flowSearch')?.value||'').trim().toLowerCase();
+ const all=Object.entries(templates).flatMap(([mode,items])=>items.map((t,i)=>({...t,mode,index:i,scope:'Plantilla reutilizable'})))
+  .filter(t=>!q||[t.name,t.desc,t.mode,t.status].join(' ').toLowerCase().includes(q));
+ $('templateCards').innerHTML=all.map(t=>`<article class="flow-tile">
+  <div class="flow-tile-top"><div class="flow-symbol">▧</div><div class="flow-menu-wrap"><button class="flow-menu-trigger" aria-label="Opciones del flujo" data-menu="${escapeHtml(t.mode)}|${t.index}">⋮</button><div class="flow-menu" data-menu-panel="${escapeHtml(t.mode)}|${t.index}"><button data-action="duplicate" data-key="${escapeHtml(t.mode)}|${t.index}">Duplicar flujo</button><button data-action="edit" data-key="${escapeHtml(t.mode)}|${t.index}">Editar datos</button><button class="danger" data-action="delete" data-key="${escapeHtml(t.mode)}|${t.index}">Eliminar flujo</button></div></div></div>
+  <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(t.desc||'Sin descripción registrada.')}</p>
+  <div class="flow-tile-tags"><span class="pill ${t.status.includes('Publicado')?'green':'amber'}">${escapeHtml(t.status)}</span><span class="pill blue">${escapeHtml(t.company)}</span><span class="pill blue">${escapeHtml(t.mode)}</span></div>
+  <div class="flow-tile-foot"><small>${t.stages||0} etapas configuradas</small><button class="btn soft" data-open-template="${escapeHtml(t.mode)}|${t.index}">Configurar flujo →</button></div>
+ </article>`).join('')+`<button class="flow-tile flow-create" id="createFlowTile"><span class="plus">＋</span><strong>Crear nuevo flujo</strong><small>Registrar tipo y datos del procedimiento</small></button>`;
+ if(!all.length)$('templateCards').innerHTML=`<div class="no-flows">No se encontraron flujos que coincidan con la búsqueda.</div><button class="flow-tile flow-create" id="createFlowTile"><span class="plus">＋</span><strong>Crear nuevo flujo</strong><small>Registrar tipo y datos del procedimiento</small></button>`;
+ document.querySelectorAll('[data-open-template]').forEach(b=>b.onclick=()=>{
+  const [mode,index]=b.dataset.openTemplate.split('|');const t=templates[mode][+index];
+  currentMode=mode;activeTemplate=t;$('builderTemplateTitle').textContent=t.name;$('canvasTitle').textContent='Flujo: '+t.name;$('canvasSubtitle').textContent=t.status+' · Selecciona una etapa para editarla';
+  stages=t.flowStages?JSON.parse(JSON.stringify(t.flowStages)):(t.stages>0?JSON.parse(JSON.stringify(defaultStages)):[]);selectedId=stages[0]?.id||null;$('flowEnd').style.display='flex';$('builderWorkspace').classList.remove('hidden');$('templateCards').classList.add('hidden');$('templateToolbar').classList.add('hidden');renderStages();
+ });
+ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();const key=b.dataset.menu;document.querySelectorAll('.flow-menu').forEach(m=>m.classList.toggle('open',m.dataset.menuPanel===key&&!m.classList.contains('open')))});
+ document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{
+  const [mode,index]=b.dataset.key.split('|'),arr=templates[mode],t=arr[+index],action=b.dataset.action;
+  if(action==='duplicate'){const copy={...t,name:t.name+' (copia)',status:'Borrador',flowStages:t.flowStages?JSON.parse(JSON.stringify(t.flowStages)):undefined};arr.splice(+index+1,0,copy);renderTemplates();toast('Flujo duplicado');}
+  if(action==='edit'){editingTemplate={mode,index:+index};$('templateModalTitle').textContent='Editar datos del flujo';$('newTemplateMode').value=mode;$('newTemplateName').value=t.name;$('newTemplateDesc').value=t.desc||'';$('createTemplate').textContent='Guardar datos';$('templateModal').classList.add('open');}
+  if(action==='delete'){if(confirm('¿Eliminar el flujo «'+t.name+'»? Esta acción no se puede deshacer.')){arr.splice(+index,1);if(!arr.length)delete templates[mode];renderTemplates();toast('Flujo eliminado');}}
+ });
+ $('createFlowTile').onclick=openNewTemplate;
+}
+
+function renderStages(){
+ const list=$('stageList');
+ list.innerHTML=stages.map((s,i)=>`<div class="flow-line"></div><article class="stage-card ${s.id===selectedId?'selected':''}" data-id="${s.id}"><div class="stage-top"><div class="stage-number">${String(i+1).padStart(2,'0')}</div><div class="stage-info"><div class="stage-name">${escapeHtml(s.name||'Etapa sin nombre')}</div><div class="stage-sub">${escapeHtml(s.owner||'Responsable por asignar')} · ${(()=>{const p=s.blocks.find(b=>(typeof b==='string'?b:b.type)==='Plazo');return p&&p.startDate&&p.endDate?escapeHtml(p.startDate+' → '+p.endDate+' · '+p.unit):'Plazo no configurado'})()}</div></div><div class="stage-card-tools"><span class="stage-count">${s.blocks.length} bloques</span><span class="stage-publish-state ${s.published?'is-published':''}">${s.published?'Publicado':'Borrador'}</span><div class="stage-menu-wrap"><button class="stage-menu-trigger" type="button" data-stage-menu="${s.id}" aria-label="Opciones de etapa">⋮</button><div class="stage-menu" data-stage-menu-panel="${s.id}"><button type="button" data-stage-action="publish" data-id="${s.id}">${s.published?'Retirar publicación':'Publicar paso'}</button><button type="button" class="danger" data-stage-action="delete" data-id="${s.id}">Eliminar paso</button></div></div></div></div><div class="stage-blocks">${s.blocks.map(b=>`<span class="mini-block">${escapeHtml(typeof b==='string'?b:b.type)}</span>`).join('')||'<span class="mini-block">Sin bloques</span>'}</div></article>${i<stages.length-1?`<button class="insert-stage" type="button" data-insert-stage="${i+1}">＋ Insertar etapa aquí</button>`:''}`).join('');
+ list.querySelectorAll('.stage-card').forEach(card=>card.onclick=()=>selectStage(+card.dataset.id,true));
+
+ list.querySelectorAll('[data-stage-menu]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const panel=list.querySelector(`[data-stage-menu-panel="${btn.dataset.stageMenu}"]`);list.querySelectorAll('.stage-menu.open').forEach(x=>x.classList.remove('open'));panel.classList.toggle('open')});
+ list.querySelectorAll('[data-stage-action]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();const id=+btn.dataset.id,st=stages.find(x=>x.id===id);if(!st)return;if(btn.dataset.stageAction==='delete'){deleteStage(id);return}st.published=!st.published;renderStages();toast(st.published?'Paso publicado':'Publicación del paso retirada')});
+
+ list.querySelectorAll('[data-insert-stage]').forEach(btn=>btn.onclick=()=>addStageAt(+btn.dataset.insertStage));
+
+}
+function updateChecks(){}
+function selectStage(id,open){selectedId=id;renderStages();if(open)openProperties()}
+const personnelDirectory=[
+ {id:'p1',name:'Ana Torres',role:'Administración'},{id:'p2',name:'Carlos Mendoza',role:'Área comercial'},
+ {id:'p3',name:'María López',role:'Área técnica'},{id:'p4',name:'Luis Rojas',role:'Ingeniería'},
+ {id:'p5',name:'Rosa Huamán',role:'Operaciones'},{id:'p6',name:'Jorge Salazar',role:'Gerencia'},
+ {id:'p7',name:'Daniela Paredes',role:'Área comercial'},{id:'p8',name:'Miguel Castro',role:'Administración'}
+];
+function personPicker(bi,key,selected){
+ const esc=escapeHtml, ids=(selected||[]);
+ return `<div class="person-picker" data-person-picker="${bi}" data-person-key="${key}">
+  <input class="person-search" type="search" placeholder="Buscar personal por nombre o área..." data-person-search="${bi}|${key}">
+  <div class="person-results" data-person-results="${bi}|${key}"></div>
+  <div class="selected-people" data-selected-people="${bi}|${key}">
+   ${ids.map(id=>{const p=personnelDirectory.find(x=>x.id===id);return p?`<span class="person-chip">${esc(p.name)} <small>${esc(p.role)}</small><button data-remove-person="${bi}|${key}|${id}" aria-label="Quitar">×</button></span>`:''}).join('')}
+  </div>
+  <p class="block-hint">Busca y selecciona una o varias personas. La lista conserva a todos los asignados.</p>
+ </div>`;
+}
+function renderBlockConfig(b,index){
+ const esc=escapeHtml;
+ const head=`<div class="block-config-head"><strong>${esc(b.title||b.type)}</strong><button type="button" data-delete-config="${index}" title="Quitar bloque">Quitar ×</button></div>`;
+ const input=(label,key,value,placeholder='')=>`<div class="field"><label>${label}</label><input data-block-index="${index}" data-prop="${key}" value="${esc(value||'')}" placeholder="${placeholder}"></div>`;
+ if(b.type==='Checklist'){
+  return `<section class="block-config">${head}${input('Nombre del checklist','title',b.title,'Ej. Verificación de requisitos')}
+   <p class="block-hint">Agrega los puntos que el responsable deberá marcar como completados.</p>
+   ${(b.items||[]).map((v,i)=>`<div class="config-item"><input data-block-index="${index}" data-list="items" data-item-index="${i}" value="${esc(v)}" placeholder="Requisito del checklist"><button class="item-remove" data-remove-item="${index}|items|${i}">×</button></div>`).join('')}
+   <button class="add-config-item" data-add-item="${index}|items">＋ Agregar ítem al checklist</button></section>`;
+ }
+ if(b.type==='Formulario'){
+  return `<section class="block-config">${head}${input('Nombre del formulario','title',b.title,'Ej. Información del requerimiento')}
+   <p class="block-hint">Cada pregunta tendrá su propio tipo de respuesta. Si eliges alternativas, podrás definir las opciones disponibles.</p>
+   ${(b.fields||[]).map((f,i)=>`<div class="question-config">
+    <div class="question-head"><strong>Pregunta ${i+1}</strong><button class="item-remove" data-remove-field="${index}|${i}">Eliminar ×</button></div>
+    <div class="field"><label>Pregunta o campo</label><input data-block-index="${index}" data-field-index="${i}" data-field-prop="label" value="${esc(f.label||'')}" placeholder="Ej. ¿Qué tipo de servicio solicita?"></div>
+    <div class="field-row"><div class="field"><label>Tipo de respuesta</label><select data-block-index="${index}" data-field-index="${i}" data-field-prop="kind">${['Respuesta escrita','Selección de alternativas','Sí / No'].map(k=>`<option ${f.kind===k?'selected':''}>${k}</option>`).join('')}</select></div><label class="required-choice"><input type="checkbox" data-block-index="${index}" data-field-index="${i}" data-field-prop="required" ${f.required?'checked':''}> Obligatoria</label></div>
+    ${f.kind==='Selección de alternativas'?`<div class="alternatives"><label>Alternativas de respuesta</label>${(f.options||[]).map((op,j)=>`<div class="config-item"><input data-block-index="${index}" data-field-index="${i}" data-option-index="${j}" value="${esc(op)}" placeholder="Alternativa ${j+1}"><button class="item-remove" data-remove-option="${index}|${i}|${j}">×</button></div>`).join('')}<button class="add-config-item" data-add-option="${index}|${i}">＋ Agregar alternativa</button></div>`:''}
+   </div>`).join('')}
+   <button class="add-config-item" data-add-field="${index}">＋ Agregar pregunta</button></section>`;
+ }
+ if(b.type==='Instrucciones') return `<section class="block-config">${head}${input('Título del apartado','title',b.title)}<div class="field"><label>Contenido de las instrucciones</label><textarea data-block-index="${index}" data-prop="content" placeholder="Describe las indicaciones para ejecutar esta etapa...">${esc(b.content||'')}</textarea></div></section>`;
+ if(b.type==='Asignación') return `<section class="block-config">${head}${input('Nombre del apartado','title',b.title||'Personal asignado')}${personPicker(index,'people',b.people)}</section>`;
+ if(b.type==='Plazo') return `<section class="block-config">${head}${input('Nombre del apartado','title',b.title||'Plazo de atención')}
+  <div class="field-row"><div class="field"><label>Fecha de inicio</label><input type="date" data-block-index="${index}" data-prop="startDate" value="${esc(b.startDate||'')}"></div><div class="field"><label>Fecha de fin</label><input type="date" data-block-index="${index}" data-prop="endDate" value="${esc(b.endDate||'')}"></div></div>
+  <div class="field"><label>Unidad de cómputo</label><select data-block-index="${index}" data-prop="unit">${['Horas','Días hábiles','Días calendario','Semanas'].map(x=>`<option ${b.unit===x?'selected':''}>${x}</option>`).join('')}</select></div></section>`;
+ if(b.type==='Aprobación') return `<section class="block-config">${head}${input('Nombre del apartado','title',b.title||'Aprobaciones requeridas')}${personPicker(index,'approvers',b.approvers)}</section>`;
+ if(b.type==='Notificación') return `<section class="block-config">${head}${input('Nombre de la notificación','title',b.title||'Notificar al completar la etapa')}${personPicker(index,'recipients',b.recipients)}<div class="field"><label>Mensaje (opcional)</label><textarea data-block-index="${index}" data-prop="message" placeholder="Mensaje que recibirán las personas seleccionadas...">${esc(b.message||'')}</textarea></div></section>`;
+ if(b.type==='Subir archivo'){
+  const docs=b.documents||[{title:b.title||'Documento solicitado',help:b.help||'',formats:b.formats?b.formats.split(',').map(x=>x.trim()):['PDF'],required:!!b.required}];
+  return `<section class="block-config">${head}<p class="block-hint">Agrega uno o varios requisitos de documentos. Cada apartado puede tener sus propias reglas.</p>
+   ${docs.map((d,j)=>`<div class="upload-requirement">
+    <div class="question-head"><strong>Documento ${j+1}</strong>${docs.length>1?`<button class="item-remove" data-remove-document="${index}|${j}">Quitar ×</button>`:''}</div>
+    <div class="field"><label>Título del apartado</label><input data-block-index="${index}" data-document-index="${j}" data-document-prop="title" value="${esc(d.title||'')}" placeholder="Ej. Documento de requerimientos"></div>
+    <div class="field"><label>Texto de ayuda para el usuario (opcional)</label><textarea data-block-index="${index}" data-document-index="${j}" data-document-prop="help" placeholder="Indica qué documento debe adjuntar...">${esc(d.help||'')}</textarea></div>
+    <div class="field"><label>Tipos de archivo permitidos</label><div class="file-types">${['PDF','DOC','DOCX','XLS','XLSX','JPG','JPEG','PNG','ZIP'].map(t=>`<label><input type="checkbox" data-block-index="${index}" data-document-index="${j}" data-file-type="${t}" ${(d.formats||[]).includes(t)?'checked':''}> ${t}</label>`).join('')}</div></div>
+    <label class="required-choice"><input type="checkbox" data-block-index="${index}" data-document-index="${j}" data-document-prop="required" ${d.required?'checked':''}> Documento obligatorio</label>
+   </div>`).join('')}
+   <button class="add-config-item" data-add-document="${index}">＋ Agregar otro apartado para subir archivos</button>
+   <p class="block-hint" style="margin-top:8px">La configuración define los requisitos de carga. La recepción y almacenamiento real de archivos se habilitarán en el módulo correspondiente.</p></section>`;
+ }
+ if(b.type==='Descripción') return `<section class="block-config">${head}${input('Título del apartado','title',b.title,'Ej. Alcance del requerimiento')}<div class="field"><label>Descripción o contenido</label><textarea data-block-index="${index}" data-prop="content" placeholder="Escribe el contenido que verá el usuario...">${esc(b.content||'')}</textarea></div></section>`;
+ if(b.type==='Observaciones') return `<section class="block-config">${head}${input('Título del apartado','title',b.title)}<label style="display:flex;gap:7px;align-items:center;font-size:10px"><input type="checkbox" data-block-index="${index}" data-prop="required" ${b.required?'checked':''}> Exigir observación para cerrar la etapa</label></section>`;
+ return `<section class="block-config">${head}<p class="block-hint">Este bloque no tiene opciones adicionales.</p></section>`;
+}
+
+function conditionHelp(condition){
+ if(condition==='Todos los requisitos completados') return '<strong>Modo estricto.</strong> La etapa avanza cuando se completan todos los ítems del checklist, se responden todas las preguntas del formulario, se adjuntan todos los documentos solicitados y se registran las aprobaciones que correspondan.';
+ if(condition==='Aprobación del responsable') return '<strong>Modo con aprobación.</strong> La etapa queda pendiente hasta que una persona de la lista de aprobadores registre su aprobación. Puede realizarse presencialmente o mediante una solicitud por correo.';
+ return '<strong>Modo libre.</strong> Se permite avanzar completando únicamente los campos, preguntas y documentos marcados como obligatorios. Los demás apartados pueden quedar vacíos.';
+}
+function openProperties(){
+ const st=stages.find(x=>x.id===selectedId);if(!st)return;
+ sortStageBlocks(st);
+ $('drawerHeading').textContent='Configurar etapa';
+ $('drawerSubheading').textContent=`Etapa ${String(stages.findIndex(x=>x.id===selectedId)+1).padStart(2,'0')} · Datos y contenido`;
+ const blocks=st.blocks;
+ const approvalBlock=st.blocks.find(b=>(typeof b==='string'?b:b.type)==='Aprobación')||{};
+ const manualApproverOptions=(approvalBlock.approvers||[]).map(id=>personnelDirectory.find(p=>p.id===id)).filter(Boolean).map(p=>`<option value="${p.id}">${escapeHtml(p.name)} · ${escapeHtml(p.role)}</option>`).join('');
+ $('drawerBody').innerHTML=`
+ <section class="drawer-section">
+  <h4 class="drawer-section-title"><span class="step-dot">01</span> Datos de la etapa</h4>
+  <p class="drawer-intro">Define quién atiende esta etapa y qué debe realizar.</p>
+  <div class="field"><label>Nombre de la etapa *</label><input id="pName" value="${escapeHtml(st.name)}" placeholder="Ej. Evaluación de requerimientos"></div>
+  <div class="field"><label>Responsable predeterminado</label><select id="pOwner">${['Área comercial','Área técnica','Ingeniería','Administración','Operaciones','Gerencia','Por asignar'].map(x=>`<option ${st.owner===x?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="field"><label>Objetivo de la etapa</label><textarea id="pDescription" placeholder="Describe brevemente el resultado esperado...">${escapeHtml(st.description||'')}</textarea></div>
+ </section>
+ <section class="drawer-section">
+  <h4 class="drawer-section-title"><span class="step-dot">02</span> Contenido y actividades</h4>
+  <p class="drawer-intro">Los apartados se ordenan automáticamente para facilitar el trabajo: instrucciones y datos primero; checklist al final como verificación.</p>
+  ${blocks.map((b,i)=>renderBlockConfig(typeof b==='string'?{type:b,title:b}:b,i)).join('')||'<div class="info-box"><p>Aún no hay contenido. Selecciona bloques de la biblioteca para construir las actividades de esta etapa.</p></div>'}
+ </section>
+ <section class="drawer-section">
+  <h4 class="drawer-section-title"><span class="step-dot">03</span> Regla de avance</h4>
+  <p class="drawer-intro">Define cuándo la etapa puede darse por completada.</p>
+  <div class="field"><label>Condición para avanzar</label><select id="pCondition">${['Todos los requisitos completados','Aprobación del responsable','Libre (solo campos obligatorios)'].map(x=>`<option ${st.condition===x?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div id="conditionExplanation" class="condition-explanation">${conditionHelp(st.condition)}</div>
+  ${st.condition==='Aprobación del responsable'?`<div class="approval-mode">
+   <div class="field"><label>Modalidad de aprobación</label><select id="pApprovalMode"><option value="presencial" ${st.approvalMode!=='correo'?'selected':''}>Presencial / manual en el sistema</option><option value="correo" ${st.approvalMode==='correo'?'selected':''}>Solicitar aprobación por correo</option></select></div>
+   <div class="approval-preview">
+    <strong>Flujo de aprobación</strong>
+    ${st.approvalMode==='correo'?'<p>El usuario pulsa «Solicitar aprobación». El aprobador recibe un correo con dos acciones: «Revisar» abre el detalle de la etapa y «Aprobar» registra su decisión después de la revisión.</p><div class="approval-actions"><button type="button" class="secondary" id="previewReview">Revisar</button><button type="button" class="primary" id="previewApprove">Aprobar</button></div><button type="button" class="add-config-item" id="previewSendRequest">Solicitar aprobación por correo</button>':'<p>El responsable revisa el trabajo presencialmente desde el equipo del usuario. El usuario registra la aprobación en el sistema cuando el jefe confirma que está conforme.</p><div class="field"><label>Registrar aprobación confirmada por</label><select id="manualApprover">${manualApproverOptions}</select></div><div class="approval-actions"><button type="button" class="primary" id="previewManualApprove">Registrar aprobación presencial</button></div>'}
+    <p class="block-hint">Prototipo: estas acciones muestran el comportamiento previsto. El envío real de correos y el registro de aprobaciones requieren integración backend.</p>
+   </div>
+  </div>`:''}
+ </section>
+ <div class="notice" style="margin-top:12px">«Todos los requisitos» incluye todos los ítems del checklist, todas las preguntas del formulario, todos los documentos solicitados y las aprobaciones configuradas. «Libre» solo exige los campos, preguntas y documentos marcados como obligatorios.</div>`;
+ const body=$('drawerBody');
+ body.querySelectorAll('[data-delete-config]').forEach(el=>el.onclick=()=>{st.blocks.splice(+el.dataset.deleteConfig,1);openProperties();renderStages()});
+ body.querySelectorAll('[data-add-item]').forEach(el=>el.onclick=()=>{const [bi,key]=el.dataset.addItem.split('|');st.blocks[+bi][key].push('');openProperties()});
+ body.querySelectorAll('[data-remove-item]').forEach(el=>el.onclick=()=>{const [bi,key,ii]=el.dataset.removeItem.split('|');st.blocks[+bi][key].splice(+ii,1);openProperties()});
+ body.querySelectorAll('[data-add-field]').forEach(el=>el.onclick=()=>{st.blocks[+el.dataset.addField].fields.push({label:'',kind:'Respuesta escrita',required:false,options:[]});openProperties()});
+ body.querySelectorAll('[data-remove-field]').forEach(el=>el.onclick=()=>{const [bi,fi]=el.dataset.removeField.split('|');st.blocks[+bi].fields.splice(+fi,1);openProperties()});
+ body.querySelectorAll('[data-add-option]').forEach(el=>el.onclick=()=>{const [bi,fi]=el.dataset.addOption.split('|');const f=st.blocks[+bi].fields[+fi];f.options=f.options||[];f.options.push('');openProperties()});
+ body.querySelectorAll('[data-remove-option]').forEach(el=>el.onclick=()=>{const [bi,fi,oi]=el.dataset.removeOption.split('|');st.blocks[+bi].fields[+fi].options.splice(+oi,1);openProperties()});
+ body.querySelectorAll('[data-add-document]').forEach(el=>el.onclick=()=>{st.blocks[+el.dataset.addDocument].documents.push({title:'',help:'',formats:['PDF'],required:false});openProperties()});
+ body.querySelectorAll('[data-remove-document]').forEach(el=>el.onclick=()=>{const [bi,di]=el.dataset.removeDocument.split('|');st.blocks[+bi].documents.splice(+di,1);openProperties()});
+ body.querySelectorAll('[data-block-index][data-prop]').forEach(el=>el.addEventListener('input',()=>{const b=st.blocks[+el.dataset.blockIndex];b[el.dataset.prop]=el.type==='checkbox'?el.checked:el.value}));
+ body.querySelectorAll('[data-block-index][data-prop][type="checkbox"]').forEach(el=>el.addEventListener('change',()=>{st.blocks[+el.dataset.blockIndex][el.dataset.prop]=el.checked}));
+ body.querySelectorAll('[data-block-index][data-list]').forEach(el=>el.addEventListener('input',()=>{st.blocks[+el.dataset.blockIndex][el.dataset.list][+el.dataset.itemIndex]=el.value}));
+ body.querySelectorAll('[data-field-index][data-field-prop]').forEach(el=>el.addEventListener('change',()=>{const f=st.blocks[+el.dataset.blockIndex].fields[+el.dataset.fieldIndex];f[el.dataset.fieldProp]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.fieldProp==='kind'&&f.kind==='Selección de alternativas')f.options=f.options||[''];openProperties()}));
+ body.querySelectorAll('[data-field-index][data-option-index]').forEach(el=>el.addEventListener('input',()=>{st.blocks[+el.dataset.blockIndex].fields[+el.dataset.fieldIndex].options[+el.dataset.optionIndex]=el.value}));
+ body.querySelectorAll('[data-document-index][data-document-prop]').forEach(el=>el.addEventListener('input',()=>{st.blocks[+el.dataset.blockIndex].documents[+el.dataset.documentIndex][el.dataset.documentProp]=el.type==='checkbox'?el.checked:el.value}));
+ body.querySelectorAll('[data-document-index][data-file-type]').forEach(el=>el.addEventListener('change',()=>{const d=st.blocks[+el.dataset.blockIndex].documents[+el.dataset.documentIndex];d.formats=d.formats||[];d.formats=el.checked?[...new Set([...d.formats,el.dataset.fileType])]:d.formats.filter(x=>x!==el.dataset.fileType)}));
+ body.querySelectorAll('[data-person-search]').forEach(el=>{
+  const [bi,key]=el.dataset.personSearch.split('|');const results=body.querySelector(`[data-person-results="${bi}|${key}"]`);
+  const paint=()=>{const q=el.value.toLowerCase().trim(),picked=st.blocks[+bi][key]||[];const matches=personnelDirectory.filter(p=>!picked.includes(p.id)&&(!q||(p.name+' '+p.role).toLowerCase().includes(q)));
+   results.innerHTML=matches.map(p=>`<button type="button" class="person-result" data-pick-person="${bi}|${key}|${p.id}"><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.role)}</small></button>`).join('')||'<div class="block-hint" style="padding:8px">No hay coincidencias disponibles.</div>';results.classList.add('open');
+   results.querySelectorAll('[data-pick-person]').forEach(btn=>btn.onclick=()=>{const [,k,id]=btn.dataset.pickPerson.split('|');const arr=st.blocks[+bi][k]||(st.blocks[+bi][k]=[]);if(!arr.includes(id))arr.push(id);openProperties()});
+  };
+  el.addEventListener('focus',paint);el.addEventListener('input',paint);
+ });
+ body.querySelectorAll('[data-remove-person]').forEach(el=>el.onclick=()=>{const [bi,key,id]=el.dataset.removePerson.split('|');st.blocks[+bi][key]=st.blocks[+bi][key].filter(x=>x!==id);openProperties()});
+ const conditionSelect=$('pCondition');
+ conditionSelect.addEventListener('change',()=>{st.condition=conditionSelect.value;openProperties()});
+ const modeSelect=$('pApprovalMode');
+ if(modeSelect)modeSelect.addEventListener('change',()=>{st.approvalMode=modeSelect.value;openProperties()});
+ ['previewReview','previewApprove','previewSendRequest','previewManualApprove'].forEach(id=>{const el=$(id);if(el)el.onclick=()=>{
+  const approval=st.blocks.find(b=>(typeof b==='string'?b:b.type)==='Aprobación');
+  if(!approval||!(approval.approvers||[]).length){toast('Agrega al menos una persona en el bloque Aprobación');return}
+  if(id==='previewReview')toast('Vista de revisión: se mostrarán los datos y documentos de esta etapa.');
+  if(id==='previewApprove'||id==='previewManualApprove')toast('Aprobación de demostración registrada. En producción se guardará con usuario, fecha y trazabilidad.');
+  if(id==='previewSendRequest')toast('Solicitud preparada. El envío de correo se habilitará al conectar el backend.');
+ }});
+
+ $('propertiesDrawer').classList.add('open');$('propertiesScrim').classList.add('open');
+}
+function closeProperties(){$('propertiesDrawer').classList.remove('open');$('propertiesScrim').classList.remove('open')}
+function applyProperties(){
+ const st=stages.find(x=>x.id===selectedId);if(!st)return;
+ const name=$('pName').value.trim();if(!name){toast('El nombre de la etapa es obligatorio');return}
+ st.name=name;st.owner=$('pOwner').value;st.description=$('pDescription').value;st.condition=$('pCondition').value;if($('pApprovalMode'))st.approvalMode=$('pApprovalMode').value;
+ sortStageBlocks(st);
+ closeProperties();renderStages();toast('Configuración de la etapa guardada');
+}
+function addStageAt(index){
+ const id=Math.max(0,...stages.map(s=>s.id))+1;
+ const stage={id,name:'Nueva etapa',owner:'Por asignar',days:'',unit:'Por definir',description:'',approval:false,checklist:false,returnable:false,condition:'Todos los requisitos completados',approvalMode:'presencial',published:false,blocks:[]};
+ stages.splice(Math.max(0,Math.min(index,stages.length)),0,stage);
+ selectedId=id;renderStages();openProperties();toast('Etapa insertada. La numeración del flujo se actualizó automáticamente.');
+}
+function addStage(){addStageAt(stages.length)}
+function deleteStage(id){
+ const index=stages.findIndex(s=>s.id===id);if(index<0)return;
+ const stage=stages[index];
+ if(!confirm('¿Eliminar la etapa «'+(stage.name||'Etapa sin nombre')+'»? También se eliminarán sus bloques y configuración.'))return;
+ stages.splice(index,1);
+ if(selectedId===id){selectedId=stages[Math.min(index,stages.length-1)]?.id??null;}
+ closeProperties();renderStages();
+ if(selectedId!==null)openProperties();
+ toast('Etapa eliminada. La numeración se actualizó automáticamente.');
+}
+function addBlock(name){
+ if(name==='Etapa'){addStage();return}
+ if(name==='Fin del proceso'){
+  $('flowEnd').style.display='flex';updateChecks();toast('Bloque FIN DEL PROCESO incorporado al cierre del lienzo');return;
+ }
+ const s=stages.find(x=>x.id===selectedId);if(!s){toast('Selecciona primero una etapa');return}
+ const defaults={
+  'Checklist':{type:name,title:'Nuevo checklist',items:['']},
+  'Descripción':{type:name,title:'Descripción',content:''},
+  'Formulario':{type:name,title:'Nuevo formulario',fields:[{label:'',kind:'Respuesta escrita',required:false,options:[]}]},
+  'Instrucciones':{type:name,title:'Instrucciones de la etapa',content:''},
+  'Asignación':{type:name,title:'Personal asignado',people:[]},
+  'Plazo':{type:name,title:'Plazo de atención',startDate:'',endDate:'',unit:'Días hábiles'},
+  'Aprobación':{type:name,title:'Aprobaciones requeridas',approvers:[]},
+  'Notificación':{type:name,title:'Notificar al completar la etapa',recipients:[],message:''},
+  'Observaciones':{type:name,title:'Registro de observaciones',required:false},
+  
+ };
+ if(name==='Subir archivo'){s.blocks.push({type:name,title:'Documentos solicitados',documents:[{title:'Documento de requerimientos',help:'',formats:['PDF','DOCX','DOC','XLSX'],required:false}]});sortStageBlocks(s);renderStages();openProperties();toast('Apartado de archivo añadido. Configura su nombre e indicaciones.');return}
+ s.blocks.push(defaults[name]||{type:name,title:name});sortStageBlocks(s);renderStages();openProperties();toast(`${name} añadido. Configura su contenido en los detalles de la etapa.`);
+}
+document.querySelectorAll('.block-item').forEach(item=>{
+ item.addEventListener('click',()=>addBlock(item.dataset.block));
+ item.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',item.dataset.block));
+});
+$('flowCanvas').addEventListener('dragover',e=>e.preventDefault());
+$('flowCanvas').addEventListener('drop',e=>{e.preventDefault();const name=e.dataTransfer.getData('text/plain');if(name)addBlock(name)});
+$('addStage').onclick=addStage;$('closeProperties').onclick=closeProperties;$('cancelProperties').onclick=closeProperties;$('propertiesScrim').onclick=closeProperties;$('applyProperties').onclick=applyProperties;
+$('saveDraft').onclick=()=>{templateStatus='Borrador guardado';if(activeTemplate){activeTemplate.status=templateStatus;activeTemplate.stages=stages.length;activeTemplate.flowStages=JSON.parse(JSON.stringify(stages));}renderTemplates();toast('Borrador guardado en esta demostración')};
+$('previewFlow').onclick=()=>{const lines=stages.map((s,i)=>`${i+1}. ${s.name} — ${s.owner}`).join('\n');alert('VISTA PREVIA DEL FLUJO\n\nINICIO DEL PROCESO\n'+lines+'\nFIN DEL PROCESO')};
+$('publishFlow').onclick=()=>{
+ const errors=[];if(!stages.length)errors.push('Agrega al menos una etapa.');if(stages.some(s=>!s.name.trim()))errors.push('Todas las etapas deben tener nombre.');if(stages.some(s=>s.approval&&!s.owner))errors.push('Define responsable para las etapas con aprobación.');if(stages.some(s=>s.blocks.some(b=>(typeof b==='string'?b:b.type)==='Subir archivo')))errors.push('El bloque Subir archivo no puede ser obligatorio ni ejecutable en Fase 1; retíralo o déjalo como diseño futuro.');
+ if(errors.length){alert('No se puede publicar todavía:\n\n• '+errors.join('\n• '));return}
+ templateStatus='Publicado · v1';if(activeTemplate){activeTemplate.status=templateStatus;activeTemplate.stages=stages.length;activeTemplate.flowStages=JSON.parse(JSON.stringify(stages));}$('canvasSubtitle').textContent='Publicado · v1 · Versión inmutable';renderTemplates();toast('Validación superada. Se generó una versión de demostración.');
+};
+function openNewTemplate(){
+ editingTemplate=null;$('templateModalTitle').textContent='Registrar nuevo flujo';$('newTemplateMode').value='Compra directa';$('newTemplateName').value='';$('newTemplateDesc').value='';$('createTemplate').textContent='Registrar y configurar flujo';$('templateModal').classList.add('open');
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{$('templateModal').classList.remove('open');editingTemplate=null});
+$('templateModal').onclick=e=>{if(e.target.id==='templateModal'){$('templateModal').classList.remove('open');editingTemplate=null}};
+$('createTemplate').onclick=()=>{
+ const name=$('newTemplateName').value.trim(),mode=$('newTemplateMode').value,desc=$('newTemplateDesc').value.trim();
+ if(!name){toast('Ingresa el nombre del flujo');return}
+ if(editingTemplate){const t=templates[editingTemplate.mode][editingTemplate.index];t.name=name;t.desc=desc;const oldMode=editingTemplate.mode;if(oldMode!==mode){templates[oldMode].splice(editingTemplate.index,1);templates[mode]=templates[mode]||[];templates[mode].push(t);t.mode=mode;}editingTemplate=null;$('templateModal').classList.remove('open');renderTemplates();toast('Datos del flujo actualizados');return;}
+ templates[mode]=templates[mode]||[];const created={name,desc,stages:0,status:'Borrador',reusable:true,flowStages:[]};templates[mode].push(created);activeTemplate=created;
+ currentMode=mode;stages=[];selectedId=null;templateStatus='Borrador';$('flowEnd').style.display='flex';$('builderTemplateTitle').textContent=name;$('canvasTitle').textContent='Flujo: '+name;$('canvasSubtitle').textContent='Borrador · Configura las etapas de este flujo';renderStages();renderTemplates();$('templateModal').classList.remove('open');$('templateCards').classList.add('hidden');$('templateToolbar').classList.add('hidden');$('builderWorkspace').classList.remove('hidden');toast('Flujo registrado. Ahora configura sus etapas.');
+};
+$('flowSearch').addEventListener('input',renderTemplates);$('quickNew').onclick=openNewTemplate;
+$('zoomIn').onclick=()=>setZoom(zoom+.1);$('zoomOut').onclick=()=>setZoom(zoom-.1);$('zoomReset').onclick=()=>setZoom(1);
+function setZoom(v){zoom=Math.max(.7,Math.min(1.3,v));$('stageList').style.zoom=zoom;$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
+$('backContracts').onclick=()=>toast('Volverá al listado de contratos en la aplicación integrada');
+$('backToTemplates').onclick=()=>{$('builderWorkspace').classList.add('hidden');$('templateCards').classList.remove('hidden');$('templateToolbar').classList.remove('hidden');renderTemplates()};
+$('tabContracts').onclick=()=>toast('Vista de contratos disponible desde la pestaña principal del módulo');
+renderTemplates();renderStages();
+</script>
+</body>
+</html>

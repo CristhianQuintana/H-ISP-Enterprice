@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISONet | Empresas</title>
+<style>
+:root{
+  --navy:#102b45;--navy2:#173e5c;--blue:#126b96;--blue2:#1685aa;
+  --ink:#193449;--muted:#71818d;--line:#e3ebef;--bg:#f2f6f8;--white:#fff;
+  --green:#16836a;--green-bg:#eaf6f1;--amber:#ad741b;--amber-bg:#fff5e6;
+  --red:#bd4d53;--red-bg:#fff0ef;--shadow:0 10px 28px rgba(17,48,70,.055)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:260px;flex:0 0 260px;background:linear-gradient(155deg,#071b32 0%,#0b2b49 58%,#071b31 100%);color:#eaf4fa;padding:18px 9px;position:relative;overflow:hidden}
+.sidebar:before{content:"";position:absolute;width:470px;height:180px;left:-180px;top:285px;transform:rotate(-27deg);border-top:1px solid #28a4dc55;border-bottom:1px solid #28a4dc30;box-shadow:0 0 35px #1685bd20;pointer-events:none}
+.brand{height:72px;padding:0 17px 15px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;gap:9px;position:relative;z-index:1}
+.brandmark{font-size:41px;font-weight:800;color:#28a4dc;line-height:1;transform:skew(-14deg)}
+.brandname{font-size:29px;font-weight:800;letter-spacing:-1.5px;color:#fff}.brandname small{display:block;color:#d18a45;font-size:9px;letter-spacing:3px;margin-top:-4px}
+.nav{position:relative;z-index:1;padding-top:12px}.navheading{font-size:12px;font-weight:780;line-height:1.5;margin:13px 8px 5px;padding:7px 8px;color:#d9e8f1;letter-spacing:.025em}
+.navitem{padding:10px 13px;border-radius:9px;margin:2px 5px;color:#e4eff6;display:flex;gap:11px;align-items:center;font-size:13px}
+.navitem.active{background:#ffffff28;box-shadow:inset 3px 0 #38a6d8}.navitem .ico{width:17px;text-align:center;font-size:15px}
+.main{min-width:0;flex:1}
+.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 27px;position:sticky;top:0;z-index:5}
+.crumb{font-size:10px;color:#8a98a1}.top-title{font-size:15px;font-weight:700;margin-top:1px}
+.user{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;background:#12658d;color:#fff;display:grid;place-items:center;font-weight:750}
+.user strong{display:block;font-size:12px}.user span{font-size:10px;color:var(--muted)}
+.content{padding:25px 25px 36px;max-width:1800px;margin:auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:20px}
+.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:24px;letter-spacing:-.65px;margin:5px 0 5px;font-weight:760}
+.page-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.primary-btn,.secondary-btn{border:1px solid transparent;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.16s}
+.primary-btn{background:linear-gradient(135deg,#12658d,#147da2);color:#fff;box-shadow:0 5px 13px #12658d22}
+.primary-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px #12658d30}
+.secondary-btn{background:#fff;border-color:#dfe8ed;color:#355064}.secondary-btn:hover{border-color:#b8cbd6;background:#fbfdfe}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 16px;display:flex;align-items:center;gap:13px;min-height:91px;box-shadow:0 3px 12px #17354a08}
+.metric-icon{width:39px;height:39px;border-radius:11px;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.metric-label{font-size:10px;color:#71818d;font-weight:600}.metric-value{font-size:24px;line-height:1.15;font-weight:780;letter-spacing:-.6px;margin-top:3px}.metric-note{font-size:9px;color:#98a4aa;margin-top:2px}
+.directory{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);overflow:hidden}
+.directory-head{padding:19px 20px 14px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.directory-title h2{font-size:15px;margin:0 0 4px}.directory-title p{font-size:10px;color:#87959d;margin:0}
+.toolbar{padding:0 20px 15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:230px}.search span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#87969f;font-size:15px}
+.search input{height:39px;width:100%;border:1px solid #dfe8ed;border-radius:9px;padding:0 13px 0 38px;outline:none;font-size:11px;color:var(--ink);background:#fbfcfd}
+.search input:focus{border-color:#65a8c2;box-shadow:0 0 0 3px #1685aa14;background:#fff}
+.filter{height:39px;border:1px solid #dfe8ed;border-radius:9px;background:#fff;padding:0 12px;color:#516777;font-size:11px;min-width:135px;outline:none}
+.view-toggle{display:flex;align-items:center;border:1px solid #dfe8ed;border-radius:9px;padding:3px;background:#f8fafb;gap:2px}
+.view-toggle button{border:0;background:transparent;color:#6c7d87;padding:7px 10px;border-radius:6px;font-size:10px}
+.view-toggle button.active{background:var(--navy);color:#fff;box-shadow:0 2px 5px #102b4525}
+.table-wrap{overflow:auto;border-top:1px solid #edf1f3}
+table{width:100%;border-collapse:collapse;min-width:900px}
+thead th{background:#f9fbfc;text-align:left;color:#83919a;font-size:9px;text-transform:uppercase;letter-spacing:.07em;font-weight:750;padding:12px 15px;border-bottom:1px solid #e9eff2;white-space:nowrap}
+tbody td{padding:14px 15px;border-bottom:1px solid #eef2f4;font-size:11px;color:#455d6e;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fbfdfe}
+.company-cell{display:flex;align-items:center;gap:11px;min-width:210px}
+.company-logo{width:37px;height:37px;border-radius:10px;background:linear-gradient(145deg,#eaf4f8,#dcecf3);color:#176c91;display:grid;place-items:center;font-size:13px;font-weight:800;flex:0 0 auto;border:1px solid #dceaf0}
+.company-name strong{display:block;color:#203d52;font-size:11px;font-weight:750}.company-name span{display:block;color:#89979f;font-size:9px;margin-top:4px}
+.code{font-weight:750;color:#355a70;letter-spacing:.04em}.status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:750}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.status.active{background:var(--green-bg);color:var(--green)}.status.inactive{background:#f0f2f4;color:#78858d}
+.date{white-space:nowrap;color:#71818d;font-size:10px}
+.actions{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.icon-btn{width:30px;height:30px;border:1px solid transparent;border-radius:8px;background:transparent;color:#547083;display:grid;place-items:center;font-size:14px}
+.icon-btn:hover{background:#edf5f8;border-color:#dceaf0;color:#12658d}.icon-btn.danger:hover{background:var(--red-bg);border-color:#f4d9d7;color:var(--red)}
+.table-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid #edf1f3;color:#8a979f;font-size:10px}
+.pagination{display:flex;gap:5px}.page-btn{height:28px;min-width:28px;padding:0 8px;border:1px solid #e2e9ed;background:#fff;border-radius:7px;color:#657985;font-size:10px}.page-btn.current{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cards{display:none;padding:0 20px 20px;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.company-card{border:1px solid #e5edf1;border-radius:12px;padding:15px;background:#fff;transition:.16s}
+.company-card:hover{border-color:#c8dbe4;box-shadow:0 8px 18px #17354a0d;transform:translateY(-1px)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-company{display:flex;gap:10px;align-items:center}.card-company .company-logo{width:42px;height:42px}
+.card-company strong{font-size:11px;display:block}.card-company small{font-size:9px;color:#87959d;display:block;margin-top:4px}
+.card-data{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:16px 0;padding:13px 0;border-top:1px solid #edf1f3;border-bottom:1px solid #edf1f3}
+.data-label{font-size:9px;color:#91a0a8}.data-value{font-size:10px;color:#425b6d;font-weight:650;margin-top:4px}
+.card-bottom{display:flex;justify-content:space-between;align-items:center}
+.empty-state{text-align:center;padding:42px 20px;color:#81919b}.empty-state .empty-ico{width:46px;height:46px;border-radius:14px;background:#edf5f8;color:#377e9c;display:grid;place-items:center;margin:0 auto 10px;font-size:19px}.empty-state strong{display:block;color:#526b7b;font-size:12px;margin-bottom:4px}.empty-state span{font-size:10px}
+.overlay{position:fixed;inset:0;background:rgba(8,25,40,.32);backdrop-filter:blur(4px);z-index:20;opacity:0;visibility:hidden;transition:.22s}
+.overlay.open{opacity:1;visibility:visible}
+.drawer{position:fixed;right:0;top:0;height:100vh;width:min(490px,94vw);background:#fff;z-index:21;transform:translateX(102%);transition:transform .25s ease;box-shadow:-18px 0 50px #0b26351c;display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-head{padding:21px 22px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start}
+.drawer-head h2{font-size:16px;margin:0 0 4px}.drawer-head p{font-size:10px;color:#89979f;margin:0}
+.close{width:32px;height:32px;border:1px solid #e3eaee;background:#fff;border-radius:9px;color:#5e7482;font-size:17px}
+.drawer-body{padding:20px 22px;overflow:auto;flex:1}
+.detail-identity{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #e7eef1;border-radius:12px;background:#fbfcfd;margin-bottom:18px}
+.detail-identity .company-logo{width:52px;height:52px;font-size:16px}.detail-identity strong{font-size:13px;display:block}.detail-identity small{font-size:10px;color:#87959d;display:block;margin-top:4px}
+.detail-section{margin-top:19px}.detail-section h3{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#82919a;margin:0 0 10px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.detail-field label{font-size:9px;color:#93a0a8;display:block;margin-bottom:4px}.detail-field div{font-size:11px;color:#365267;font-weight:650;min-height:16px}
+.drawer-foot{border-top:1px solid var(--line);padding:14px 22px;display:flex;justify-content:flex-end;gap:8px}
+.modal-wrap{position:fixed;inset:0;background:#08192866;backdrop-filter:blur(3px);z-index:30;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-wrap.open{display:flex}.modal{width:min(650px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 25px 70px #071b3240}
+.modal-head{padding:19px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head h2{font-size:15px;margin:0}.modal-body{padding:20px 22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field.full{grid-column:1/-1}.field label{display:block;font-size:10px;font-weight:700;color:#526a7a;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid #dfe8ed;border-radius:8px;padding:10px 11px;font-size:11px;outline:none;color:var(--ink);background:#fff}.field input:focus,.field select:focus,.field textarea:focus{border-color:#65a8c2;box-shadow:0 0 0 3px #1685aa14}.field textarea{resize:vertical;min-height:70px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:20px;right:20px;background:#123d5c;color:#fff;padding:11px 15px;border-radius:9px;font-size:11px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.2s;z-index:50;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:1200px){.sidebar{width:225px;flex-basis:225px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sidebar{display:none}.topbar{padding:0 15px}.content{padding:17px 14px 28px}.page-head{display:block}.page-head>.primary-btn{margin-top:14px}.metrics{gap:8px}.metric{padding:12px;min-height:82px}.directory-head{padding:16px}.toolbar{padding:0 16px 13px}.cards{padding:0 15px 15px;grid-template-columns:1fr}.table-footer{padding:12px 15px}.directory-title p{display:none}}
+@media(max-width:440px){.metrics{grid-template-columns:1fr 1fr}.metric-icon{width:32px;height:32px}.metric-value{font-size:21px}.toolbar{gap:7px}.search{flex-basis:100%}.filter{flex:1}.view-toggle{margin-left:auto}.form-grid,.detail-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.user>div:last-child{display:none}}
+
+/* Refinamiento visual de indicadores, selector de columnas y tarjetas con imagen */
+.metrics-redesigned{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.metrics-redesigned .metric{position:relative;display:block;min-height:130px;padding:17px 19px 15px;overflow:hidden;border-radius:14px;box-shadow:0 5px 18px rgba(17,48,70,.045)}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.metrics-redesigned .metric-label{font-size:11px;font-weight:700;color:#627887;letter-spacing:.01em}
+.metric-symbol{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;font-size:17px;font-weight:800}
+.metric-bottom{display:flex;align-items:baseline;gap:11px;margin-top:10px}
+.metrics-redesigned .metric-value{font-size:31px;line-height:1;font-weight:800;letter-spacing:-1px;margin:0}
+.metric-foot{font-size:10px;color:#8998a1}
+.metric-accent{position:absolute;left:0;bottom:0;height:3px;width:100%;opacity:.85}
+.metric-total .metric-symbol{background:#eaf3f8;color:#176d95}.metric-total .metric-value{color:#1c4e69}.metric-total .metric-accent{background:linear-gradient(90deg,#176d95,#8fc6dc)}
+.metric-active .metric-symbol{background:#eaf6f1;color:#16836a}.metric-active .metric-value{color:#16836a}.metric-active .metric-accent{background:linear-gradient(90deg,#16836a,#8fd0b8)}
+.metric-inactive .metric-symbol{background:#f0f2f4;color:#78858d}.metric-inactive .metric-value{color:#667782}.metric-inactive .metric-accent{background:linear-gradient(90deg,#9aa7af,#d8dfe3)}
+.column-picker{position:relative}
+.column-trigger{height:39px;white-space:nowrap}
+.column-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);width:230px;padding:10px;background:#fff;border:1px solid #e1e9ed;border-radius:11px;box-shadow:0 15px 35px #102b4520;z-index:12}
+.column-menu.open{display:block}
+.column-menu-head{display:flex;justify-content:space-between;align-items:center;padding:4px 5px 9px;border-bottom:1px solid #edf1f3;margin-bottom:6px}
+.column-menu-head strong{font-size:10px;color:#355064}
+.column-menu-head button{border:0;background:none;color:#16739a;font-size:9px;font-weight:700}
+.column-menu label{display:flex;align-items:center;gap:9px;padding:7px 5px;border-radius:6px;font-size:10px;color:#536b7a;cursor:pointer}
+.column-menu label:hover{background:#f4f8fa}
+.column-menu input{accent-color:#126b96;width:13px;height:13px}
+.company-card{padding:0;overflow:hidden}
+.company-card .card-image{height:132px;position:relative;overflow:hidden;background:linear-gradient(125deg,#0c2a46,#155b7d 58%,#1c87a6);display:flex;align-items:center;justify-content:center}
+.card-image:before,.card-image:after{content:"";position:absolute;border:1px solid #ffffff25;border-radius:50%;transform:rotate(-24deg)}
+.card-image:before{width:270px;height:120px;left:-40px;top:38px}
+.card-image:after{width:230px;height:100px;right:-60px;top:-45px}
+.card-image .image-mark{width:70px;height:70px;border-radius:20px;background:#ffffffeb;color:#176d95;display:grid;place-items:center;font-size:23px;font-weight:850;box-shadow:0 10px 24px #061a2d35;z-index:1}
+.card-image .image-caption{position:absolute;left:14px;bottom:12px;color:#fff;font-size:9px;letter-spacing:.13em;text-transform:uppercase;font-weight:750;z-index:1}
+.card-image .image-status{position:absolute;right:12px;top:12px;z-index:1}
+.company-card .card-content{padding:14px 15px 15px}
+.company-card .card-top{align-items:center}
+.company-card .card-company .company-logo{display:none}
+.company-card .card-data{margin:13px 0}
+@media(max-width:1200px){.metrics-redesigned{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.metrics-redesigned{grid-template-columns:1fr}.metric-bottom{gap:9px}.column-menu{right:-80px}}
+@media(max-width:440px){.metrics-redesigned{grid-template-columns:1fr}}
+
+
+/* V3 — tarjetas empresariales con mayor presencia visual */
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:2px 20px 22px}
+.company-card{border:1px solid #dfe9ee;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 5px 18px rgba(17,48,70,.045);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.company-card:hover{transform:translateY(-3px);border-color:#c4d9e3;box-shadow:0 14px 30px rgba(17,48,70,.11)}
+.company-card .card-image{height:178px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#071d34 0%,#104b70 48%,#1684a5 100%)}
+.company-card .card-image:before{content:"";position:absolute;width:430px;height:190px;left:-75px;top:58px;border:1px solid #ffffff32;border-radius:50%;transform:rotate(-24deg);box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05}
+.company-card .card-image:after{content:"";position:absolute;width:290px;height:150px;right:-110px;top:-75px;border:1px solid #ffffff30;border-radius:50%;transform:rotate(32deg);box-shadow:0 0 0 17px #ffffff08}
+.card-image .image-mark{width:88px;height:88px;border-radius:25px;background:linear-gradient(145deg,#fff 0%,#e4f2f7 100%);color:#145f83;display:grid;place-items:center;font-size:26px;font-weight:850;letter-spacing:-1px;z-index:1;border:1px solid #ffffffa8;box-shadow:0 14px 32px #04192d55, inset 0 1px 0 #fff}
+.card-image .image-caption{position:absolute;left:18px;bottom:15px;color:#d9edf5;font-size:9px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;z-index:2}
+.card-image .image-status{position:absolute;right:15px;top:15px;z-index:2;background:#ffffffed;box-shadow:0 3px 10px #061a2d30}
+.company-card .card-content{padding:17px 18px 16px}
+.company-card .card-top{align-items:flex-start}
+.company-card .card-company{display:block}
+.company-card .card-company strong{font-size:14px;line-height:1.35;color:#18394f;letter-spacing:-.2px}
+.company-card .card-company small{font-size:10px;color:#84949d;margin-top:5px}
+.card-code-line{display:flex;align-items:center;gap:7px;margin-top:10px}
+.card-code-pill{font-size:9px;font-weight:800;letter-spacing:.07em;color:#176d95;background:#eaf4f8;border:1px solid #dcecf2;border-radius:6px;padding:5px 8px}
+.card-data{display:grid;grid-template-columns:1fr 1fr;gap:13px 15px;margin:16px 0 14px;padding:14px 0;border-top:1px solid #edf1f3;border-bottom:1px solid #edf1f3}
+.company-card .data-label{font-size:9px;color:#91a0a8;text-transform:uppercase;letter-spacing:.055em;font-weight:700}
+.company-card .data-value{font-size:11px;color:#365267;font-weight:700;margin-top:5px;overflow-wrap:anywhere}
+.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-bottom .secondary-btn{font-size:10px;padding:8px 11px}
+.card-action-set{display:flex;gap:6px}
+.card-action-set .action-labeled{padding:7px 9px;font-size:10px}
+.table-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;white-space:nowrap}
+.action-labeled{height:31px;padding:0 10px;border:1px solid #e1e9ed;background:#fff;border-radius:8px;color:#456174;display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;transition:.15s}
+.action-labeled .action-icon{font-size:13px;line-height:1}
+.action-labeled:hover{background:#f0f7fa;border-color:#cfe0e8;color:#12658d}
+.action-labeled.edit:hover{background:#f2f5fb;border-color:#d9e1f2;color:#526ca5}
+.action-labeled.toggle:hover{background:#fff7e9;border-color:#f0dfbd;color:#9a6a1c}
+.action-labeled.detail{background:#edf5f8;border-color:#dceaf0;color:#176d95}
+.drawer-danger{margin-right:auto;border:1px solid #f0d5d4;background:#fff7f6;color:#b54c4d;border-radius:8px;padding:9px 12px;font-size:10px;font-weight:750;display:inline-flex;align-items:center;gap:7px}
+.drawer-danger:hover{background:#fff0ef;border-color:#e9b9b7}
+.drawer-foot{justify-content:space-between}
+@media(max-width:1200px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.cards{grid-template-columns:1fr;padding:0 15px 15px}.company-card .card-image{height:160px}}
+
+
+/* V4 — identidad visual empresarial como elemento principal */
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:4px 20px 22px}
+.company-card{border:1px solid #dce7ec;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 7px 24px rgba(16,43,69,.065);transition:transform .22s ease,box-shadow .22s ease}
+.company-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(16,43,69,.13);border-color:#bcd3de}
+.company-card .card-image{height:205px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#287fa1 0%,#145271 42%,#09243e 100%)}
+.company-card .card-image:before{content:"";position:absolute;width:520px;height:235px;left:-85px;top:62px;border:1px solid #ffffff32;border-radius:50%;transform:rotate(-20deg);box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff05}
+.company-card .card-image:after{content:"";position:absolute;width:340px;height:190px;right:-120px;top:-90px;border:1px solid #ffffff2b;border-radius:50%;transform:rotate(28deg);box-shadow:0 0 0 20px #ffffff08}
+.card-image .image-mark{width:112px;height:112px;border-radius:30px;background:linear-gradient(145deg,#fff 0%,#e6f3f7 100%);color:#145f83;display:grid;place-items:center;font-size:32px;font-weight:850;letter-spacing:-1.5px;z-index:1;border:5px solid #ffffff36;box-shadow:0 18px 38px #03172970,inset 0 1px 0 #fff}
+.card-image .image-mark img{width:100%;height:100%;object-fit:contain;border-radius:24px;padding:8px;background:#fff}
+.card-image .image-caption{position:absolute;left:18px;bottom:16px;color:#e2f3f8;font-size:9px;letter-spacing:.19em;text-transform:uppercase;font-weight:800;z-index:2}
+.card-image .image-status{position:absolute;right:15px;top:15px;z-index:2;background:#fff;box-shadow:0 5px 15px #061a2d30}
+.company-card .card-content{padding:19px 19px 17px}
+.company-card .card-company strong{font-size:15px;line-height:1.35;color:#17374d;letter-spacing:-.25px}
+.company-card .card-company small{font-size:10px;color:#84949d;margin-top:5px}
+.card-code-line{display:flex;align-items:center;gap:8px;margin-top:11px}
+.card-code-pill{font-size:9px;font-weight:850;letter-spacing:.09em;color:#176d95;background:#edf6f9;border:1px solid #d9eaf0;border-radius:6px;padding:6px 9px}
+.company-card .card-data{margin:16px 0 15px;padding:14px 0;gap:14px 16px}
+.company-card .data-label{font-size:9px;text-transform:uppercase;letter-spacing:.07em;font-weight:750;color:#91a0a8}
+.company-card .data-value{font-size:11px;font-weight:750;color:#355267;margin-top:5px}
+.company-card .card-bottom{padding-top:1px}
+.company-card .card-bottom .action-labeled{height:34px}
+.company-card .card-bottom .detail{background:#eaf4f8;border-color:#d7e9f0;color:#12658d}
+.company-card .card-bottom .edit{background:#fff}
+.company-card .card-bottom .toggle{background:#fff}
+.drawer{width:min(540px,96vw)}
+.drawer-head{padding:19px 22px}
+.drawer-body{padding:0 22px 24px}
+.company-detail-hero{margin:18px 0 22px;border-radius:17px;overflow:hidden;border:1px solid #dce8ed;background:#fff}
+.company-detail-cover{height:250px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#287fa1 0%,#145271 42%,#09243e 100%);display:flex;align-items:center;justify-content:center}
+.company-detail-cover:before{content:"";position:absolute;width:610px;height:260px;left:-95px;top:90px;border:1px solid #ffffff35;border-radius:50%;transform:rotate(-21deg);box-shadow:0 0 0 25px #ffffff08,0 0 0 52px #ffffff05}
+.company-detail-cover:after{content:"";position:absolute;width:380px;height:200px;right:-135px;top:-100px;border:1px solid #ffffff30;border-radius:50%}
+.detail-company-logo{width:148px;height:148px;border-radius:37px;background:linear-gradient(145deg,#fff,#e5f2f6);border:6px solid #ffffff48;box-shadow:0 20px 45px #03172975;display:grid;place-items:center;color:#145f83;font-size:40px;font-weight:850;letter-spacing:-2px;z-index:1;overflow:hidden}
+.detail-company-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:10px}
+.detail-cover-caption{position:absolute;left:20px;bottom:17px;color:#e4f4f9;font-size:9px;font-weight:850;letter-spacing:.2em;text-transform:uppercase;z-index:1}
+.detail-hero-info{padding:18px 19px 19px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.detail-hero-info strong{display:block;font-size:16px;line-height:1.35;color:#19394e}
+.detail-hero-info small{display:block;font-size:10px;color:#84949d;margin-top:5px}
+.detail-hero-meta{display:flex;align-items:center;gap:8px;margin-top:10px}
+.detail-code{font-size:9px;font-weight:850;letter-spacing:.08em;color:#176d95;background:#edf6f9;border-radius:6px;padding:6px 9px}
+.detail-section{padding-top:2px}
+.detail-section h3{font-size:10px;letter-spacing:.1em;color:#7c8e98;margin-bottom:13px}
+.detail-grid{gap:17px 15px}
+.drawer-foot{padding:14px 22px}
+.logo-upload{display:flex;align-items:center;gap:12px;padding:12px;border:1px dashed #cbdce4;border-radius:10px;background:#f8fbfc}
+.logo-upload input{font-size:10px;max-width:210px}
+.logo-upload small{display:block;font-size:9px;color:#8999a2;margin-top:3px}
+@media(max-width:1200px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.cards{grid-template-columns:1fr}.company-card .card-image{height:190px}.company-detail-cover{height:205px}.detail-company-logo{width:120px;height:120px}}
+
+
+/* V5 — KPI cards premium: contraste, profundidad y composición editorial */
+.metrics-redesigned{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:18px;
+  margin:4px 0 22px;
+}
+.metrics-redesigned .metric{
+  isolation:isolate;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-height:174px;
+  padding:21px 23px 19px;
+  border:0;
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 12px 26px rgba(16,43,69,.12),inset 0 1px 0 rgba(255,255,255,.22);
+  transition:transform .22s ease,box-shadow .22s ease;
+}
+.metrics-redesigned .metric:hover{
+  transform:translateY(-4px);
+  box-shadow:0 19px 34px rgba(16,43,69,.18),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.metrics-redesigned .metric:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:230px;height:230px;
+  right:-70px;bottom:-145px;
+  border:1px solid rgba(255,255,255,.17);
+  border-radius:50%;
+  box-shadow:0 0 0 19px rgba(255,255,255,.045),0 0 0 40px rgba(255,255,255,.035),0 0 0 63px rgba(255,255,255,.025);
+}
+.metrics-redesigned .metric:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:115px;height:115px;
+  right:32px;top:-62px;
+  border-radius:50%;
+  background:rgba(255,255,255,.055);
+}
+.metrics-redesigned .metric-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.metrics-redesigned .metric-label{
+  color:rgba(255,255,255,.86);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.055em;
+  text-transform:uppercase;
+}
+.metrics-redesigned .metric-symbol{
+  width:43px;height:43px;
+  display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:13px;
+  color:#fff;
+  background:rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  font-size:19px;
+  backdrop-filter:blur(8px);
+}
+.metrics-redesigned .metric-bottom{
+  display:flex;
+  align-items:flex-end;
+  gap:13px;
+  margin-top:22px;
+}
+.metrics-redesigned .metric-value{
+  color:#fff!important;
+  font-size:47px;
+  line-height:.92;
+  font-weight:820;
+  letter-spacing:-2px;
+  margin:0;
+  text-shadow:0 3px 10px rgba(0,0,0,.12);
+}
+.metrics-redesigned .metric-foot{
+  color:rgba(255,255,255,.72);
+  font-size:10px;
+  line-height:1.4;
+  padding-bottom:4px;
+  max-width:190px;
+}
+.metrics-redesigned .metric-accent{
+  left:23px;right:23px;bottom:0;
+  width:auto;height:3px;
+  border-radius:5px 5px 0 0;
+  background:rgba(255,255,255,.48)!important;
+  opacity:.8;
+}
+.metrics-redesigned .metric-total{
+  background:linear-gradient(128deg,#102b45 0%,#174f70 58%,#1a7897 100%);
+}
+.metrics-redesigned .metric-active{
+  background:linear-gradient(128deg,#116653 0%,#16836a 54%,#27a18a 100%);
+}
+.metrics-redesigned .metric-inactive{
+  background:linear-gradient(128deg,#455766 0%,#637784 58%,#80919a 100%);
+}
+.metrics-redesigned .metric-total .metric-symbol{color:#e5f7ff}
+.metrics-redesigned .metric-active .metric-symbol{color:#eafff7}
+.metrics-redesigned .metric-inactive .metric-symbol{color:#fff}
+@media(max-width:900px){
+  .metrics-redesigned{gap:12px}
+  .metrics-redesigned .metric{min-height:158px;padding:18px}
+  .metrics-redesigned .metric-value{font-size:40px}
+  .metrics-redesigned .metric-accent{left:18px;right:18px}
+}
+@media(max-width:680px){
+  .metrics-redesigned{grid-template-columns:1fr}
+  .metrics-redesigned .metric{min-height:140px}
+}
+
+
+/* V6 — imagen real de empresa y patrón ambiental; sin monograma de iniciales */
+.company-card .card-image,
+.company-detail-cover{
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(37,132,164,.88) 0%,rgba(18,82,113,.96) 43%,#08253f 100%);
+}
+.company-card .card-image:before,
+.company-detail-cover:before{
+  content:"";
+  position:absolute;inset:0;
+  width:auto;height:auto;left:0;top:0;
+  border:0;border-radius:0;transform:none;
+  opacity:.18;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='150' viewBox='0 0 190 150'%3E%3Cg fill='none' stroke='%23d9f4ff' stroke-width='1.5' opacity='.8'%3E%3Cpath d='M22 47h27v25H22z M28 47V35h15v12 M29 56h5v6h-5z M39 56h5v6h-5z'/%3E%3Cpath d='M91 35h30v36H91z M98 43h5v5h-5z M109 43h5v5h-5z M98 54h5v5h-5z M109 54h5v5h-5z M104 62v9'/%3E%3Cpath d='M151 39l14 8v18l-14 8-14-8V47z M151 48v17 M143 53l8 5 8-5'/%3E%3Cpath d='M26 111h25v17H26z M32 111v-8h13v8 M34 118h9'/%3E%3Cpath d='M94 104h27v23H94z M100 110h15 M100 116h15 M100 122h9'/%3E%3Cpath d='M150 105h20v22h-20z M155 111h10 M155 117h10 M155 123h6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:190px 150px;
+  background-repeat:repeat;
+  pointer-events:none;
+  z-index:-1;
+}
+.company-card .card-image:after,
+.company-detail-cover:after{
+  content:"";
+  position:absolute;inset:0;
+  width:auto;height:auto;right:0;top:0;
+  border:0;border-radius:0;transform:none;
+  background:linear-gradient(90deg,rgba(3,24,42,.12),transparent 25%,transparent 75%,rgba(3,24,42,.18));
+  pointer-events:none;
+  z-index:-1;
+}
+.company-card .card-image{
+  height:205px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.company-detail-cover{
+  height:270px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.company-cover-logo{
+  position:relative;
+  z-index:2;
+  display:block;
+  width:min(58%,230px);
+  height:150px;
+  object-fit:contain;
+  filter:drop-shadow(0 12px 22px rgba(0,0,0,.22));
+  padding:8px;
+}
+.detail-company-logo{
+  position:relative;
+  z-index:2;
+  display:block;
+  width:min(54%,270px);
+  height:190px;
+  object-fit:contain;
+  padding:8px;
+  filter:drop-shadow(0 14px 26px rgba(0,0,0,.24));
+}
+.card-image .image-caption,
+.detail-cover-caption{
+  z-index:3;
+  text-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.company-card .card-image .image-status{z-index:4}
+.company-detail-hero{border-radius:18px}
+.detail-hero-info{padding:19px 20px 20px}
+@media(max-width:760px){
+  .company-card .card-image{height:190px}
+  .company-detail-cover{height:220px}
+  .detail-company-logo{height:155px;width:min(62%,230px)}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brandmark">∿</div><div class="brandname">ISONet<small>CORPORATION</small></div></div>
+  <nav class="nav">
+    <div class="navheading">OPERACIONES</div>
+    <div class="navitem"><span class="ico">♙</span>Personal</div>
+    <div class="navitem"><span class="ico">▣</span>Tareas y órdenes de trabajo</div>
+    <div class="navheading">GESTIÓN LOGÍSTICA</div>
+    <div class="navitem"><span class="ico">⌂</span>Almacén e inventario <span style="margin-left:auto">›</span></div>
+    <div class="navheading">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div>
+    <div class="navitem"><span class="ico">♧</span>Proveedores</div>
+    <div class="navitem"><span class="ico">▤</span>Facturación</div>
+    <div class="navitem"><span class="ico">▣</span>Cobranza</div>
+    <div class="navheading">CONSULTAS Y CONTROL</div>
+    <div class="navitem"><span class="ico">▥</span>Reportes</div>
+    <div class="navitem"><span class="ico">♧</span>Centro de actividad</div>
+    <div class="navheading">ADMINISTRACIÓN DEL SISTEMA</div>
+    <div class="navitem active"><span class="ico">▣</span>Empresas</div>
+    <div class="navitem"><span class="ico">♙</span>Usuarios y permisos <span style="margin-left:auto">›</span></div>
+    <div class="navitem"><span class="ico">⬡</span>Auditoría</div>
+    <div class="navitem"><span class="ico">⚙</span>Configuración</div>
+    <div class="navitem"><span class="ico">⌁</span>Estado de la plataforma</div>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div><div class="crumb">H-ISP</div><div class="top-title">Empresas</div></div>
+  <div class="user"><span style="font-size:15px">♧</span><div class="avatar">AG</div><div><strong>desarrolladorcotas</strong><span>Administrador general</span></div></div>
+</header>
+<div class="content">
+  <div class="page-head">
+    <div><div class="eyebrow">Administración del sistema</div><h1>Empresas</h1><p>Administra las empresas que forman parte de la organización y controla su estado dentro de H-ISP.</p></div>
+    <button class="primary-btn" id="addCompany"><span style="font-size:16px">＋</span> Agregar empresa</button>
+  </div>
+
+  <section class="metrics metrics-redesigned">
+    <article class="metric metric-total">
+      <div class="metric-top"><span class="metric-label">Empresas registradas</span><span class="metric-symbol">▦</span></div>
+      <div class="metric-bottom"><div class="metric-value" id="totalMetric">1</div><div class="metric-foot">Total de entidades en H-ISP</div></div>
+      <div class="metric-accent"></div>
+    </article>
+    <article class="metric metric-active">
+      <div class="metric-top"><span class="metric-label">Empresas activas</span><span class="metric-symbol">✓</span></div>
+      <div class="metric-bottom"><div class="metric-value" id="activeMetric">1</div><div class="metric-foot">Disponibles para operar</div></div>
+      <div class="metric-accent"></div>
+    </article>
+    <article class="metric metric-inactive">
+      <div class="metric-top"><span class="metric-label">Empresas inactivas</span><span class="metric-symbol">–</span></div>
+      <div class="metric-bottom"><div class="metric-value" id="inactiveMetric">0</div><div class="metric-foot">Con acceso operativo deshabilitado</div></div>
+      <div class="metric-accent"></div>
+    </article>
+  </section>
+
+  <section class="directory">
+    <div class="directory-head">
+      <div class="directory-title"><h2>Directorio de empresas</h2><p>Consulta, busca y administra los registros empresariales.</p></div>
+      <span id="resultCount" style="font-size:10px;color:#87959d">1 empresa</span>
+    </div>
+    <div class="toolbar">
+      <div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar por razón social, nombre comercial, RUC o código..."></div>
+      <select class="filter" id="statusFilter"><option value="all">Todos los estados</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select>
+      <div class="column-picker" id="columnPicker">
+        <button class="secondary-btn column-trigger" id="columnTrigger" type="button">☷ Columnas <span>⌄</span></button>
+        <div class="column-menu" id="columnMenu">
+          <div class="column-menu-head"><strong>Columnas visibles</strong><button type="button" id="resetColumns">Restablecer</button></div>
+          <label><input type="checkbox" data-column="legal" checked> Razón social</label>
+          <label><input type="checkbox" data-column="trade" checked> Nombre comercial</label>
+          <label><input type="checkbox" data-column="ruc" checked> RUC</label>
+          <label><input type="checkbox" data-column="code" checked> Código</label>
+          <label><input type="checkbox" data-column="status" checked> Estado</label>
+          <label><input type="checkbox" data-column="created" checked> Fecha de registro</label>
+          <label><input type="checkbox" data-column="email"> Correo electrónico</label>
+          <label><input type="checkbox" data-column="phone"> Teléfono</label>
+          <label><input type="checkbox" data-column="address"> Dirección fiscal</label>
+          <label><input type="checkbox" data-column="website"> Sitio web</label>
+        </div>
+      </div>
+      <div class="view-toggle"><button class="active" id="tableView">☷ Tabla</button><button id="cardView">▦ Bloques</button></div>
+    </div>
+    <div id="tableContainer" class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-col="legal">Razón social</th><th data-col="trade">Nombre comercial</th>
+          <th data-col="ruc">RUC</th><th data-col="code">Código</th><th data-col="status">Estado</th>
+          <th data-col="created">Fecha de registro</th><th data-col="email">Correo electrónico</th>
+          <th data-col="phone">Teléfono</th><th data-col="address">Dirección fiscal</th><th data-col="website">Sitio web</th>
+          <th style="text-align:right">Acciones</th></tr></thead>
+        <tbody id="companyRows"></tbody>
+      </table>
+    </div>
+    <div id="cardContainer" class="cards"></div>
+    <div class="table-footer"><span id="footerCount">Mostrando 1 empresa</span><div class="pagination"><button class="page-btn">‹</button><button class="page-btn current">1</button><button class="page-btn">›</button></div></div>
+  </section>
+</div>
+</main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Detalles de empresa">
+  <div class="drawer-head"><div><h2>Detalles de empresa</h2><p>Información general del registro empresarial</p></div><button class="close" id="closeDrawer">×</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot"><button class="drawer-danger" id="drawerDelete" type="button">⌫ Eliminar empresa</button><div style="display:flex;gap:8px"><button class="secondary-btn" id="drawerEdit">Editar empresa</button><button class="primary-btn" id="drawerDone">Cerrar</button></div></div>
+</aside>
+
+<div class="modal-wrap" id="modalWrap">
+  <div class="modal">
+    <div class="modal-head"><h2 id="modalTitle">Agregar empresa</h2><button class="close" id="closeModal">×</button></div>
+    <form id="companyForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full"><label>Razón social *</label><input id="legalName" required placeholder="Ej. COTAS PERÚ S.A.C."></div>
+          <div class="field"><label>Nombre comercial</label><input id="tradeName" placeholder="Nombre comercial"></div>
+          <div class="field"><label>RUC</label><input id="ruc" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></div>
+          <div class="field"><label>Código de empresa *</label><input id="companyCode" required maxlength="20" placeholder="Ej. COTAS"></div>
+          <div class="field"><label>Estado</label><select id="companyStatus"><option value="active">Activa</option><option value="inactive">Inactiva</option></select></div>
+          <div class="field full"><label>Logotipo de la empresa</label><div class="logo-upload"><input id="companyLogo" type="file" accept="image/png,image/jpeg,image/webp"><div><strong style="font-size:10px;color:#476274">Imagen corporativa</strong><small>PNG, JPG o WEBP. Vista previa local de demostración.</small></div></div></div>
+          <div class="field full"><label>Descripción / Observaciones</label><textarea id="notes" placeholder="Información complementaria de la empresa..."></textarea></div>
+        </div>
+        <p style="font-size:9px;color:#8a989f;margin:14px 0 0">Los campos y validaciones de esta maqueta son demostrativos. La implementación debe ajustarse al modelo real de empresas de H-ISP.</p>
+      </div>
+      <div class="modal-foot"><button type="button" class="secondary-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn">Guardar empresa</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const companies = [{
+ id:1, legalName:'COTAS PERÚ S.A.C.', tradeName:'COTAS PERÚ', ruc:'—', code:'COTAS',
+ status:'active', createdAt:'10/12/2026, 3:54 p. m.', notes:'', address:'No registrado', phone:'No registrado', email:'No registrado', website:'No registrado'
+}];
+let selectedId=null, editingId=null, view='table', pendingLogoData=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function initials(name){return name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function filtered(){const q=$('searchInput').value.trim().toLowerCase(),st=$('statusFilter').value;return companies.filter(c=>(st==='all'||c.status===st)&&[c.legalName,c.tradeName,c.ruc,c.code].join(' ').toLowerCase().includes(q))}
+function render(){
+ const list=filtered();
+ $('totalMetric').textContent=companies.length;
+ $('activeMetric').textContent=companies.filter(c=>c.status==='active').length;
+ $('inactiveMetric').textContent=companies.filter(c=>c.status==='inactive').length;
+ $('resultCount').textContent=list.length+(list.length===1?' empresa':' empresas');
+ $('footerCount').textContent=`Mostrando ${list.length} de ${companies.length} empresas`;
+ $('companyRows').innerHTML=list.length?list.map(c=>`<tr>
+ <td data-col="legal"><div class="company-cell"><div class="company-logo">${esc(initials(c.legalName))}</div><div class="company-name"><strong>${esc(c.legalName)}</strong></div></div></td>
+ <td data-col="trade">${esc(c.tradeName||'—')}</td><td data-col="ruc">${esc(c.ruc||'—')}</td>
+ <td data-col="code"><span class="code">${esc(c.code)}</span></td>
+ <td data-col="status"><span class="status ${c.status}">${c.status==='active'?'Activa':'Inactiva'}</span></td>
+ <td data-col="created"><span class="date">${esc(c.createdAt)}</span></td>
+ <td data-col="email">${esc(c.email||'—')}</td><td data-col="phone">${esc(c.phone||'—')}</td>
+ <td data-col="address">${esc(c.address||'—')}</td><td data-col="website">${esc(c.website||'—')}</td>
+ <td><div class="table-actions">
+ <button class="action-labeled detail" title="Abrir información completa" onclick="showDetails(${c.id})"><span class="action-icon">⌕</span>Detalles</button>
+ <button class="action-labeled edit" title="Modificar datos de la empresa" onclick="editCompany(${c.id})"><span class="action-icon">✎</span>Editar</button>
+ <button class="action-labeled toggle" title="${c.status==='active'?'Desactivar empresa':'Activar empresa'}" onclick="toggleStatus(${c.id})"><span class="action-icon">${c.status==='active'?'⏻':'✓'}</span>${c.status==='active'?'Desactivar':'Activar'}</button>
+ </div></td>
+ </tr>`).join(''):`<tr><td colspan="6"><div class="empty-state"><div class="empty-ico">⌕</div><strong>No se encontraron empresas</strong><span>Prueba con otro término o cambia los filtros.</span></div></td></tr>`;
+ $('cardContainer').innerHTML=list.length?list.map(c=>`<article class="company-card">
+ <div class="card-image">
+   ${c.logoData?`<img class="company-cover-logo" src="${c.logoData}" alt="Logotipo de ${esc(c.legalName)}">`:''}
+   <span class="image-caption">ISONET CORPORATION · DIRECTORIO</span>
+   <span class="image-status status ${c.status}">${c.status==='active'?'Activa':'Inactiva'}</span>
+ </div>
+ <div class="card-content">
+   <div class="card-top"><div class="card-company"><strong>${esc(c.legalName)}</strong><small>${esc(c.tradeName||'Sin nombre comercial')}</small>
+   <div class="card-code-line"><span class="card-code-pill">${esc(c.code)}</span><span style="font-size:9px;color:#8998a1">Código de empresa</span></div></div></div>
+   <div class="card-data">
+     <div><div class="data-label">RUC</div><div class="data-value">${esc(c.ruc)}</div></div>
+     <div><div class="data-label">Fecha de registro</div><div class="data-value">${esc(c.createdAt)}</div></div>
+   </div>
+   <div class="card-bottom">
+     <button class="action-labeled detail" onclick="showDetails(${c.id})"><span class="action-icon">⌕</span>Ver detalles</button>
+     <div class="card-action-set">
+       <button class="action-labeled edit" title="Editar datos" onclick="editCompany(${c.id})"><span class="action-icon">✎</span>Editar</button>
+       <button class="action-labeled toggle" title="${c.status==='active'?'Desactivar empresa':'Activar empresa'}" onclick="toggleStatus(${c.id})"><span class="action-icon">${c.status==='active'?'⏻':'✓'}</span>${c.status==='active'?'Desactivar':'Activar'}</button>
+     </div>
+   </div>
+ </div></article>`).join(''):`<div class="empty-state" style="grid-column:1/-1"><div class="empty-ico">⌕</div><strong>No se encontraron empresas</strong><span>Prueba con otro término o cambia los filtros.</span></div>`;
+ $('tableContainer').style.display=view==='table'?'block':'none';
+ $('cardContainer').style.display=view==='cards'?'grid':'none';
+ $('tableView').classList.toggle('active',view==='table');$('cardView').classList.toggle('active',view==='cards');
+ applyColumnVisibility();
+}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function openDrawer(){ $('overlay').classList.add('open');$('drawer').classList.add('open') }
+function closeDrawer(){ $('overlay').classList.remove('open');$('drawer').classList.remove('open') }
+function showDetails(id){
+ const c=companies.find(x=>x.id===id);if(!c)return;selectedId=id;
+ $('drawerBody').innerHTML=`<div class="company-detail-hero">
+ <div class="company-detail-cover">${c.logoData?`<img class="detail-company-logo" src="${c.logoData}" alt="Logotipo de ${esc(c.legalName)}">`:''}<span class="detail-cover-caption">ISONET CORPORATION · EMPRESA</span></div>
+ <div class="detail-hero-info"><div><strong>${esc(c.legalName)}</strong><small>${esc(c.tradeName||'Sin nombre comercial')}</small><div class="detail-hero-meta"><span class="detail-code">${esc(c.code)}</span><span class="status ${c.status}">${c.status==='active'?'Activa':'Inactiva'}</span></div></div></div>
+ </div>
+ <section class="detail-section"><h3>Identificación empresarial</h3><div class="detail-grid">
+ <div class="detail-field"><label>Razón social</label><div>${esc(c.legalName)}</div></div><div class="detail-field"><label>Nombre comercial</label><div>${esc(c.tradeName||'No registrado')}</div></div>
+ <div class="detail-field"><label>RUC</label><div>${esc(c.ruc||'No registrado')}</div></div><div class="detail-field"><label>Código</label><div>${esc(c.code)}</div></div>
+ <div class="detail-field"><label>Estado</label><div>${c.status==='active'?'Activa':'Inactiva'}</div></div><div class="detail-field"><label>Fecha de registro</label><div>${esc(c.createdAt)}</div></div></div></section>
+ <section class="detail-section"><h3>Información de contacto</h3><div class="detail-grid">
+ <div class="detail-field"><label>Correo electrónico</label><div>${esc(c.email)}</div></div><div class="detail-field"><label>Teléfono</label><div>${esc(c.phone)}</div></div>
+ <div class="detail-field" style="grid-column:1/-1"><label>Dirección fiscal</label><div>${esc(c.address)}</div></div><div class="detail-field" style="grid-column:1/-1"><label>Sitio web</label><div>${esc(c.website)}</div></div></div></section>
+ <section class="detail-section"><h3>Observaciones</h3><div style="font-size:11px;color:#526b7b;line-height:1.5">${esc(c.notes||'Sin observaciones registradas.')}</div></section>`;
+ $('drawerEdit').onclick=()=>{closeDrawer();editCompany(id)};
+ $('drawerDelete').onclick=()=>deleteCompany(id);
+ openDrawer();
+}
+function openModal(){ $('modalWrap').classList.add('open') }
+function closeModal(){ $('modalWrap').classList.remove('open');$('companyForm').reset();editingId=null;pendingLogoData=null;$('modalTitle').textContent='Agregar empresa' }
+function editCompany(id){
+ const c=companies.find(x=>x.id===id);if(!c)return;editingId=id;$('modalTitle').textContent='Editar empresa';
+ $('legalName').value=c.legalName;$('tradeName').value=c.tradeName;$('ruc').value=c.ruc==='—'?'':c.ruc;$('companyCode').value=c.code;$('companyStatus').value=c.status;$('notes').value=c.notes||'';pendingLogoData=c.logoData||null;$('companyLogo').value='';openModal();
+}
+function toggleStatus(id){const c=companies.find(x=>x.id===id);if(!c)return;c.status=c.status==='active'?'inactive':'active';render();toast(`Empresa ${c.status==='active'?'activada':'desactivada'} en esta demostración.`)}
+function deleteCompany(id){const c=companies.find(x=>x.id===id);if(!c)return;if(confirm(`¿Eliminar el registro de ${c.legalName} en esta demostración?`)){companies.splice(companies.indexOf(c),1);render();closeDrawer();toast('Registro eliminado únicamente de la demostración.');}}
+$('addCompany').onclick=()=>{editingId=null;pendingLogoData=null;$('companyForm').reset();$('modalTitle').textContent='Agregar empresa';openModal()};
+$('closeDrawer').onclick=closeDrawer;$('drawerDone').onclick=closeDrawer;$('overlay').onclick=closeDrawer;
+$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;
+$('modalWrap').addEventListener('click',e=>{if(e.target===$('modalWrap'))closeModal()});
+$('tableView').onclick=()=>{view='table';render()};$('cardView').onclick=()=>{view='cards';render()};
+$('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
+$('companyLogo').addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){toast('Formato no compatible. Usa PNG, JPG o WEBP.');e.target.value='';return;}
+ if(file.size>3*1024*1024){toast('La imagen supera el límite demostrativo de 3 MB.');e.target.value='';return;}
+ const reader=new FileReader();reader.onload=()=>{pendingLogoData=reader.result;toast('Logotipo cargado para la vista previa.');};reader.readAsDataURL(file);
+});
+
+$('companyForm').addEventListener('submit',e=>{
+ e.preventDefault();const obj={legalName:$('legalName').value.trim(),tradeName:$('tradeName').value.trim(),ruc:$('ruc').value.trim()||'—',code:$('companyCode').value.trim().toUpperCase(),status:$('companyStatus').value,notes:$('notes').value.trim(),logoData:pendingLogoData};
+ if(!obj.legalName||!obj.code)return;
+ if(editingId){const existing=companies.find(c=>c.id===editingId);if(!obj.logoData)obj.logoData=existing.logoData||null;Object.assign(existing,obj);toast('Empresa actualizada en esta demostración.')}
+ else{obj.id=Math.max(0,...companies.map(c=>c.id))+1;obj.createdAt=new Date().toLocaleString('es-PE');obj.address='No registrado';obj.phone='No registrado';obj.email='No registrado';obj.website='No registrado';companies.push(obj);toast('Empresa agregada en esta demostración.')}
+ closeModal();render();
+});
+
+function applyColumnVisibility(){
+ document.querySelectorAll('[data-col]').forEach(el=>{
+   const key=el.getAttribute('data-col');
+   const input=document.querySelector(`.column-menu input[data-column="${key}"]`);
+   el.style.display=(input && !input.checked)?'none':'';
+ });
+}
+function setColumnDefaults(){
+ document.querySelectorAll('.column-menu input[type="checkbox"]').forEach(input=>{
+   input.checked=['legal','trade','ruc','code','status','created'].includes(input.dataset.column);
+ });
+ applyColumnVisibility();
+}
+$('columnTrigger').addEventListener('click',e=>{e.stopPropagation();$('columnMenu').classList.toggle('open')});
+$('columnMenu').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=> $('columnMenu').classList.remove('open'));
+document.querySelectorAll('.column-menu input[type="checkbox"]').forEach(input=>input.addEventListener('change',applyColumnVisibility));
+$('resetColumns').addEventListener('click',setColumnDefaults);
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H-ISP | Clientes — Tabla avanzada</title>
+<style>
+:root{--navy:#102b43;--blue:#126b98;--blue2:#0b5e89;--ink:#1c3042;--muted:#718191;--line:#e4eaf0;--bg:#f3f6f9;--white:#fff;--soft:#edf5f9;--green:#187a60;--amber:#a66b17;--red:#b34e4e;--shadow:0 8px 24px rgba(20,45,68,.045)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}.sidebar{background:linear-gradient(165deg,#0b2340,#07192f);color:#eaf2f8;padding:0 9px}.brand{height:68px;padding:13px 11px;border-bottom:1px solid #ffffff20}.brand b{font-size:17px}.brand small{display:block;font-size:10px;margin-top:4px;color:#c6d7e5}.nav{padding:13px 0}.nav-label{font-size:9px;font-weight:800;letter-spacing:.5px;color:#b5c7d7;padding:10px 7px 6px}.nav-item{padding:9px 10px;border-radius:8px;color:#e2ebf3;font-size:12px;margin:2px 0}.nav-item.active{background:#ffffff26;box-shadow:inset 2px 0 #4db2d5}.nav-item span{display:inline-block;width:24px;color:#c5d9e9}.sep{height:1px;background:#ffffff20;margin:9px 2px}
+.main{min-width:0}.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px}.crumb{font-size:11px;color:#8794a0}.crumb b{display:block;font-size:15px;color:#1b3043}.profile{display:flex;align-items:center;gap:10px}.avatar{width:35px;height:35px;border-radius:50%;background:#0b659b;color:white;display:grid;place-items:center;font-weight:700}.profile b{font-size:12px}.profile small{display:block;color:#82909c;font-size:10px}
+.content{max-width:1650px;margin:auto;padding:24px 26px 40px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:17px}.eyebrow{font-size:9px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#54758a;margin-bottom:6px}.eyebrow:before{content:"";display:inline-block;width:7px;height:7px;background:#1596b5;border-radius:50%;margin-right:8px}h1{font-size:26px;letter-spacing:-.7px;margin:0;color:#152e43}.sub{margin:6px 0 0;color:#788796;font-size:12px}.btn{border:1px solid #d8e3ea;background:white;border-radius:8px;padding:9px 12px;color:#38556b;font-weight:650;font-size:11px;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#1175a5,#0a5e89);border-color:#0b6593;color:#fff;box-shadow:0 4px 12px #0b65991c}.btn:hover{filter:brightness(.98);transform:translateY(-1px)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:16px}.kpi{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px;box-shadow:0 2px 8px #16334d08}.kpi label{font-size:10px;color:#758493;font-weight:650}.kpi strong{display:block;font-size:24px;line-height:1.2;margin:4px 0;color:#19354a}.kpi small{font-size:10px;color:#8a97a2}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:visible}.card-head{padding:16px 17px 12px;display:flex;justify-content:space-between;align-items:center;gap:15px}.card-title{font-size:13px;font-weight:750;color:#1b354a}.card-desc{font-size:10px;color:#8794a0;margin-top:3px}.demo-tag{display:inline-flex;align-items:center;gap:6px;background:#fff7e9;border:1px solid #f0dfbd;color:#8b611d;border-radius:20px;padding:6px 10px;font-size:9px;font-weight:750;letter-spacing:.25px}.demo-tag i{width:6px;height:6px;border-radius:50%;background:#d39b3e}
+.control-area{padding:0 17px 13px}.controls{display:grid;grid-template-columns:minmax(230px,1fr) 155px 155px auto auto;gap:8px}.search{height:37px;border:1px solid #dce5eb;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 11px}.search:focus-within{border-color:#82b7ce;box-shadow:0 0 0 3px #0b6c9a10}.search span{font-size:16px;color:#8293a1}.search input{border:0;outline:0;width:100%;font-size:11px}.search input::placeholder{color:#9aa6b0}select{height:37px;border:1px solid #dce5eb;border-radius:8px;background:white;padding:0 10px;color:#536779;font-size:11px;min-width:0}.tool-btn{height:37px;border:1px solid #dce5eb;border-radius:8px;background:white;color:#506779;padding:0 11px;font-size:10px;font-weight:650;cursor:pointer;white-space:nowrap}.tool-btn:hover{background:#f5f9fb}
+.filterline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tab{border:1px solid #e1e8ed;background:#fff;border-radius:20px;padding:6px 11px;color:#6d7d8b;font-size:10px;cursor:pointer}.tab.active{background:#eaf4f8;border-color:#cce1eb;color:#145e83;font-weight:750}.tab em{font-style:normal;color:#91a0ab;margin-left:4px}.filter-meta{font-size:10px;color:#8996a1;white-space:nowrap}
+.table-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 17px;border-top:1px solid #edf1f4;border-bottom:1px solid #e8edf1;background:#fbfcfd}.left-tools,.right-tools{display:flex;align-items:center;gap:8px}.table-tools label{font-size:10px;color:#7c8a96}.table-tools select{height:30px;font-size:10px}.table-tools .tool-btn{height:30px}
+.table-scroll{width:100%;overflow:auto;position:relative;scrollbar-color:#cbd7df #f4f7f9;scrollbar-width:thin}.data-table{width:100%;min-width:1220px;border-collapse:separate;border-spacing:0;font-size:10px}.data-table th{height:38px;background:#f8fafb;color:#7b8995;text-align:left;padding:0 12px;font-size:9px;letter-spacing:.45px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e8edf1;position:sticky;top:0;z-index:2}.data-table td{height:59px;padding:8px 12px;border-bottom:1px solid #edf1f4;color:#42576a;white-space:nowrap;vertical-align:middle;background:#fff}.data-table tbody tr:hover td{background:#f8fbfd}.data-table th:first-child,.data-table td:first-child{position:sticky;left:0;z-index:3;background:#fff}.data-table th:first-child{background:#f8fafb;z-index:4}.data-table th:nth-child(2),.data-table td:nth-child(2){position:sticky;left:42px;z-index:3;background:#fff;box-shadow:5px 0 8px -8px #29465c}.data-table th:nth-child(2){background:#f8fafb;z-index:4}.check{width:14px;height:14px;accent-color:#126b98;vertical-align:middle}.code{font-weight:750;color:#1d5e80;font-size:10px}.client{display:flex;align-items:center;gap:9px;min-width:185px}.client-avatar{width:31px;height:31px;flex:0 0 31px;border-radius:9px;background:#eaf3f8;color:#236c8c;display:grid;place-items:center;font-weight:800;font-size:10px}.client b{display:block;font-size:10px;color:#21384b}.client small{display:block;color:#8b98a3;font-size:9px;margin-top:2px}.badge{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 8px;font-size:9px;font-weight:700}.badge:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}.dom{background:#edf5fb;color:#2b6f9a}.corp{background:#f1effb;color:#7160a9}.active{background:#eaf6f0;color:#197754}.suspended{background:#fff5e7;color:#a36c1b}.inactive{background:#f1f3f5;color:#7d8791}.money{font-weight:700;color:#243e52}.muted{color:#8b98a4}.actions{display:flex;gap:5px}.icon-btn{width:27px;height:27px;border:1px solid #e4ebf0;border-radius:7px;background:#fff;color:#607789;cursor:pointer}.icon-btn:hover{background:#edf5f9;color:#0e638e}
+.expand-row td{height:auto!important;background:#f8fbfd!important;padding:13px 20px 15px 65px!important;white-space:normal}.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}.detail label{display:block;color:#8996a1;font-size:9px;margin-bottom:3px}.detail b{font-size:10px;color:#40576a;font-weight:650}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:11px 17px;color:#8996a1;font-size:10px}.pagination{display:flex;gap:5px}.pagination button{height:27px;min-width:27px;border:1px solid #e2e8ed;background:white;border-radius:6px;color:#6f8190;font-size:10px;cursor:pointer}.pagination button.current{background:#eaf4f8;border-color:#c9e0ea;color:#145e83;font-weight:750}
+.columns-pop{position:relative}.columns-menu{display:none;position:absolute;right:0;top:35px;width:220px;background:white;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #19344b20;padding:10px;z-index:10}.columns-menu.open{display:block}.columns-menu strong{display:block;font-size:10px;margin:3px 5px 8px}.columns-menu label{display:flex;align-items:center;gap:8px;padding:6px 5px;color:#586b7b;font-size:10px}.columns-menu input{accent-color:#126b98}
+.empty-row{display:none;text-align:center;padding:45px 20px;color:#82909c;font-size:11px}
+@media(max-width:1150px){.app{grid-template-columns:215px 1fr}.controls{grid-template-columns:1fr 1fr 1fr}.search{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{display:none}.topbar{padding:0 15px}.content{padding:18px 12px}.heading{flex-direction:column}.heading .primary{width:100%;justify-content:center}.controls{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.filterline{align-items:flex-start;flex-direction:column}.card-head{align-items:flex-start;flex-direction:column}.table-tools{align-items:flex-start;flex-direction:column}.detail-grid{grid-template-columns:1fr 1fr}.kpis{gap:7px}.kpi{padding:11px}.kpi strong{font-size:21px}}
+
+/* Vista de bloques y ficha lateral: extensión del diseño existente */
+.view-switch{display:flex;gap:3px;padding:3px;border:1px solid #e0e8ee;border-radius:9px;background:#f7f9fb}
+.view-btn{height:25px;padding:0 9px;border:0;border-radius:6px;background:transparent;color:#718392;font-size:10px;cursor:pointer}
+.view-btn.active{background:#fff;color:#145f86;box-shadow:0 1px 4px #18384e18;font-weight:750}
+.cards-view{display:none;padding:15px;background:#f9fbfc;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cards-view.visible{display:grid}.table-scroll.hidden{display:none}
+.client-card{border:1px solid #e3eaf0;border-radius:12px;background:#fff;padding:14px;box-shadow:0 3px 12px #18384e08;transition:transform .18s,box-shadow .18s}
+.client-card:hover{transform:translateY(-2px);box-shadow:0 9px 20px #18384e12}
+.cc-head{display:flex;align-items:flex-start;gap:10px}.cc-avatar{width:39px;height:39px;flex:0 0 39px;border-radius:10px;background:#eaf3f8;color:#236c8c;display:grid;place-items:center;font-weight:800}
+.cc-name{font-weight:750;font-size:12px;color:#20394d;line-height:1.35}.cc-code{font-size:9px;color:#83919d;margin-top:3px}
+.cc-badges{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.cc-data{display:grid;grid-template-columns:1fr 1fr;gap:9px;border-top:1px solid #edf1f4;padding-top:11px}
+.cc-data label{display:block;font-size:9px;color:#8996a1;margin-bottom:2px}.cc-data b{font-size:10px;color:#43596b;font-weight:650;overflow-wrap:anywhere}
+.cc-actions{display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding-top:10px;border-top:1px solid #edf1f4}
+.text-action{border:0;background:none;color:#12658e;font-size:10px;font-weight:750;cursor:pointer;padding:5px 0}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(10,27,43,.34);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:100;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+.drawer-backdrop.open{opacity:1;visibility:visible}
+.client-drawer{position:fixed;z-index:101;right:0;top:0;height:100dvh;width:min(680px,94vw);background:#f6f8fa;box-shadow:-18px 0 55px #0a20352b;transform:translateX(105%);transition:transform .36s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.client-drawer.open{transform:translateX(0)}
+.drawer-top{height:75px;flex:0 0 75px;background:#fff;border-bottom:1px solid #e5ebf0;padding:0 21px;display:flex;align-items:center;justify-content:space-between}
+.drawer-kicker{font-size:9px;letter-spacing:1px;font-weight:800;color:#568097}.drawer-title{font-size:16px;font-weight:800;color:#193449;margin-top:2px}
+.drawer-close{width:34px;height:34px;border:1px solid #e2e9ee;border-radius:9px;background:#fff;color:#536b7d;font-size:23px;line-height:1;cursor:pointer;transition:background .2s,transform .2s}.drawer-close:hover{background:#edf4f8;transform:rotate(90deg)}
+.drawer-scroll{padding:17px 20px 30px;overflow:auto}
+.profile-hero{padding:17px;background:linear-gradient(120deg,#102f49,#155d7d);border-radius:13px;color:#fff;display:flex;gap:13px;align-items:center;position:relative;overflow:hidden}
+.profile-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff20;border-radius:50%;right:-45px;top:-95px}
+.profile-initial{width:54px;height:54px;flex:0 0 54px;border-radius:13px;background:#ffffff20;border:1px solid #ffffff35;display:grid;place-items:center;font-weight:800;font-size:17px}
+.profile-hero h2{font-size:16px;margin:0 0 4px}.profile-hero p{margin:0;color:#d0e0e9;font-size:10px}.hero-meta{margin-left:auto;text-align:right;z-index:1}
+.drawer-badges{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.drawer-section{background:#fff;border:1px solid #e4ebf0;border-radius:12px;margin-top:12px;padding:14px}
+.ds-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}.ds-head b{font-size:11px;color:#254257}.ds-head span{font-size:9px;color:#8a98a3}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px}.info-item label{display:block;font-size:9px;color:#8b98a3;margin-bottom:3px}.info-item b{display:block;font-size:10px;color:#3c5366;font-weight:650;overflow-wrap:anywhere}
+.location-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:11px}
+.map-preview{min-height:190px;border:1px solid #dfe8ed;border-radius:9px;overflow:hidden;position:relative;background-color:#eaf1ed;background-image:linear-gradient(32deg,transparent 46%,#fff 47%,#fff 50%,transparent 51%),linear-gradient(112deg,transparent 42%,#fff 43%,#fff 46%,transparent 47%),linear-gradient(0deg,transparent 48%,#d7e2db 49%,#d7e2db 51%,transparent 52%);background-size:95px 75px,120px 90px,100% 65px}
+.map-river{position:absolute;width:130%;height:25px;background:#c9e2ec;transform:rotate(-27deg);top:75px;left:-20px;opacity:.8}
+.map-pin{position:absolute;left:53%;top:45%;width:25px;height:25px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1477a3;border:3px solid #fff;box-shadow:0 2px 8px #17384b50}
+.map-pin:after{content:"";position:absolute;width:6px;height:6px;background:white;border-radius:50%;left:7px;top:7px}
+.map-caption{position:absolute;bottom:8px;left:8px;background:#ffffffed;border:1px solid #dfe8ed;border-radius:6px;padding:5px 7px;font-size:9px;color:#52697a}
+.house-photo{min-height:190px;border-radius:9px;overflow:hidden;position:relative;background:linear-gradient(160deg,#dce8ee 0 42%,#a8bdc7 42% 43%,#718d9c 43% 100%);display:flex;align-items:center;justify-content:center}
+.house-shape{width:72%;height:105px;position:relative;background:#e7e4dc;border:2px solid #c2c7c4;box-shadow:0 8px 18px #344e5b35;margin-top:27px}
+.house-shape:before{content:"";position:absolute;left:-10px;top:-37px;width:calc(100% + 16px);height:48px;background:#526f7d;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.house-door{position:absolute;bottom:0;left:43%;width:24px;height:48px;background:#8b6d53;border:2px solid #6f5947}
+.house-window{position:absolute;top:18px;left:12px;width:24px;height:23px;background:#9fcbd7;border:3px solid #fff}
+.photo-label{position:absolute;left:8px;bottom:8px;background:#ffffffed;border-radius:6px;padding:5px 7px;font-size:9px;color:#52697a}
+.photo-note{font-size:9px;color:#8b98a3;margin-top:7px}
+.drawer-footer{display:flex;gap:8px;margin-top:13px}.drawer-footer .btn{flex:1;text-align:center}
+@media(max-width:900px){.cards-view{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cards-view{grid-template-columns:1fr}.drawer-scroll{padding:12px}.location-layout{grid-template-columns:1fr}.map-preview,.house-photo{min-height:165px}.info-grid{gap:11px}.drawer-top{padding:0 14px}}
+
+
+/* KPI cards — diseño ejecutivo, jerarquía tipográfica y microvisualización */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 18px}
+.kpi{--accent:#176b91;--accent-soft:#eaf3f8;position:relative;isolation:isolate;min-height:142px;padding:15px 17px 13px;border:1px solid #e1e9ef;border-radius:13px;background:linear-gradient(145deg,#fff 0%,#fff 68%,var(--accent-soft) 155%);box-shadow:0 3px 12px rgba(22,48,68,.045);overflow:hidden;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 11px 25px rgba(22,48,68,.09);border-color:#d1e0e8}
+.kpi:before{content:"";position:absolute;z-index:-1;width:118px;height:118px;border:1px solid color-mix(in srgb,var(--accent) 11%,transparent);border-radius:50%;right:-47px;top:-61px;box-shadow:0 0 0 13px color-mix(in srgb,var(--accent) 3%,transparent),0 0 0 27px color-mix(in srgb,var(--accent) 2%,transparent)}
+.kpi:after{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.8}
+.kpi-total{--accent:#176b91;--accent-soft:#edf5f9}.kpi-home{--accent:#168b85;--accent-soft:#eaf7f5}.kpi-business{--accent:#7464a8;--accent-soft:#f2eff9}.kpi-active{--accent:#27805e;--accent-soft:#edf7f1}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kpi-overline{display:block;margin-bottom:4px;color:var(--accent);font-size:8px;font-weight:850;letter-spacing:1.05px}
+.kpi label{display:block;color:#526779;font-size:11px;font-weight:750;letter-spacing:-.1px}
+.kpi-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 13%,white);color:var(--accent);font-size:18px;font-weight:700;box-shadow:0 2px 5px color-mix(in srgb,var(--accent) 8%,transparent)}
+.kpi-main{display:flex;align-items:baseline;gap:7px;margin:8px 0 7px}
+.kpi-main strong{font-size:30px;line-height:1;font-weight:800;letter-spacing:-1.1px;color:#18354a;font-variant-numeric:tabular-nums}
+.kpi-unit{font-size:9px;color:#84929d;font-weight:600}
+.kpi-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#8996a1;font-size:9px}
+.kpi-bottom b{color:var(--accent);font-size:9px;font-weight:750;text-align:right}
+.kpi-track{height:4px;background:#eaf0f3;border-radius:10px;margin-top:10px;overflow:hidden}
+.kpi-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 65%,white));transition:width .55s cubic-bezier(.2,.7,.2,1)}
+@media(max-width:1150px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.kpis{gap:8px}.kpi{min-height:132px;padding:12px 13px}.kpi-main strong{font-size:26px}.kpi-bottom{font-size:8px}.kpi-bottom b{font-size:8px}}
+@media(max-width:390px){.kpis{grid-template-columns:1fr}.kpi{min-height:126px}}
+
+
+/* Selección múltiple y acciones masivas */
+.bulk-bar{display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:linear-gradient(100deg,#edf6fa,#f7fafc);border-bottom:1px solid #dce9ef}
+.bulk-bar.visible{display:flex;animation:bulkIn .2s ease-out}
+@keyframes bulkIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.bulk-summary{display:flex;align-items:center;gap:9px;color:#24465c;font-size:11px;font-weight:750}
+.bulk-count{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:8px;background:#dceef6;color:#0c638d;font-weight:850}
+.bulk-hint{font-size:9px;color:#81909c;font-weight:500}
+.bulk-actions{display:flex;align-items:center;gap:7px}
+.bulk-open{height:32px;padding:0 12px;border:1px solid #0e6794;border-radius:8px;background:#0e6794;color:#fff;font-size:10px;font-weight:750;cursor:pointer;box-shadow:0 3px 8px #0e679422}
+.bulk-clear{height:32px;padding:0 10px;border:1px solid #dce5eb;border-radius:8px;background:#fff;color:#617586;font-size:10px;cursor:pointer}
+.check{cursor:pointer}
+.data-table tbody tr.selected-row td{background:#f0f8fc}
+.bulk-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,27,44,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.bulk-backdrop.open{display:flex;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.bulk-modal{width:min(540px,100%);max-height:min(88vh,760px);overflow:auto;background:#fff;border:1px solid #e1e9ef;border-radius:17px;box-shadow:0 24px 80px rgba(9,31,49,.24);animation:modalIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bulk-modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 21px 15px;border-bottom:1px solid #edf1f4}
+.bulk-kicker{font-size:9px;letter-spacing:1px;color:#18739b;font-weight:850}
+.bulk-modal-title{margin:4px 0 0;font-size:18px;color:#18364b;letter-spacing:-.35px}
+.bulk-modal-desc{margin:5px 0 0;font-size:10px;color:#84919c}
+.bulk-x{width:30px;height:30px;border:1px solid #e3eaf0;border-radius:8px;background:#fff;color:#6d7e8b;font-size:19px;cursor:pointer}
+.bulk-modal-body{padding:17px 21px 20px}
+.bulk-selected{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #dceaf1;border-radius:10px;background:#f5fafc;margin-bottom:16px}
+.bulk-selected strong{display:block;color:#23465c;font-size:11px}
+.bulk-selected small{display:block;color:#85939e;font-size:9px;margin-top:2px}
+.bulk-selected-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#e5f2f8;color:#126b98;font-size:16px}
+.bulk-field{margin-top:13px}
+.bulk-field label{display:block;margin-bottom:6px;color:#53697a;font-size:10px;font-weight:750}
+.bulk-field select,.bulk-field textarea,.bulk-field input{width:100%;height:38px;border:1px solid #dce5eb;border-radius:8px;padding:0 10px;color:#354f63;background:#fff;font-size:11px;outline:none}
+.bulk-field textarea{height:76px;padding:9px 10px;resize:vertical}
+.bulk-field select:focus,.bulk-field textarea:focus,.bulk-field input:focus{border-color:#83b7cc;box-shadow:0 0 0 3px #126b9810}
+.bulk-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.bulk-option{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #e3eaf0;border-radius:9px;cursor:pointer;transition:.15s}
+.bulk-option:has(input:checked){border-color:#8dbed1;background:#f3f9fc;box-shadow:inset 0 0 0 1px #c6e0eb}
+.bulk-option input{margin:2px 0 0;accent-color:#126b98}
+.bulk-option b{display:block;color:#314e63;font-size:10px}
+.bulk-option small{display:block;margin-top:3px;color:#87949e;font-size:9px;line-height:1.35}
+.bulk-warning{display:none;margin-top:12px;padding:9px 10px;border:1px solid #f0dfbd;border-radius:8px;background:#fff9ef;color:#8c641f;font-size:9px;line-height:1.45}
+.bulk-warning.visible{display:block}
+.bulk-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:13px 21px;border-top:1px solid #edf1f4;background:#fbfcfd}
+.bulk-confirm{height:36px;padding:0 15px;border:1px solid #0e6794;border-radius:8px;background:#0e6794;color:white;font-size:10px;font-weight:750;cursor:pointer}
+.bulk-toast{position:fixed;z-index:1200;right:22px;bottom:22px;max-width:min(390px,calc(100vw - 32px));padding:12px 15px;border:1px solid #cfe4da;border-radius:10px;background:#f3faf6;color:#24664d;box-shadow:0 10px 30px #16334d20;font-size:11px;display:none}
+.bulk-toast.show{display:block;animation:bulkIn .2s ease}
+@media(max-width:650px){.bulk-bar{align-items:flex-start;flex-direction:column}.bulk-actions{width:100%}.bulk-open{flex:1}.bulk-option-grid{grid-template-columns:1fr}.bulk-modal-head,.bulk-modal-body{padding-left:15px;padding-right:15px}.bulk-modal-foot{padding-left:15px;padding-right:15px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar"><div class="brand"><b>H-ISP</b><small>COTAS PERÚ S.A.C.</small></div><nav class="nav">
+<div class="nav-label">GENERAL</div><div class="nav-item"><span>⌂</span>Inicio</div><div class="nav-item"><span>▦</span>Dashboard</div><div class="sep"></div>
+<div class="nav-label">GESTIÓN COMERCIAL</div><div class="nav-item active"><span>♙</span>Clientes</div><div class="nav-item"><span>⬡</span>Servicios y planes</div><div class="nav-item"><span>▤</span>Contratos</div><div class="sep"></div>
+<div class="nav-label">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="nav-item"><span>♙</span>Personal</div><div class="nav-item"><span>▧</span>Tareas y órdenes de trabajo</div><div class="sep"></div>
+<div class="nav-label">GESTIÓN LOGÍSTICA</div><div class="nav-item"><span>⌂</span>Almacén e inventario　›</div><div class="sep"></div>
+<div class="nav-label">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="nav-item"><span>▱</span>Proveedores</div><div class="nav-item"><span>▤</span>Facturación</div><div class="nav-item"><span>▣</span>Cobranza</div><div class="sep"></div>
+<div class="nav-label">CONSULTAS Y CONTROL</div><div class="nav-item"><span>▥</span>Reportes</div><div class="nav-item"><span>♧</span>Centro de actividad</div></nav></aside>
+<main class="main">
+<header class="topbar"><div class="crumb">H-ISP<b>Clientes</b></div><div class="profile"><span style="font-size:17px;margin-right:12px">♧</span><div class="avatar">AG</div><div><b>desarrolladorcotas</b><small>Administrador general</small></div></div></header>
+<section class="content">
+<div class="heading"><div><div class="eyebrow">Gestión comercial · Directorio</div><h1>Clientes</h1><p class="sub">Administra y consulta la información comercial, contractual y de contacto de tu cartera.</p></div><button class="btn primary">＋ &nbsp; Registrar cliente</button></div>
+<div class="kpis">
+<article class="kpi kpi-total">
+ <div class="kpi-top"><div><span class="kpi-overline">CARTERA COMERCIAL</span><label>Total de clientes</label></div><span class="kpi-icon">▦</span></div>
+ <div class="kpi-main"><strong id="k-total">6</strong><span class="kpi-unit">clientes</span></div>
+ <div class="kpi-bottom"><span>Registros en el directorio</span><b>Vista general</b></div>
+ <div class="kpi-accent"></div>
+</article>
+<article class="kpi kpi-home">
+ <div class="kpi-top"><div><span class="kpi-overline">SEGMENTO RESIDENCIAL</span><label>Clientes domésticos</label></div><span class="kpi-icon">⌂</span></div>
+ <div class="kpi-main"><strong id="k-dom">4</strong><span class="kpi-unit">clientes</span></div>
+ <div class="kpi-bottom"><span id="k-dom-share">66.7% de la cartera</span><b>Residenciales</b></div>
+ <div class="kpi-track"><i id="k-dom-bar" style="width:66.7%"></i></div>
+</article>
+<article class="kpi kpi-business">
+ <div class="kpi-top"><div><span class="kpi-overline">SEGMENTO EMPRESARIAL</span><label>Clientes corporativos</label></div><span class="kpi-icon">▤</span></div>
+ <div class="kpi-main"><strong id="k-corp">2</strong><span class="kpi-unit">clientes</span></div>
+ <div class="kpi-bottom"><span id="k-corp-share">33.3% de la cartera</span><b>Empresas y organizaciones</b></div>
+ <div class="kpi-track"><i id="k-corp-bar" style="width:33.3%"></i></div>
+</article>
+<article class="kpi kpi-active">
+ <div class="kpi-top"><div><span class="kpi-overline">ESTADO COMERCIAL</span><label>Clientes activos</label></div><span class="kpi-icon">✓</span></div>
+ <div class="kpi-main"><strong id="k-active">4</strong><span class="kpi-unit">clientes</span></div>
+ <div class="kpi-bottom"><span id="k-active-share">66.7% de la cartera</span><b id="k-nonactive">2 no activos</b></div>
+ <div class="kpi-track"><i id="k-active-bar" style="width:66.7%"></i></div>
+</article>
+</div>
+<section class="card">
+<div class="card-head"><div><div class="card-title">Directorio de clientes</div><div class="card-desc">Vista consolidada · Información organizada por ficha de cliente</div></div><span class="demo-tag"><i></i> VISTA DE DEMOSTRACIÓN · DATOS FICTICIOS</span></div>
+<div class="control-area">
+<div class="controls">
+<label class="search"><span>⌕</span><input id="q" placeholder="Buscar por código, nombre, documento, teléfono o correo"></label>
+<select id="type"><option value="">Todos los tipos</option><option>Doméstico</option><option>Corporativo</option></select>
+<select id="state"><option value="">Todos los estados</option><option>Activo</option><option>Suspendido</option><option>Inactivo</option></select>
+<select id="company"><option value="">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>ISONET TELECOM S.A.C.</option></select>
+<button class="tool-btn" id="reset">↺ &nbsp; Limpiar</button>
+</div>
+<div class="filterline"><div class="tabs"><button class="tab active" data-tab="">Todos <em id="n-all">6</em></button><button class="tab" data-tab="Doméstico">Domésticos <em id="n-dom">4</em></button><button class="tab" data-tab="Corporativo">Corporativos <em id="n-corp">2</em></button><button class="tab" data-tab="Activo">Activos <em id="n-active">4</em></button></div><div class="filter-meta">Los datos de esta vista son ilustrativos.</div></div>
+</div>
+<div class="table-tools"><div class="left-tools"><label>Mostrar</label><select id="pageSize"><option>10</option><option>25</option><option>50</option></select><label>registros</label><span style="font-size:10px;color:#8b98a3;margin-left:5px" id="resultCount">6 resultados</span></div><div class="right-tools"><div class="view-switch" aria-label="Formato de visualización"><button class="view-btn active" id="tableViewBtn" title="Vista de tabla">▤ <span>Tabla</span></button><button class="view-btn" id="gridViewBtn" title="Vista de bloques">▦ <span>Bloques</span></button></div><button class="tool-btn" id="export">⇩ &nbsp; Exportar</button><div class="columns-pop"><button class="tool-btn" id="columnsBtn">☷ &nbsp; Columnas　⌄</button><div class="columns-menu" id="columnsMenu"><strong>Mostrar u ocultar columnas</strong></div></div></div></div>
+<div class="bulk-bar" id="bulkBar" aria-live="polite">
+ <div class="bulk-summary"><span class="bulk-count" id="bulkCount">0</span><span>clientes seleccionados <span class="bulk-hint">· Selección lista para acciones grupales</span></span></div>
+ <div class="bulk-actions"><button class="bulk-clear" id="bulkClear">Quitar selección</button><button class="bulk-open" id="bulkOpen">Gestionar selección <span aria-hidden="true">→</span></button></div>
+</div>
+<div class="cards-view" id="cardsView"></div><div class="table-scroll" id="tableView"><table class="data-table"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><div class="empty-row" id="empty">No se encontraron clientes con los filtros seleccionados.</div></div>
+<div class="foot"><span id="footText">Mostrando 1–6 de 6 registros · Datos ficticios</span><div class="pagination"><button id="prev">‹</button><button class="current" id="page">1</button><button id="next">›</button></div></div>
+</section>
+</section></main></div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="client-drawer" id="clientDrawer" aria-hidden="true">
+  <div class="drawer-top"><div><div class="drawer-kicker">FICHA INTEGRAL DEL CLIENTE</div><div class="drawer-title">Detalle del cliente</div></div><button class="drawer-close" id="drawerClose" aria-label="Cerrar">×</button></div>
+  <div class="drawer-scroll" id="drawerContent"></div>
+</aside>
+<div class="bulk-backdrop" id="bulkBackdrop" role="presentation">
+ <section class="bulk-modal" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+  <div class="bulk-modal-head"><div><div class="bulk-kicker">GESTIÓN DE CARTERA</div><h2 class="bulk-modal-title" id="bulkTitle">Acciones para clientes seleccionados</h2><p class="bulk-modal-desc">Elige una operación. Se aplicará únicamente a los registros seleccionados.</p></div><button class="bulk-x" id="bulkClose" aria-label="Cerrar ventana">×</button></div>
+  <div class="bulk-modal-body">
+   <div class="bulk-selected"><span class="bulk-selected-icon">☷</span><div><strong><span id="modalSelectedCount">0</span> clientes seleccionados</strong><small id="modalSelectedNames">Se aplicará la acción a los clientes marcados.</small></div></div>
+   <div class="bulk-field"><label>¿Qué acción deseas realizar?</label>
+    <div class="bulk-option-grid">
+     <label class="bulk-option"><input type="radio" name="bulkAction" value="status" checked><span><b>Cambiar estado comercial</b><small>Activar, suspender o desactivar los clientes seleccionados.</small></span></label>
+     <label class="bulk-option"><input type="radio" name="bulkAction" value="export"><span><b>Exportar selección</b><small>Descargar únicamente los clientes marcados en CSV.</small></span></label>
+     <label class="bulk-option"><input type="radio" name="bulkAction" value="notify"><span><b>Preparar notificación</b><small>Redactar un mensaje para los contactos seleccionados.</small></span></label>
+     <label class="bulk-option"><input type="radio" name="bulkAction" value="deactivate"><span><b>Dar de baja</b><small>Marcar los registros seleccionados como inactivos.</small></span></label>
+    </div>
+   </div>
+   <div class="bulk-field" id="bulkStatusField"><label for="bulkStatus">Nuevo estado</label><select id="bulkStatus"><option>Activo</option><option>Suspendido</option><option>Inactivo</option></select></div>
+   <div class="bulk-field" id="bulkMessageField" hidden><label for="bulkMessage">Mensaje de notificación</label><textarea id="bulkMessage" placeholder="Escribe el contenido de la notificación..."></textarea><div class="bulk-warning visible">La maqueta solo prepara el contenido. El envío real requiere integrar y configurar un proveedor de mensajería autorizado.</div></div>
+   <div class="bulk-field" id="bulkReasonField" hidden><label for="bulkReason">Motivo de la baja (obligatorio)</label><textarea id="bulkReason" placeholder="Indica el motivo y deja constancia de la decisión..."></textarea></div>
+   <div class="bulk-warning" id="bulkExportInfo">Se generará un archivo CSV con los datos de los clientes seleccionados.</div>
+  </div>
+  <div class="bulk-modal-foot"><button class="btn" id="bulkCancel">Cancelar</button><button class="bulk-confirm" id="bulkApply">Continuar</button></div>
+ </section>
+</div>
+<div class="bulk-toast" id="bulkToast" role="status"></div>
+<script>
+const cols=[
+ ['code','Código',true],['name','Cliente / razón social',true],['type','Tipo',true],['document','Documento',true],['status','Estado',true],['phone','Teléfono',true],['email','Correo electrónico',true],['company','Empresa',false],['district','Distrito',false],['address','Dirección',false],['plan','Plan / servicio',false],['created','Fecha de registro',false],['actions','Acciones',true]
+];
+const rows=[
+ {code:'CLI-00001',name:'María Fernanda Quispe Rojas',sub:'Cliente residencial',type:'Doméstico',document:'DNI · 70451236',status:'Activo',phone:'987 654 321',email:'mquispe@correo.pe',company:'COTAS PERÚ S.A.C.',district:'El Tambo',address:'Av. Mariscal Castilla 1240',plan:'Fibra Hogar 100 Mbps',created:'05/12/2026'},
+ {code:'CLI-00002',name:'Comercial Andina del Centro S.R.L.',sub:'Empresa · RUC',type:'Corporativo',document:'RUC · 20607894561',status:'Activo',phone:'964 321 876',email:'administracion@andinacentro.pe',company:'COTAS PERÚ S.A.C.',district:'Huancayo',address:'Jr. Real 845',plan:'Fibra Empresarial 300 Mbps',created:'03/12/2026'},
+ {code:'CLI-00003',name:'Luis Alberto Poma Huamán',sub:'Cliente residencial',type:'Doméstico',document:'DNI · 45678912',status:'Suspendido',phone:'956 123 480',email:'lpoma@correo.pe',company:'COTAS PERÚ S.A.C.',district:'Chilca',address:'Psje. Los Álamos 215',plan:'Fibra Hogar 200 Mbps',created:'28/11/2026'},
+ {code:'CLI-00004',name:'Inversiones Valle Mantaro S.A.C.',sub:'Empresa · RUC',type:'Corporativo',document:'RUC · 20568974123',status:'Activo',phone:'989 456 120',email:'soporte@vallemantaro.pe',company:'ISONET TELECOM S.A.C.',district:'Huancayo',address:'Av. Giráldez 560',plan:'Enlace dedicado 500 Mbps',created:'21/11/2026'},
+ {code:'CLI-00005',name:'Rosa Elena Gutiérrez Soto',sub:'Cliente residencial',type:'Doméstico',document:'DNI · 71823456',status:'Activo',phone:'945 876 210',email:'rosa.gutierrez@correo.pe',company:'ISONET TELECOM S.A.C.',district:'San Carlos',address:'Jr. Los Sauces 330',plan:'Fibra Hogar 100 Mbps',created:'18/11/2026'},
+ {code:'CLI-00006',name:'Jorge Miguel Cárdenas Rojas',sub:'Cliente residencial',type:'Doméstico',document:'DNI · 46781239',status:'Inactivo',phone:'976 210 543',email:'jcardenas@correo.pe',company:'COTAS PERÚ S.A.C.',district:'Pilcomayo',address:'Calle Unión 178',plan:'Sin servicio asignado',created:'12/11/2026'}
+];
+let tab='',page=1,openRow=null,visible=new Set(cols.filter(c=>c[2]).map(c=>c[0])),selectedCodes=new Set();
+const $=id=>document.getElementById(id);
+function filtered(){let q=$('q').value.toLowerCase(),type=$('type').value,state=$('state').value,company=$('company').value;return rows.filter(r=>(!q||Object.values(r).join(' ').toLowerCase().includes(q))&&(!type||r.type===type)&&(!state||r.status===state)&&(!company||r.company===company)&&(!tab||r.type===tab||r.status===tab))}
+function badge(v){let cl=v==='Doméstico'?'dom':v==='Corporativo'?'corp':v==='Activo'?'active':v==='Suspendido'?'suspended':'inactive';return `<span class="badge ${cl}">${v}</span>`}
+function render(){
+ const data=filtered(),size=+$('pageSize').value,pages=Math.max(1,Math.ceil(data.length/size));page=Math.min(page,pages);let shown=data.slice((page-1)*size,page*size);
+ $('thead').innerHTML='<th style="width:42px"><input class="check" id="selectPage" type="checkbox" aria-label="Seleccionar todos los clientes de esta página" '+(shown.length&&shown.every(r=>selectedCodes.has(r.code))?'checked':'')+'></th>'+cols.filter(c=>visible.has(c[0])).map(c=>`<th>${c[1]}</th>`).join('');
+ $('tbody').innerHTML=shown.map((r,i)=>`<tr data-code="${r.code}" class="${selectedCodes.has(r.code)?'selected-row':''}"><td><input class="check row-check" type="checkbox" data-code="${r.code}" aria-label="Seleccionar ${r.code}" ${selectedCodes.has(r.code)?'checked':''}></td>${cols.filter(c=>visible.has(c[0])).map(c=>{
+ let v=r[c[0]];if(c[0]==='name')return `<td><div class="client"><div class="client-avatar">${r.name.split(' ').slice(0,2).map(x=>x[0]).join('')}</div><div><b>${r.name}</b><small>${r.sub}</small></div></div></td>`;
+ if(c[0]==='code')return `<td><span class="code">${v}</span></td>`;if(c[0]==='type'||c[0]==='status')return `<td>${badge(v)}</td>`;if(c[0]==='actions')return `<td><div class="actions"><button class="icon-btn expand" title="Ver ficha">⌄</button><button class="icon-btn" title="Editar">✎</button><button class="icon-btn" title="Más opciones">⋯</button></div></td>`;return `<td>${v||'—'}</td>`;
+ }).join('')}</tr>${openRow===r.code?`<tr class="expand-row"><td colspan="${visible.size+1}"><div class="detail-grid"><div class="detail"><label>Dirección registrada</label><b>${r.address}</b></div><div class="detail"><label>Empresa responsable</label><b>${r.company}</b></div><div class="detail"><label>Servicio o plan</label><b>${r.plan}</b></div><div class="detail"><label>Fecha de registro</label><b>${r.created}</b></div></div></td></tr>`:''}`).join('');
+ $('empty').style.display=shown.length?'none':'block';$('resultCount').textContent=`${data.length} resultado${data.length===1?'':'s'}`;$('footText').textContent=`Mostrando ${data.length?((page-1)*size+1):0}–${Math.min(page*size,data.length)} de ${data.length} registros · Datos ficticios`;$('page').textContent=page;$('prev').disabled=page===1;$('next').disabled=page===pages;updateBulkBar();
+}
+cols.forEach(c=>{let l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${visible.has(c[0])?'checked':''} ${c[0]==='code'||c[0]==='name'?'disabled':''}> ${c[1]}`;l.querySelector('input').addEventListener('change',e=>{e.target.checked?visible.add(c[0]):visible.delete(c[0]);render()});$('columnsMenu').append(l)});
+['q','type','state','company','pageSize'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',()=>{page=1;render()}));
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');tab=b.dataset.tab;page=1;render()}));
+$('tbody').addEventListener('click',e=>{let tr=e.target.closest('tr[data-code]');if(!tr||!e.target.closest('.expand'))return;openRow=openRow===tr.dataset.code?null:tr.dataset.code;render()});
+$('reset').onclick=()=>{$('q').value=$('type').value=$('state').value=$('company').value='';tab='';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',!x.dataset.tab));page=1;render()};
+$('columnsBtn').onclick=()=>$('columnsMenu').classList.toggle('open');document.addEventListener('click',e=>{if(!e.target.closest('.columns-pop'))$('columnsMenu').classList.remove('open')});
+$('prev').onclick=()=>{page=Math.max(1,page-1);render()};$('next').onclick=()=>{page++;render()};
+$('export').onclick=()=>{let keys=cols.filter(c=>visible.has(c[0])&&c[0]!=='actions').map(c=>c[0]);let csv=[keys.join(';'),...filtered().map(r=>keys.map(k=>'"'+String(r[k]||'').replaceAll('"','""')+'"').join(';'))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='clientes-demostracion.csv';a.click();URL.revokeObjectURL(a.href)};
+
+// Selección múltiple: los checks solo seleccionan; las acciones requieren abrir y confirmar el diálogo.
+function selectedRows(){return rows.filter(r=>selectedCodes.has(r.code))}
+function updateBulkBar(){
+ const n=selectedCodes.size;
+ $('bulkBar').classList.toggle('visible',n>0);
+ $('bulkCount').textContent=n;
+}
+function showBulkToast(message){
+ $('bulkToast').textContent=message;$('bulkToast').classList.add('show');
+ clearTimeout(showBulkToast.timer);showBulkToast.timer=setTimeout(()=>$('bulkToast').classList.remove('show'),3800);
+}
+function openBulkModal(){
+ const chosen=selectedRows();if(!chosen.length)return;
+ $('modalSelectedCount').textContent=chosen.length;
+ $('modalSelectedNames').textContent=chosen.length<=3?chosen.map(r=>r.name).join(' · '):`${chosen.slice(0,2).map(r=>r.name).join(' · ')} y ${chosen.length-2} más`;
+ $('bulkBackdrop').classList.add('open');document.body.style.overflow='hidden';updateBulkForm();
+}
+function closeBulkModal(){$('bulkBackdrop').classList.remove('open');document.body.style.overflow=''}
+function updateBulkForm(){
+ const action=document.querySelector('input[name="bulkAction"]:checked').value;
+ $('bulkStatusField').hidden=action!=='status';
+ $('bulkMessageField').hidden=action!=='notify';
+ $('bulkReasonField').hidden=action!=='deactivate';
+ $('bulkExportInfo').classList.toggle('visible',action==='export');
+ $('bulkApply').textContent=action==='export'?'Descargar CSV':action==='notify'?'Preparar notificación':action==='deactivate'?'Confirmar baja':'Aplicar cambio';
+}
+function exportSelected(){
+ const chosen=selectedRows(),keys=cols.filter(c=>c[0]!=='actions').map(c=>c[0]);
+ const csv=[keys.join(';'),...chosen.map(r=>keys.map(k=>'"'+String(r[k]||'').replaceAll('"','""')+'"').join(';'))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='clientes-seleccionados.csv';a.click();URL.revokeObjectURL(a.href);
+ closeBulkModal();showBulkToast(`Se preparó la exportación de ${chosen.length} clientes.`)
+}
+$('tbody').addEventListener('change',e=>{
+ if(!e.target.matches('.row-check'))return;
+ const code=e.target.dataset.code;
+ if(e.target.checked)selectedCodes.add(code);else selectedCodes.delete(code);
+ const tr=e.target.closest('tr');if(tr)tr.classList.toggle('selected-row',e.target.checked);
+ const current=filtered().slice((page-1)*+$('pageSize').value,page*+$('pageSize').value);
+ const master=$('selectPage');if(master){master.checked=current.length>0&&current.every(r=>selectedCodes.has(r.code));master.indeterminate=current.some(r=>selectedCodes.has(r.code))&&!master.checked}
+ updateBulkBar();
+});
+$('thead').addEventListener('change',e=>{
+ if(e.target.id!=='selectPage')return;
+ const current=filtered().slice((page-1)*+$('pageSize').value,page*+$('pageSize').value);
+ current.forEach(r=>e.target.checked?selectedCodes.add(r.code):selectedCodes.delete(r.code));
+ render();
+});
+$('bulkOpen').addEventListener('click',openBulkModal);
+$('bulkClear').addEventListener('click',()=>{selectedCodes.clear();render()});
+$('bulkClose').addEventListener('click',closeBulkModal);
+$('bulkCancel').addEventListener('click',closeBulkModal);
+$('bulkBackdrop').addEventListener('click',e=>{if(e.target===$('bulkBackdrop'))closeBulkModal()});
+document.querySelectorAll('input[name="bulkAction"]').forEach(el=>el.addEventListener('change',updateBulkForm));
+$('bulkApply').addEventListener('click',()=>{
+ const chosen=selectedRows();if(!chosen.length){closeBulkModal();return}
+ const action=document.querySelector('input[name="bulkAction"]:checked').value;
+ if(action==='export'){exportSelected();return}
+ if(action==='notify'){
+  const msg=$('bulkMessage').value.trim();if(!msg){$('bulkMessage').focus();showBulkToast('Escribe el mensaje antes de continuar.');return}
+  closeBulkModal();showBulkToast(`Notificación preparada para ${chosen.length} clientes. No se realizó ningún envío.`);return
+ }
+ if(action==='deactivate'&&!$('bulkReason').value.trim()){$('bulkReason').focus();showBulkToast('Indica el motivo de la baja para continuar.');return}
+ if(action==='status'||action==='deactivate'){
+  const next=action==='deactivate'?'Inactivo':$('bulkStatus').value;
+  chosen.forEach(r=>r.status=next);
+  selectedCodes.clear();closeBulkModal();page=1;render();
+  showBulkToast(`${chosen.length} clientes actualizados a estado "${next}".`);
+ }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBulkModal()});
+
+render();
+
+// Alternancia tabla/bloques y panel lateral de ficha integral.
+function renderCards(){
+ const data=filtered(),size=+$('pageSize').value,shown=data.slice((page-1)*size,page*size);
+ $('cardsView').innerHTML=shown.map(r=>`<article class="client-card">
+  <div class="cc-head"><div class="cc-avatar">${r.name.split(' ').slice(0,2).map(x=>x[0]).join('')}</div><div><div class="cc-name">${r.name}</div><div class="cc-code">${r.code} · ${r.document}</div></div></div>
+  <div class="cc-badges">${badge(r.type)} ${badge(r.status)}</div>
+  <div class="cc-data"><div><label>Teléfono</label><b>${r.phone}</b></div><div><label>Distrito</label><b>${r.district}</b></div><div><label>Correo</label><b>${r.email}</b></div><div><label>Servicio</label><b>${r.plan}</b></div></div>
+  <div class="cc-actions"><span class="muted" style="font-size:9px">${r.company}</span><button class="text-action open-detail" data-code="${r.code}">Ver ficha completa →</button></div>
+ </article>`).join('');
+}
+function openClientDrawer(code){
+ const r=rows.find(x=>x.code===code);if(!r)return;
+ const initials=r.name.split(' ').slice(0,2).map(x=>x[0]).join('');
+ $('drawerContent').innerHTML=`
+ <section class="profile-hero"><div class="profile-initial">${initials}</div><div><h2>${r.name}</h2><p>${r.code} · ${r.sub}</p><div class="drawer-badges">${badge(r.type)} ${badge(r.status)}</div></div><div class="hero-meta"><div style="font-size:9px;color:#c9dce6">EMPRESA</div><b style="font-size:10px">${r.company}</b></div></section>
+ <section class="drawer-section"><div class="ds-head"><b>Identificación del cliente</b><span>Información general</span></div><div class="info-grid">
+ <div class="info-item"><label>Tipo de documento</label><b>${r.document.split(' · ')[0]}</b></div><div class="info-item"><label>Número de documento</label><b>${r.document.split(' · ')[1]}</b></div>
+ <div class="info-item"><label>Tipo de cliente</label><b>${r.type}</b></div><div class="info-item"><label>Código interno</label><b>${r.code}</b></div>
+ </div></section>
+ <section class="drawer-section"><div class="ds-head"><b>Información de contacto</b><span>Datos registrados</span></div><div class="info-grid">
+ <div class="info-item"><label>Teléfono</label><b>${r.phone}</b></div><div class="info-item"><label>Correo electrónico</label><b>${r.email}</b></div>
+ <div class="info-item"><label>Departamento</label><b>Junín</b></div><div class="info-item"><label>Provincia</label><b>Huancayo</b></div><div class="info-item"><label>Distrito</label><b>${r.district}</b></div><div class="info-item"><label>Dirección</label><b>${r.address}</b></div>
+ </div></section>
+ <section class="drawer-section"><div class="ds-head"><b>Ubicación y vivienda</b><span>Referencia visual de demostración</span></div><div class="location-layout">
+ <div><div class="map-preview"><div class="map-river"></div><div class="map-pin"></div><div class="map-caption">📍 ${r.district}, Huancayo · Ubicación referencial</div></div><div class="photo-note">En producción: mapa interactivo de Google Maps con coordenadas guardadas en la ficha.</div></div>
+ <div><div class="house-photo"><div class="house-shape"><div class="house-window"></div><div class="house-door"></div></div><div class="photo-label">Fotografía de vivienda · ejemplo</div></div><div class="photo-note">En producción: fotografía real cargada por el usuario y almacenada mediante una ruta segura.</div></div>
+ </div></section>
+ <section class="drawer-section"><div class="ds-head"><b>Servicio contratado</b><span>Relación comercial</span></div><div class="info-grid">
+ <div class="info-item"><label>Plan / servicio</label><b>${r.plan}</b></div><div class="info-item"><label>Estado del cliente</label><b>${r.status}</b></div><div class="info-item"><label>Fecha de registro</label><b>${r.created}</b></div><div class="info-item"><label>Empresa responsable</label><b>${r.company}</b></div>
+ </div></section>
+ <div class="drawer-footer"><button class="btn">Editar ficha</button><button class="btn primary">Ver servicios y contratos</button></div>
+ <div class="photo-note" style="padding:0 3px 10px">Los campos, coordenadas, fotografía y servicio mostrados son ilustrativos. La ficha real debe cargar todos los datos disponibles en el registro del cliente.</div>`;
+ $('clientDrawer').classList.add('open');$('drawerBackdrop').classList.add('open');$('clientDrawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+}
+function closeClientDrawer(){$('clientDrawer').classList.remove('open');$('drawerBackdrop').classList.remove('open');$('clientDrawer').setAttribute('aria-hidden','true');document.body.style.overflow=''}
+function setView(mode){let isGrid=mode==='grid';$('tableView').classList.toggle('hidden',isGrid);$('cardsView').classList.toggle('visible',isGrid);$('tableViewBtn').classList.toggle('active',!isGrid);$('gridViewBtn').classList.toggle('active',isGrid);if(isGrid)renderCards()}
+$('tableViewBtn').addEventListener('click',()=>setView('table'));$('gridViewBtn').addEventListener('click',()=>setView('grid'));
+$('cardsView').addEventListener('click',e=>{let b=e.target.closest('.open-detail');if(b)openClientDrawer(b.dataset.code)});
+$('tbody').addEventListener('click',e=>{let tr=e.target.closest('tr[data-code]');if(!tr)return;if(e.target.closest('.expand')){openRow=openRow===tr.dataset.code?null:tr.dataset.code;render()}else if(e.target.closest('.client')||e.target.closest('.code'))openClientDrawer(tr.dataset.code)});
+$('drawerClose').addEventListener('click',closeClientDrawer);$('drawerBackdrop').addEventListener('click',closeClientDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeClientDrawer()});
+function updateKpis(){
+ const total=rows.length,dom=rows.filter(r=>r.type==='Doméstico').length,corp=rows.filter(r=>r.type==='Corporativo').length,active=rows.filter(r=>r.status==='Activo').length;
+ const pct=n=>total?Math.round(n/total*1000)/10:0,fmt=n=>`${pct(n).toFixed(1)}% de la cartera`;
+ $('k-total').textContent=total;$('k-dom').textContent=dom;$('k-corp').textContent=corp;$('k-active').textContent=active;
+ $('k-dom-share').textContent=fmt(dom);$('k-corp-share').textContent=fmt(corp);$('k-active-share').textContent=fmt(active);$('k-nonactive').textContent=`${total-active} no activos`;
+ $('k-dom-bar').style.width=`${pct(dom)}%`;$('k-corp-bar').style.width=`${pct(corp)}%`;$('k-active-bar').style.width=`${pct(active)}%`;
+}
+const originalRender=render;
+render=function(){originalRender();updateKpis();if($('cardsView').classList.contains('visible'))renderCards()};
+
+</script>
+</body></html>

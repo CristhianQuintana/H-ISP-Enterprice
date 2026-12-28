@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>H-ISP | Configuración</title>
+<style>
+:root{--navy:#071b36;--teal:#159a9a;--bg:#f2f6f9;--ink:#183247;--muted:#718392;--line:#e2e9ee}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,Segoe UI,Arial,sans-serif}.app{display:flex;min-height:100vh}.side{width:255px;flex-shrink:0;background:linear-gradient(155deg,#071b36,#06172d 72%,#0a3150);color:#eaf2f8;padding:20px 14px}.brand{height:78px;border-bottom:1px solid #ffffff25;margin-bottom:18px;padding:0 10px;font-size:26px;font-weight:800}.brand small{display:block;color:#e1a36b;font-size:9px;letter-spacing:3px}.navlabel{font-size:11px;color:#91a8bc;font-weight:800;letter-spacing:1px;margin:22px 10px 8px}.navitem{padding:11px;border-radius:8px;margin:3px 0;color:#dbe7f0}.main{flex:1;min-width:0}.top{height:66px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}.top small{color:var(--muted)}.user{display:flex;align-items:center;gap:12px}.avatar{background:#126b9c;color:white;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;font-weight:800}.content{padding:28px;max-width:1600px;margin:auto}.head{display:flex;justify-content:space-between;margin-bottom:22px}.eyebrow{font-size:10px;color:#0d7f88;font-weight:900;letter-spacing:1.5px}.head h1{font-size:27px;margin:5px 0}.head p{color:var(--muted);margin:0}.status{background:#eaf6ef;color:#27835b;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:800}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}.nav,.panel{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 8px 24px #1330470a}.nav{padding:10px;position:sticky;top:15px}.navtitle{padding:10px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px}.link{padding:12px 10px;border-radius:8px;cursor:pointer;color:#526777;font-weight:650;margin:2px 0}.link:hover{background:#f4f8fa}.link.active{background:#eaf6f5;color:#087f82;font-weight:800}.panel{padding:24px;min-height:600px}.section{display:none}.section.active{display:block}.secthead{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:17px;margin-bottom:20px}.secthead h2{font-size:19px;margin:0 0 4px;font-weight:800}.secthead p{color:var(--muted);margin:0;font-size:13px}.tag{background:#f1f6f8;color:#647b8c;padding:6px 9px;border-radius:6px;font-size:10px;font-weight:800;height:max-content}.group{margin:22px 0}.group h3{font-size:14px;margin:0 0 5px;font-weight:800}.group>p{font-size:12px;color:var(--muted);margin:0 0 12px}.row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid #edf1f4}.copy strong{display:block;font-size:13px;font-weight:800}.copy span{display:block;color:var(--muted);font-size:12px;margin-top:3px}.control{width:260px;max-width:45%}input,select{width:100%;border:1px solid #d8e1e7;border-radius:8px;padding:10px 12px;background:white;color:var(--ink);font:inherit}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.field small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.toggle{width:42px;height:24px;border:0;border-radius:20px;background:#cbd5dc;position:relative;cursor:pointer;flex-shrink:0}.toggle:after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}.toggle.on{background:var(--teal)}.toggle.on:after{left:21px}.info{padding:12px 14px;border-radius:9px;background:#f0f8f8;border:1px solid #d8eeec;color:#426b70;font-size:12px;margin-top:14px}.warning{background:#fff8ed;border-color:#f3e2c5;color:#8a6935}.integration{border:1px solid var(--line);border-radius:10px;padding:15px;display:flex;justify-content:space-between;align-items:center;gap:15px;margin:10px 0}.integration p{margin:4px 0 0;color:var(--muted);font-size:12px}.pill{font-size:10px;padding:5px 8px;border-radius:20px;background:#edf7f1;color:#27835b;font-weight:800;white-space:nowrap}.pending{background:#fff5e8;color:#a77527}.btn{border:1px solid #d7e1e7;background:white;color:#355064;padding:10px 15px;border-radius:8px;font-weight:750;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#105d8c,#128f91);color:white;border:0}.actions{display:flex;justify-content:flex-end;gap:9px;border-top:1px solid var(--line);padding-top:18px;margin-top:24px}.toast{position:fixed;right:25px;bottom:25px;background:#12334c;color:white;padding:12px 17px;border-radius:9px;opacity:0;transition:.2s}.toast.show{opacity:1}
+@media(max-width:900px){.side{display:none}.content{padding:18px}.layout{grid-template-columns:1fr}.nav{position:static;display:flex;overflow:auto}.navtitle{display:none}.link{white-space:nowrap}.grid{grid-template-columns:1fr}}@media(max-width:560px){.panel{padding:16px}.row{align-items:flex-start}.control{max-width:52%}.head{gap:10px}}
+.session-card.is-selected{border:2px solid #168b8d;background:#f5fbfb;box-shadow:0 0 0 3px rgba(22,139,141,.08)}.session-card.is-disabled{opacity:.58}.session-choice{display:flex;align-items:center;gap:9px;margin-bottom:12px;font-size:12px;font-weight:800;color:#1b5960}.session-choice input{width:16px;height:16px;accent-color:#087f82}.session-card select:disabled{background:#f1f4f6;color:#84939b;cursor:not-allowed}.session-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.session-card{border:1px solid #dfe8ed;border-radius:12px;padding:18px;background:linear-gradient(180deg,#fff,#fbfdfe);min-width:0}.session-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}.session-card h4{font-size:14px;margin:0 0 6px;font-weight:850;color:#17384d}.session-card p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}.session-number{width:32px;height:32px;border-radius:9px;background:#eaf5f5;color:#087f82;display:grid;place-items:center;font-weight:850;flex-shrink:0}.session-card label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}.session-card select{height:42px;font-weight:700;border-color:#cfdde4}.session-foot{display:flex;align-items:center;gap:8px;margin-top:12px;color:#617989;font-size:11px}.session-foot b{color:#31566a}.session-summary{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border-radius:10px;background:#f0f8f8;border:1px solid #d8eeec;color:#426b70;font-size:12px;line-height:1.5;margin-top:16px}.session-summary strong{color:#235e62}@media(max-width:700px){.session-grid{grid-template-columns:1fr}}</style></head><body><div class="app">
+<aside class="side"><div class="brand">ISONet<small>CORPORATION</small></div><div class="navlabel">GENERAL</div><div class="navitem">⌂ &nbsp; Inicio</div><div class="navitem">▦ &nbsp; Dashboard</div><div class="navlabel">GESTIÓN COMERCIAL</div><div class="navitem">♙ &nbsp; Clientes</div><div class="navitem">⬡ &nbsp; Servicios y planes</div><div class="navitem">▤ &nbsp; Contratos</div><div class="navlabel">PERSONAL Y OPERACIONES</div><div class="navitem">♙ &nbsp; Personal</div><div class="navitem">▣ &nbsp; Tareas y órdenes</div><div class="navlabel">GESTIÓN LOGÍSTICA</div><div class="navitem">⌂ &nbsp; Almacén e inventario</div><div class="navlabel">ADMINISTRATIVA Y FINANCIERA</div><div class="navitem">▱ &nbsp; Proveedores</div><div class="navitem">▤ &nbsp; Facturación</div><div class="navlabel">ADMINISTRACIÓN</div><div class="navitem">▤ &nbsp; Empresas</div><div class="navitem">♙ &nbsp; Usuarios y permisos</div><div class="navitem">◈ &nbsp; Auditoría</div></aside>
+<main class="main"><header class="top"><div><small>H-ISP</small><br><b>Configuración</b></div><div class="user">♟ <div class="avatar">AG</div><div><b>desarrolladorcotas</b><br><small>Administrador general</small></div></div></header>
+<div class="content"><div class="head"><div><div class="eyebrow">ADMINISTRACIÓN DEL SISTEMA</div><h1>Configuración</h1><p>Administra los parámetros generales, la seguridad de acceso y las notificaciones de H-ISP.</p></div><span class="status">● Sistema operativo</span></div>
+<div class="layout"><nav class="nav"><div class="navtitle">CONFIGURACIÓN DEL SISTEMA</div><div class="link active" data-tab="general">⚙ &nbsp; General</div><div class="link" data-tab="security">♙ &nbsp; Seguridad y sesiones</div><div class="link" data-tab="notifications">♧ &nbsp; Notificaciones</div></nav>
+<section class="panel">
+<div class="section active" id="general">
+<div class="secthead"><div><h2>Configuración general</h2><p>Parámetros globales de funcionamiento y preferencias comunes de H-ISP.</p></div><span class="tag">GENERAL</span></div>
+<div class="group"><h3>Identidad y datos institucionales</h3><p>Información general utilizada en la interfaz y comunicaciones del sistema.</p>
+<div class="grid">
+<div class="field"><label>Nombre del sistema</label><input value="H-ISP" disabled><small>Identificador visual de la plataforma.</small></div>
+<div class="field"><label>Nombre de la organización</label><input value="COTAS PERÚ S.A.C."><small>Nombre institucional mostrado en encabezados y documentos.</small></div>
+<div class="field"><label>Correo institucional de contacto</label><input value="soporte@cotasperu.com" placeholder="correo@empresa.com"><small>Dirección de contacto general del sistema.</small></div>
+<div class="field"><label>Teléfono de contacto</label><input value="" placeholder="Número de contacto"><small>Dato institucional opcional.</small></div>
+</div></div>
+<div class="group"><h3>Preferencias regionales</h3><p>Establecen cómo se muestran fechas, horas y números en los módulos.</p>
+<div class="grid">
+<div class="field"><label>País / región</label><select><option selected>Perú</option></select></div>
+<div class="field"><label>Zona horaria</label><select><option selected>America/Lima (UTC-05:00)</option></select></div>
+<div class="field"><label>Formato de fecha</label><select><option selected>DD/MM/AAAA</option><option>AAAA-MM-DD</option></select></div>
+<div class="field"><label>Idioma del sistema</label><select><option selected>Español</option></select></div>
+</div></div>
+<div class="group"><h3>Preferencias de funcionamiento</h3>
+</div>
+</div>
+
+<div class="section" id="security">
+<div class="secthead"><div><h2>Seguridad y sesiones</h2><p>Administra autenticación, contraseñas, sesiones y restricciones de acceso de los usuarios.</p></div><span class="tag">SEGURIDAD</span></div>
+<div class="group"><h3>Control de sesiones</h3><p>Selecciona un único criterio para controlar la duración de las sesiones. Ambos mecanismos están disponibles, pero solo uno puede estar activo a la vez.</p>
+<div class="session-grid">
+  <div class="session-card is-selected" data-session-card="idle">
+    <label class="session-choice"><input type="radio" name="sessionPolicy" value="idle" checked> Activar este control</label>
+    <div class="session-card-head">
+      <div><h4>Tiempo máximo de inactividad</h4><p>Finaliza la sesión cuando el usuario permanece sin interactuar con H-ISP durante el periodo establecido.</p></div>
+      <span class="session-number">01</span>
+    </div>
+    <label for="idleTimeout">Cerrar sesión después de</label>
+    <select id="idleTimeout"><option>15 minutos</option><option>30 minutos</option><option>1 hora</option><option>2 horas</option><option>4 horas</option><option selected>24 horas</option></select>
+    <div class="session-foot"><span>⌁</span><span>Se mide desde la <b>última actividad</b> del usuario.</span></div>
+  </div>
+  <div class="session-card is-disabled" data-session-card="absolute">
+    <label class="session-choice"><input type="radio" name="sessionPolicy" value="absolute"> Activar este control</label>
+    <div class="session-card-head">
+      <div><h4>Duración absoluta de sesión</h4><p>Establece el tiempo máximo que una sesión puede permanecer abierta desde el inicio de sesión, aunque el usuario siga activo.</p></div>
+      <span class="session-number">02</span>
+    </div>
+    <label for="absoluteTimeout">Finalizar sesión después de</label>
+    <select id="absoluteTimeout" disabled><option>1 hora</option><option>4 horas</option><option>8 horas</option><option>12 horas</option><option selected>24 horas</option><option>7 días</option><option>30 días</option></select>
+    <div class="session-foot"><span>◷</span><span>Se mide desde el <b>inicio de sesión</b>.</span></div>
+  </div>
+</div>
+<div class="session-summary"><span>ⓘ</span><div><strong>Selección excluyente:</strong> solo se aplicará el control marcado. Al cambiar de opción, el otro mecanismo quedará desactivado. Guarda los cambios para aplicar la política seleccionada.</div></div>
+</div>
+<div class="group"><h3>Política de contraseñas</h3><p>Define los requisitos mínimos para las credenciales de acceso.</p>
+<div class="grid">
+<div class="field"><label>Longitud mínima</label><select><option>8 caracteres</option><option selected>10 caracteres</option><option>12 caracteres</option><option>14 caracteres</option></select></div>
+<div class="field"><label>Vigencia de contraseña</label><select><option selected>Sin vencimiento automático</option><option>90 días</option><option>180 días</option></select><small>Si se habilita vencimiento, notificar al usuario antes de la fecha límite.</small></div>
+<div class="field"><label>Intentos fallidos permitidos</label><select><option>3 intentos</option><option selected>5 intentos</option><option>10 intentos</option></select></div>
+<div class="field"><label>Duración del bloqueo</label><select><option>5 minutos</option><option selected>15 minutos</option><option>30 minutos</option><option>1 hora</option></select></div>
+</div>
+<div class="row"><div class="copy"><strong>Exigir letras mayúsculas y minúsculas</strong><span>La contraseña debe contener al menos una letra de cada tipo.</span></div><button class="toggle on"></button></div>
+<div class="row"><div class="copy"><strong>Exigir números</strong><span>La contraseña debe contener al menos un dígito.</span></div><button class="toggle on"></button></div>
+<div class="row"><div class="copy"><strong>Exigir caracteres especiales</strong><span>La contraseña debe contener al menos un símbolo.</span></div><button class="toggle"></button></div>
+<div class="row"><div class="copy"><strong>Evitar reutilización de contraseñas recientes</strong><span>Impide volver a utilizar las últimas contraseñas registradas.</span></div><button class="toggle on"></button></div>
+</div>
+<div class="group"><h3>Protección de acceso</h3>
+<div class="row"><div class="copy"><strong>Bloquear temporalmente cuentas por intentos fallidos</strong><span>Aplica el bloqueo definido cuando se supera el máximo de intentos.</span></div><button class="toggle on"></button></div>
+<div class="row"><div class="copy"><strong>Notificar inicios de sesión sospechosos</strong><span>Genera una alerta ante patrones de acceso inusuales, cuando el backend pueda identificarlos.</span></div><button class="toggle on"></button></div>
+</div>
+</div>
+
+<div class="section" id="notifications">
+<div class="secthead"><div><h2>Notificaciones</h2><p>Configura únicamente cómo deseas recibir avisos personales dentro de H-ISP.</p></div><span class="tag">PREFERENCIAS PERSONALES</span></div>
+<div class="group"><h3>Sonido de notificaciones</h3>
+<p>Las notificaciones del sistema se generan según los procesos, permisos y reglas definidos por la administración. Desde esta sección cada usuario solo puede configurar si desea escuchar un aviso sonoro cuando recibe una notificación dirigida a su cuenta.</p>
+<div class="row"><div class="copy"><strong>Reproducir sonido al recibir notificaciones personales</strong><span>Emite un tono cuando llegue una nueva notificación dirigida a tu usuario mientras H-ISP esté abierto y el navegador permita reproducir sonido.</span></div><button class="toggle on" id="notificationSoundToggle" aria-label="Activar o desactivar sonido"></button></div>
+<div class="row"><div class="copy"><strong>Probar sonido</strong><span>Reproduce un tono de prueba para comprobar el audio del dispositivo.</span></div><button class="btn" type="button" onclick="playNotificationTone()">Probar sonido</button></div>
+<div class="info">Esta preferencia se guarda por usuario. No modifica los eventos que generan notificaciones, los destinatarios, los permisos, ni los canales institucionales. La configuración general de notificaciones corresponde al Administrador General y se aplica desde el backend.</div>
+</div>
+</div>
+<div class="actions"><button class="btn" onclick="toast('Cambios descartados en este prototipo.')">Cancelar</button><button class="btn primary" onclick="toast('Prototipo visual: conectar al guardado real del backend.')">Guardar cambios</button></div>
+</section></section></div></div></main></div><div class="toast" id="toast"></div>
+<script>
+const links=[...document.querySelectorAll('.link')],sections=[...document.querySelectorAll('.section')];links.forEach(a=>a.onclick=()=>{links.forEach(x=>x.classList.toggle('active',x===a));sections.forEach(s=>s.classList.toggle('active',s.id===a.dataset.tab))});document.querySelectorAll('.toggle').forEach(t=>t.onclick=()=>t.classList.toggle('on'));
+function playNotificationTone(){
+  try {
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx){toast('El navegador no permite reproducir el sonido de prueba.');return;}
+    const ctx=new AudioCtx();
+    // Campanilla digital breve de tres notas ascendentes.
+    const notes=[{f:784,t:0,d:0.16},{f:988,t:0.13,d:0.18},{f:1175,t:0.29,d:0.27}];
+    notes.forEach(({f,t,d})=>{
+      const start=ctx.currentTime+t;
+      const osc=ctx.createOscillator(),harmonic=ctx.createOscillator();
+      const gain=ctx.createGain(),harmonicGain=ctx.createGain();
+      osc.type='sine';osc.frequency.setValueAtTime(f,start);
+      harmonic.type='sine';harmonic.frequency.setValueAtTime(f*2.01,start);
+      gain.gain.setValueAtTime(0.0001,start);
+      gain.gain.exponentialRampToValueAtTime(0.095,start+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+d);
+      harmonicGain.gain.setValueAtTime(0.0001,start);
+      harmonicGain.gain.exponentialRampToValueAtTime(0.018,start+0.012);
+      harmonicGain.gain.exponentialRampToValueAtTime(0.0001,start+d*0.82);
+      osc.connect(gain);gain.connect(ctx.destination);
+      harmonic.connect(harmonicGain);harmonicGain.connect(ctx.destination);
+      osc.start(start);harmonic.start(start);
+      osc.stop(start+d+0.02);harmonic.stop(start+d+0.02);
+    });
+    setTimeout(()=>ctx.close(),900);
+  } catch(e){toast('No se pudo reproducir el sonido en este navegador.');}
+}
+let timer;function toast(m){let e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>e.classList.remove('show'),2600)}
+</script><script>
+document.querySelectorAll('input[name="sessionPolicy"]').forEach(function(radio){
+  radio.addEventListener('change',function(){
+    document.querySelectorAll('[data-session-card]').forEach(function(card){
+      var active=card.dataset.sessionCard===radio.value;
+      card.classList.toggle('is-selected',active);
+      card.classList.toggle('is-disabled',!active);
+      var select=card.querySelector('select');
+      if(select) select.disabled=!active;
+    });
+  });
+});
+</script>
+</body></html>

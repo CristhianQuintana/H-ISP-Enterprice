@@ -62,6 +62,7 @@ export function parseAppConfig(source: EnvSource): AppConfig {
     min: 3,
     max: 720,
   });
+  const taxCredentialsKey = readTaxKey(source, issues);
 
   if (
     issues.length > 0 ||
@@ -116,6 +117,43 @@ export function parseAppConfig(source: EnvSource): AppConfig {
     smtp,
     verification,
     session: { absoluteTimeoutMs: absoluteTimeoutMinutes * 60 * 1000 },
+    factiliza: readFactiliza(source),
+    googleMaps: readGoogleMaps(source),
+    employeeFilesDir: source.EMPLOYEE_FILES_DIR?.trim() || 'var/employee-files',
+    companyFilesDir: source.COMPANY_FILES_DIR?.trim() || 'var/company-files',
+    userFilesDir: source.USER_FILES_DIR?.trim() || 'var/user-files',
+    taxCredentialsKey,
+  };
+}
+
+function readGoogleMaps(source: EnvSource): AppConfig['googleMaps'] {
+  const timeout = Number(source.GOOGLE_MAPS_TIMEOUT_MS ?? '10000');
+  return {
+    backendApiKey: (source.GOOGLE_MAPS_BACKEND_API_KEY ?? '').replace(/\s+/g, '').trim(),
+    timeoutMs: Number.isInteger(timeout) && timeout >= 1000 && timeout <= 30000 ? timeout : 10000,
+  };
+}
+
+function readTaxKey(source: EnvSource, issues: string[]): string {
+  const value = source.TAX_CREDENTIALS_KEY?.trim() ?? '';
+  if (!value) {
+    return '';
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(value)) {
+    issues.push('TAX_CREDENTIALS_KEY must be 64 hexadecimal characters.');
+    return '';
+  }
+  return value.toLowerCase();
+}
+
+function readFactiliza(source: EnvSource): AppConfig['factiliza'] {
+  const timeout = Number(source.FACTILIZA_TIMEOUT_MS ?? '10000');
+  // Tokens JWT no deben partirse en varias líneas del .env; colapsamos espacios/saltos por si acaso.
+  const token = (source.FACTILIZA_API_TOKEN ?? '').replace(/\s+/g, '').trim();
+  return {
+    baseUrl: (source.FACTILIZA_API_BASE_URL?.trim() || 'https://api.factiliza.com').replace(/\/$/, ''),
+    token,
+    timeoutMs: Number.isInteger(timeout) && timeout >= 1000 && timeout <= 30000 ? timeout : 10000,
   };
 }
 

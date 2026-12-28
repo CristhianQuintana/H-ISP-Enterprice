@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Perfil</title>
+<style>
+:root{--navy:#102d48;--blue:#126b91;--blue2:#1686a3;--ink:#183448;--muted:#71828d;--line:#e2e9ed;--bg:#f2f7f9;--white:#fff;--green:#16836a;--pale:#eaf4f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}
+.brandline{font-size:11px;color:#7b8991}.brandline strong{display:block;color:#19374b;font-size:15px;margin-top:2px}
+.user-mini{display:flex;align-items:center;gap:11px;font-size:12px}.mini-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#0e5d88,#1685a5);display:grid;place-items:center;color:#fff;font-weight:800}
+.layout{display:flex;min-height:calc(100vh - 62px)}.sidebar{width:264px;flex:none;background:linear-gradient(155deg,#071a32,#0a2441 65%,#07182d);color:#e9f2f7;padding:20px 12px}.logo{height:70px;padding:0 12px 17px;border-bottom:1px solid #ffffff22;font-size:31px;font-weight:800;letter-spacing:-1.5px}.logo span{display:block;font-size:9px;letter-spacing:3px;color:#d28c55;margin-left:45px;margin-top:-5px}.navgroup{font-size:11px;font-weight:800;letter-spacing:.06em;color:#a8c0d0;margin:24px 10px 8px}.navitem{padding:11px 12px;border-radius:9px;font-size:13px;margin:3px 0;color:#e3edf4}.navitem.active{background:#ffffff25;box-shadow:inset 3px 0 #42a8c1}
+main{padding:28px 30px 50px;max-width:1600px;width:100%;margin:auto}.pagehead{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.12em;text-transform:uppercase}.pagehead h1{font-size:27px;margin:6px 0 5px;letter-spacing:-.7px}.pagehead p{font-size:13px;color:var(--muted);margin:0}
+.btn{border:1px solid var(--line);background:#fff;color:#345366;border-radius:10px;padding:10px 14px;font-weight:700;font-size:12px;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#10577d,#147e9d);color:#fff;border:0;box-shadow:0 5px 13px #0b597322}.btn:hover{transform:translateY(-1px)}
+.hero{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(112deg,#0b2b47,#105a7c 63%,#147f98);padding:26px 28px;color:#fff;box-shadow:0 13px 30px #0c3b581c;margin-bottom:19px}
+.hero:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #ffffff20;border-radius:50%;right:-70px;top:-190px;box-shadow:0 0 0 38px #ffffff08,0 0 0 78px #ffffff06}
+.hero-content{display:flex;align-items:center;gap:22px;position:relative;z-index:1}
+.avatar-wrap{position:relative;flex:none}.avatar{width:92px;height:92px;border-radius:25px;background:linear-gradient(145deg,#e9f5f8,#cde6ed);display:grid;place-items:center;color:#12658b;font-size:29px;font-weight:850;box-shadow:0 7px 20px #001c3338;border:3px solid #ffffff50}
+.avatar-edit{position:absolute;right:-7px;bottom:-7px;width:30px;height:30px;border-radius:50%;background:#fff;color:#12658b;border:0;box-shadow:0 3px 9px #001c3338;cursor:pointer}
+.hero h2{font-size:24px;margin:0 0 6px;letter-spacing:-.5px}.hero .sub{color:#d2e6ee;font-size:12px}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.pill{border:1px solid #ffffff35;background:#ffffff12;border-radius:30px;padding:6px 10px;font-size:10px;color:#e9f5f8}.hero-actions{margin-left:auto;display:flex;gap:9px;align-self:flex-end}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(310px,.8fr);gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 18px #153d5510;overflow:hidden}
+.card-head{padding:19px 21px 14px;border-bottom:1px solid #edf1f3;display:flex;align-items:center;justify-content:space-between}.card-head h3{font-size:14px;margin:0}.card-head p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.card-body{padding:19px 21px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:17px 18px}
+.field label{display:block;font-size:10px;font-weight:750;color:#71828d;margin-bottom:7px}.value{min-height:43px;border:1px solid #dce5e9;border-radius:9px;padding:12px 12px;font-size:12px;color:#29495d;background:#fbfdfe}.value.readonly{background:#f7fafb;color:#536b79}
+.field.full{grid-column:1/-1}
+.info-note{background:#f0f7f9;border:1px solid #e0edf1;border-radius:11px;padding:12px 13px;font-size:11px;color:#607783;line-height:1.5;margin-top:17px}
+.rolebox{border:1px solid #e4ecef;border-radius:12px;padding:14px;margin-top:14px;display:flex;align-items:center;gap:12px}.roleicon{width:38px;height:38px;border-radius:11px;background:#eaf4f7;color:#126b91;display:grid;place-items:center;font-size:17px}.rolebox strong{font-size:12px;display:block}.rolebox small{font-size:10px;color:var(--muted);display:block;margin-top:4px}
+.status{display:inline-flex;align-items:center;gap:6px;border-radius:20px;background:#eaf6f1;color:#16775f;padding:6px 9px;font-size:10px;font-weight:750}.dot{width:6px;height:6px;border-radius:50%;background:#1a9a75}
+.side-stack{display:grid;gap:18px;align-content:start}
+.security-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #edf1f3}.security-row:last-child{border:0}.security-row strong{font-size:11px;display:block}.security-row small{font-size:10px;color:var(--muted);display:block;margin-top:4px}.security-icon{width:34px;height:34px;border-radius:10px;background:#eef5f7;color:#176b8e;display:grid;place-items:center;margin-right:10px}.security-left{display:flex;align-items:center}
+.account-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:15px;border-top:1px solid #edf1f3;color:#83919a;font-size:10px}
+@media(max-width:1050px){.sidebar{width:220px}.grid{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.sidebar{display:none}main{padding:20px 14px}.topbar{padding:0 15px}.hero{padding:21px}.hero-content{align-items:flex-start;flex-wrap:wrap}.hero-actions{margin-left:0;width:100%}.hero-actions .btn{flex:1}.avatar{width:76px;height:76px;border-radius:21px}.hero h2{font-size:20px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.side-stack{grid-template-columns:1fr}.pagehead{align-items:flex-start;gap:10px;flex-direction:column}}
+
+/* Identidad y acceso: composición visual por bloques */
+.identity-access{
+  margin-top:19px;padding:17px;border:1px solid #dfe9ed;border-radius:15px;
+  background:linear-gradient(145deg,#f8fbfc 0%,#f1f7f9 100%);
+}
+.identity-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.identity-kicker{font-size:9px;font-weight:850;letter-spacing:.13em;color:#1680a0}
+.identity-heading h4{font-size:13px;margin:5px 0 0;color:#1a3b50}
+.central-badge{padding:6px 10px;border-radius:8px;background:#e2f0f4;color:#176b8e;font-size:9px;font-weight:850;letter-spacing:.08em}
+.identity-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.identity-tile{
+  display:flex;align-items:flex-start;gap:11px;min-height:102px;padding:13px;
+  border:1px solid #e2ebef;border-radius:12px;background:#fff;
+  box-shadow:0 3px 9px rgba(20,57,77,.035);transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.identity-tile:hover{transform:translateY(-2px);border-color:#c9dfe7;box-shadow:0 7px 15px rgba(20,57,77,.07)}
+.identity-symbol{
+  width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;
+  color:#126b91;background:linear-gradient(145deg,#e7f2f6,#f4f9fb);
+  border:1px solid #dfebef;font-size:16px;font-weight:750;
+}
+.identity-tile strong{display:block;font-size:11px;color:#28495d;margin:2px 0 5px}
+.identity-tile p{font-size:10px;line-height:1.5;color:#758690;margin:0}
+.identity-footer{
+  display:flex;align-items:center;gap:9px;margin-top:11px;padding:10px 11px;
+  border-radius:10px;background:#eaf4f6;color:#5e7885;font-size:10px;line-height:1.45;
+}
+.sync-mark{width:20px;height:20px;display:grid;place-items:center;flex:none;border-radius:50%;background:#d7eee5;color:#16836a;font-size:11px;font-weight:900}
+.identity-footer b{color:#24556e}
+@media(max-width:720px){.identity-grid{grid-template-columns:1fr}.identity-tile{min-height:unset}}
+
+
+.photo-hint{font-size:10px;color:#d3e8ef;margin-top:10px}
+.hero-actions{display:none!important}
+.avatar-edit{display:grid;place-items:center}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brandline">H-ISP<strong>Perfil</strong></div>
+  <div class="user-mini"><span>♧</span><div class="mini-avatar">AG</div><div><b>desarrolladorcotas</b><br><span style="color:#7b8991">Administrador general</span></div></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">ISONet<span>CORPORATION</span></div>
+  <div class="navgroup">OPERACIONES</div><div class="navitem">♙ &nbsp; Personal</div><div class="navitem">▤ &nbsp; Tareas y órdenes de trabajo</div>
+  <div class="navgroup">GESTIÓN LOGÍSTICA</div><div class="navitem">⌂ &nbsp; Almacén e inventario</div>
+  <div class="navgroup">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="navitem">♧ &nbsp; Proveedores</div><div class="navitem">▤ &nbsp; Facturación</div><div class="navitem">▱ &nbsp; Cobranza</div>
+  <div class="navgroup">CONSULTAS Y CONTROL</div><div class="navitem">▥ &nbsp; Reportes</div><div class="navitem">♧ &nbsp; Centro de actividad</div>
+  <div class="navgroup">ADMINISTRACIÓN DEL SISTEMA</div><div class="navitem">▧ &nbsp; Empresas</div><div class="navitem">♙ &nbsp; Usuarios y permisos</div><div class="navitem">⬡ &nbsp; Auditoría</div><div class="navitem active">⚙ &nbsp; Perfil</div>
+</aside>
+<main>
+  <div class="pagehead"><div><div class="eyebrow">Cuenta personal</div><h1>Mi perfil</h1><p>Consulta tu información de cuenta y cambia únicamente tu fotografía de perfil.</p></div></div>
+
+  <section class="hero">
+    <div class="hero-content">
+      <div class="avatar-wrap"><div class="avatar" id="avatar">AG</div><button class="avatar-edit" title="Cambiar fotografía" onclick="document.getElementById('photo').click()">✎</button><input id="photo" type="file" accept="image/*" hidden onchange="previewPhoto(event)"></div>
+      <div><h2>desarrolladorcotas</h2><div class="sub">Administrador general · desarrolladorcotas@gmail.com</div><div class="hero-meta"><span class="pill">● Cuenta activa</span><span class="pill">COTAS PERÚ S.A.C.</span><span class="pill">Acceso a plataforma web</span></div><div class="photo-hint">Puedes actualizar tu fotografía desde el icono de edición.</div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head"><div><h3>Información de la cuenta</h3><p>Datos asociados a tu usuario de acceso.</p></div><span class="status"><i class="dot"></i> Activa</span></div>
+      <div class="card-body">
+        <div class="fields">
+          <div class="field"><label>Nombre de usuario</label><div class="value readonly">desarrolladorcotas</div></div>
+          <div class="field"><label>Correo electrónico</label><div class="value readonly">desarrolladorcotas@gmail.com</div></div>
+          <div class="field"><label>Empresa de trabajo</label><div class="value readonly">COTAS PERÚ S.A.C.</div></div>
+          <div class="field"><label>Tipo de acceso</label><div class="value readonly">Plataforma web</div></div>
+        </div>
+        <div class="info-note"><strong style="display:block;color:#31576b;margin-bottom:4px">Datos administrados por el administrador general</strong>Tu nombre de usuario, correo electrónico, empresa y tipo de acceso son datos de solo consulta. Si necesitas corregir alguno, debes solicitarlo al administrador general desde los canales internos de la organización.</div>
+        <div class="identity-access">
+          <div class="identity-heading">
+            <div><span class="identity-kicker">GESTIÓN CENTRALIZADA</span><h4>Identidad y acceso administrados por H-ISP</h4></div>
+            <span class="central-badge">H-ISP</span>
+          </div>
+          <div class="identity-grid">
+            <div class="identity-tile">
+              <div class="identity-symbol">＠</div>
+              <div><strong>Identidad de cuenta</strong><p>El correo electrónico identifica la cuenta y se utiliza para el acceso y las comunicaciones.</p></div>
+            </div>
+            <div class="identity-tile">
+              <div class="identity-symbol">⌂</div>
+              <div><strong>Contexto empresarial</strong><p>La empresa asociada determina el entorno empresarial al que puede acceder el usuario.</p></div>
+            </div>
+            <div class="identity-tile">
+              <div class="identity-symbol">⬡</div>
+              <div><strong>Roles y permisos</strong><p>Los roles definen las operaciones disponibles según los permisos asignados por administradores autorizados.</p></div>
+            </div>
+            <div class="identity-tile">
+              <div class="identity-symbol">♙</div>
+              <div><strong>Vinculación laboral</strong><p>La ficha de personal es independiente de la cuenta; un usuario puede tener acceso sin estar vinculado a un empleado.</p></div>
+            </div>
+          </div>
+          <div class="identity-footer"><span class="sync-mark">✓</span><span>La información de esta sección se gestiona desde <b>Usuarios y permisos</b> y se sincroniza con la cuenta autenticada.</span></div>
+        </div>
+        <div class="account-foot"><span>Información centralizada de identidad y acceso</span><span>H-ISP</span></div>
+      </div>
+    </div>
+
+    <div class="side-stack">
+      <div class="card">
+        <div class="card-head"><div><h3>Información laboral</h3><p>Vinculación con el directorio de personal.</p></div></div>
+        <div class="card-body">
+          <div class="rolebox"><div class="roleicon">♙</div><div><strong>Sin ficha de personal vinculada</strong><small>Esta cuenta no está asociada a un registro de empleado.</small></div></div>
+          <div style="font-size:11px;font-weight:750;margin:18px 0 8px">Empresa y rol asignado</div>
+          <div class="rolebox"><div class="roleicon">⌂</div><div><strong>COTAS PERÚ S.A.C.</strong><small>Empresa de trabajo</small></div></div>
+          <div class="rolebox"><div class="roleicon">⬡</div><div><strong>Administrador general</strong><small>Rol de acceso actual</small></div></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+function previewPhoto(e){const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return alert('Selecciona un archivo de imagen válido.');const r=new FileReader();r.onload=()=>{const a=document.getElementById('avatar');a.style.backgroundImage=`url(${r.result})`;a.style.backgroundSize='cover';a.style.backgroundPosition='center';a.textContent=''};r.readAsDataURL(f)}
+</script>
+</body></html>

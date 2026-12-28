@@ -6,14 +6,13 @@ import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 
 const MODULE_TITLES: Record<string, string> = {
-  servicios: 'Servicios y planes',
+  servicios: 'Catálogo de servicios',
   contratos: 'Contratos',
   ordenes: 'Tareas y órdenes de trabajo',
   almacen: 'Almacén e inventario',
   proveedores: 'Proveedores',
   facturacion: 'Facturación',
   cobranza: 'Cobranza',
-  reportes: 'Reportes',
 }
 
 const MODULE_PERMISSIONS: Record<string, string> = {
@@ -24,7 +23,6 @@ const MODULE_PERMISSIONS: Record<string, string> = {
   proveedores: 'suppliers.view',
   facturacion: 'billing.view',
   cobranza: 'collections.view',
-  reportes: 'reports.view',
 }
 
 export function PendingModulePage() {
@@ -52,7 +50,7 @@ export function PendingModulePage() {
   )
 }
 
-export function CustomersPage() {
+export function LegacyCustomersNotice() {
   const [notice, setNotice] = useState('Consultando clientes…')
   useEffect(() => {
     let active = true

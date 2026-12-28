@@ -16,9 +16,26 @@ export function auditCategory(action: string): AuditCategoryCode {
   if (action.startsWith('company.')) return 'companies';
   if (action.startsWith('mobile.')) return 'mobile';
   if (action.startsWith('warehouse.')) return 'warehouse';
-  if (action.startsWith('settings.') || action.startsWith('access.')) return 'web';
-  if (/^(customers|services|contracts|suppliers|billing|collections|staff|work_orders)\./.test(action)) {
+  if (action.startsWith('settings.') || action.startsWith('access.') || action.startsWith('audit.')) return 'web';
+  if (/^(customers|services|contracts|flow_templates|suppliers|company_service_records|billing|collections|staff|work_orders|employee)\./.test(action)) {
     return 'modules';
   }
   return 'web';
+}
+
+const CATEGORY_PREFIXES: Record<Exclude<AuditCategoryCode, 'web'>, readonly string[]> = {
+  access: ['auth.'],
+  users: ['user.'],
+  companies: ['company.'],
+  mobile: ['mobile.'],
+  warehouse: ['warehouse.'],
+  modules: ['customers.', 'services.', 'contracts.', 'flow_templates.', 'suppliers.', 'company_service_records.', 'billing.', 'collections.', 'staff.', 'work_orders.', 'employee.'],
+};
+
+export function categoryPrefixes(code: string): { include: readonly string[]; exclude: readonly string[] } | null {
+  if (code === 'web') {
+    return { include: [], exclude: Object.values(CATEGORY_PREFIXES).flat() };
+  }
+  const include = CATEGORY_PREFIXES[code as Exclude<AuditCategoryCode, 'web'>];
+  return include ? { include, exclude: [] } : null;
 }

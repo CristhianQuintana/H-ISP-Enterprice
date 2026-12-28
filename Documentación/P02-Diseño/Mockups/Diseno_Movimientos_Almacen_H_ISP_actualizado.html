@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Movimientos de almacén</title>
+<style>
+:root{--navy:#092344;--blue:#147ba5;--blue-dark:#0c5679;--ink:#19364c;--muted:#748594;--line:#e2e9ee;--bg:#f2f6f9;--green:#16845d;--amber:#b7791f;--red:#bd4b4b;--purple:#6b65a7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px Inter,"Segoe UI",Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh}.sidebar{width:246px;flex-shrink:0;background:linear-gradient(155deg,#071b34,#0b2b50);color:#e7f0f7;padding:19px 13px}.brand{font-size:24px;font-weight:800;padding:8px 10px 24px;border-bottom:1px solid #29415c}.brand small{display:block;font-size:9px;letter-spacing:2px;color:#8db5d1;font-weight:500}.navgroup{font-size:10px;font-weight:800;letter-spacing:.5px;color:#9bb3c8;margin:22px 9px 8px}.nav{padding:10px 12px;border-radius:8px;margin:3px 0;color:#d9e5ee}.nav.active{background:#ffffff25;border-left:3px solid #44b6df;color:#fff}.subnav{margin:4px 0 12px 28px;padding:9px 11px;border-radius:7px;color:#c8d8e5}.subnav.active{background:#ffffff2b;color:#fff;font-weight:700}
+main{min-width:0;flex:1}.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px}.crumb{font-size:10px;color:#82919d;margin-bottom:3px}.topuser{font-weight:700}.content{padding:24px;max-width:1650px;margin:auto}.eyebrow{font-size:10px;letter-spacing:1.1px;color:#16749a;font-weight:800}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.heading h1{font-size:25px;margin:7px 0 5px;font-weight:750;color:#142f45}.subtitle{font-size:12px;color:var(--muted)}.btn{border:1px solid var(--line);border-radius:7px;background:#fff;color:#345166;padding:9px 13px;font-weight:650}.btn.primary{background:#147ba5;color:white;border-color:#147ba5}.btn.primary:hover{background:#0e668d}.btn.soft{background:#edf6fa;color:#126d92;border-color:#d8eaf2}.btn.small{padding:7px 10px;font-size:11px}.tabs{display:flex;gap:25px;border-bottom:1px solid var(--line);margin:21px 0 18px}.tab{padding:0 3px 12px;color:#728392;font-weight:700;border-bottom:3px solid transparent}.tab.active{color:#126f98;border-bottom-color:#1685b2}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}.metric{background:#fff;border:1px solid var(--line);border-radius:11px;padding:15px 17px;position:relative;box-shadow:0 3px 12px #17344c08}.metric:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;background:#1783ac;border-radius:0 3px 3px 0}.metric.green:before{background:#17936a}.metric.gold:before{background:#c18a30}.metric.purple:before{background:#6d79ae}.metric label{font-size:10px;color:#718293}.metric strong{display:block;font-size:24px;margin:8px 0 3px;color:#17354b}.metric small{font-size:10px;color:#8997a2}
+.panel{background:#fff;border:1px solid var(--line);border-radius:11px;padding:16px;margin-bottom:15px;box-shadow:0 3px 12px #17344c08}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.search{flex:1;min-width:230px}.search input{width:100%;border:1px solid #dce5eb;border-radius:7px;padding:10px 12px}.toolbar select{border:1px solid #dce5eb;border-radius:7px;padding:9px 10px;background:#fff;color:#40596b;min-width:135px}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.chip{border:1px solid var(--line);border-radius:18px;padding:6px 10px;font-size:10px;color:#748594;background:#fff}.chip.active{background:#eaf5f9;color:#126b91;border-color:#cfe5ee}.tablewrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;min-width:1000px}th{text-align:left;background:#f7f9fb;color:#7b8b98;font-size:9px;letter-spacing:.5px;padding:12px 10px;border-bottom:1px solid var(--line)}td{padding:12px 10px;border-bottom:1px solid #edf1f4;font-size:11px;vertical-align:middle}tbody tr:hover td{background:#fbfdfe}.strong{font-weight:750;color:#234258}.muted{font-size:10px;color:#85939e;margin-top:3px}.tag{display:inline-block;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:700}.tag.done{background:#e8f6ef;color:#16845d}.tag.pending{background:#fff5e5;color:#a66c16}.tag.review{background:#edf0fa;color:#5f68a2}.tag.cancel{background:#fbeeee;color:#b64a4a}.source{font-size:10px;color:#5d7384}.actions{display:flex;gap:5px}.iconbtn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 9px;color:#567083}.pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:13px;margin-top:5px;border-top:1px solid #edf1f4}.pageinfo{font-size:10px;color:#748594}.pages{display:flex;gap:7px;align-items:center;font-size:10px;color:#718293}.pages select{border:1px solid var(--line);border-radius:6px;padding:6px;background:#fff}.pages button:disabled{opacity:.4;cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.sectiontitle{font-size:13px;font-weight:800;margin-bottom:4px}.hint{font-size:10px;color:#85939e}.summaryrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #edf1f4}.summaryrow:last-child{border:0}.summaryrow b{font-variant-numeric:tabular-nums}.progress{height:7px;background:#edf2f5;border-radius:8px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;width:64%;background:#1685ad;border-radius:8px}
+.modalback{position:fixed;inset:0;background:#071a2c88;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px}.hidden{display:none!important}.modal{background:#fff;border-radius:13px;width:min(960px,100%);max-height:94vh;overflow:auto;box-shadow:0 24px 70px #0003}.modalhead{padding:17px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:2}.modalhead b{font-size:16px}.close{border:0;background:transparent;font-size:23px;color:#718293}.modalbody{padding:20px}.modalfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff}.formsection{margin-bottom:20px}.formsection h3{font-size:12px;margin:0 0 12px;font-weight:800;color:#1d3b51}.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:10px;font-weight:750;color:#536b7d}.field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid #dce4ea;border-radius:7px;background:#fff;color:#30495c}.field textarea{min-height:70px;resize:vertical}.w2{grid-column:span 2}.w4{grid-column:span 4}.notice{background:#f0f7fa;border:1px solid #dcecf2;border-radius:7px;padding:10px 12px;font-size:10px;color:#567386;margin:12px 0}.itemtable{min-width:700px}.itemtable input,.itemtable select{width:100%;padding:7px;border:1px solid var(--line);border-radius:5px}.itemtable td{padding:7px}.itemactions{display:flex;gap:7px;margin-top:9px}.stockok{color:#16845d;font-weight:700}.stocklow{color:#b64a4a;font-weight:700}.detailgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:13px}.detailbox{border:1px solid var(--line);border-radius:10px;padding:15px}.detailrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf1f4;font-size:11px}.detailrow:last-child{border:0}.timeline{border-left:2px solid #dce8ef;margin:15px 0 5px 7px;padding-left:17px}.event{position:relative;margin:0 0 16px}.event:before{content:"";position:absolute;left:-23px;top:3px;width:9px;height:9px;border-radius:50%;background:#1685ad;border:2px solid white;box-shadow:0 0 0 1px #b8d7e5}.event b{font-size:11px}.event small{display:block;color:#82919d;margin-top:3px;font-size:10px}.stockbadge{background:#eaf5f9;color:#176e91;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:700}
+@media(max-width:1050px){.sidebar{width:205px}.metrics{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.selected-staff{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.selected-staff{grid-template-columns:1fr}.sidebar{display:none}.content{padding:15px}.topbar{padding:0 15px}.heading{display:block}.heading>.btn{margin-top:12px}.metrics{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:repeat(2,1fr)}.w4{grid-column:span 2}.detailgrid{grid-template-columns:1fr}.tabs{overflow:auto;white-space:nowrap}.toolbar select{flex:1}}
+
+.fieldnote{font-size:9px;color:#81919e;margin-top:1px}
+.staff-picker{position:relative}
+.staff-search{position:relative}
+.staff-search input{padding-right:34px}
+.staff-search span{position:absolute;right:11px;top:7px;color:#8294a1;font-size:19px}
+.staff-results{position:absolute;z-index:5;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #dce5eb;border-radius:8px;box-shadow:0 12px 28px #15334a1c;max-height:220px;overflow:auto}
+.staff-result{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-bottom:1px solid #edf1f4;background:#fff;text-align:left;color:#29465b}
+.staff-result:hover{background:#f2f8fb}.staff-result:last-child{border-bottom:0}
+.staff-avatar{width:32px;height:32px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:#e5f2f7;color:#176e91;font-size:10px;font-weight:800}
+.staff-result b,.selected-person b{display:block;font-size:10px}.staff-result small,.selected-person small{display:block;color:#82919d;font-size:9px;margin-top:3px}
+.selected-staff-wrap{margin-top:9px;border:1px solid #e2e9ee;border-radius:8px;padding:9px;background:#fbfcfd}
+.selected-title{font-size:9px;font-weight:800;color:#5b7182;margin-bottom:7px;display:flex;justify-content:space-between}
+.selected-title span{background:#eaf4f8;color:#176e91;border-radius:10px;padding:2px 7px}
+.selected-staff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.selected-person{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e7edf1;border-radius:8px;padding:9px;min-width:0}
+.selected-person .person-info{flex:1;min-width:0}.selected-person .person-info b{line-height:1.35}.selected-person .person-info small{line-height:1.35}.staff-field{margin-top:2px}.selected-staff-wrap{margin-top:10px;padding:11px 12px;background:#f8fafb}.selected-title{font-size:10px;margin-bottom:9px}
+.selected-person button{border:0;background:#fff1f1;color:#b34d4d;border-radius:5px;padding:5px 8px}
+.empty-selected{font-size:10px;color:#91a0aa;padding:5px 2px}
+
+.product-picker{position:relative;margin-top:12px}
+.product-search{position:relative}.product-search input{width:100%;padding:11px 38px 11px 12px;border:1px solid #d7e2e9;border-radius:8px;background:#fff;color:#29465b}
+.product-search span{position:absolute;right:12px;top:8px;font-size:20px;color:#7f929f}
+.product-results{position:absolute;z-index:6;top:calc(100% + 5px);left:0;right:0;background:#fff;border:1px solid #dce5eb;border-radius:9px;box-shadow:0 14px 32px #15334a20;max-height:270px;overflow:auto}
+.product-result{width:100%;display:grid;grid-template-columns:minmax(180px,1.4fr) .8fr .8fr .6fr;gap:10px;align-items:center;text-align:left;padding:11px 13px;border:0;border-bottom:1px solid #edf1f4;background:#fff;color:#2a465b}
+.product-result:hover{background:#f2f8fb}.product-result:last-child{border-bottom:0}
+.product-result b{display:block;font-size:11px}.product-result small{display:block;color:#83929e;font-size:9px;margin-top:3px}
+.product-result .available{color:#16845d;font-weight:750;font-size:10px}
+.selected-products-head{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-size:11px;color:#28465b}
+.selected-products-head span{font-size:10px;color:#718594;background:#edf5f8;padding:4px 8px;border-radius:12px}
+.empty-products{text-align:center!important;color:#8a99a4!important;padding:22px!important}
+.selected-products-table input{min-width:85px}.selected-products-table .product-name{font-weight:750;color:#24445b}.selected-products-table .product-sub{display:block;font-size:9px;color:#83929e;margin-top:3px}
+.stock-value{font-size:10px;font-weight:750;color:#16845d}.stock-value.low{color:#b64a4a}
+
+
+.movement-direction{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 20px;margin-bottom:20px;background:linear-gradient(115deg,#f4f8fb 0%,#f8fbfd 58%,#eef6f9 100%);border:1px solid #dce8ee;border-radius:13px}
+.direction-heading{min-width:230px}.direction-kicker,.record-kicker{display:block;font-size:9px;letter-spacing:1.1px;font-weight:850;color:#1680a3;margin-bottom:6px}.direction-heading>b{display:block;font-size:14px;color:#203d51}.direction-heading>small{display:block;font-size:10px;color:#81919d;margin-top:4px}
+.direction-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;max-width:620px}
+.direction-btn{position:relative;display:flex;align-items:center;gap:11px;text-align:left;padding:12px 14px;border:1px solid #d9e4ea;border-radius:10px;background:#fff;color:#405b6d;min-width:0;transition:.18s ease}
+.direction-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:10px;background:#eff4f7;color:#547083;font-size:22px;font-weight:800}
+.direction-copy{display:block;flex:1;min-width:0}.direction-copy b{display:block;font-size:11px;color:#29465a}.direction-copy small{display:block;font-size:9px;color:#8796a0;margin-top:4px}
+.direction-check{width:19px;height:19px;border:1px solid #d9e3e9;border-radius:50%;display:grid;place-items:center;color:transparent;font-size:11px}
+.direction-btn:hover{border-color:#8ab8c9;transform:translateY(-1px)}.direction-btn.active{border-color:#1683aa;background:#f0f9fc;box-shadow:0 0 0 2px #1683aa18}.direction-btn.active .direction-icon{background:#d9eff7;color:#116f91}.direction-btn.active .direction-check{background:#167fa3;border-color:#167fa3;color:#fff}
+.outgoing-selected{border:1px solid #dce7ed;border-radius:12px;padding:15px;margin-top:13px;background:#fbfdfe}
+.outgoing-record-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 13px;border-bottom:1px solid #e7eef2}.outgoing-record-head>div>b{display:block;font-size:14px;color:#233f53}.outgoing-record-head>div>small{display:block;font-size:10px;color:#84939e;margin-top:4px}
+.record-status{white-space:nowrap;padding:6px 10px;border-radius:20px;background:#fff4df;color:#9a6a15;font-size:9px;font-weight:800}
+.outgoing-meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:13px 0 16px}.outgoing-meta{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #e8eef2;border-radius:9px;background:#fff}
+.meta-icon{width:29px;height:29px;flex:0 0 29px;border-radius:8px;display:grid;place-items:center;background:#edf5f8;color:#287b99;font-size:10px;font-weight:850}.outgoing-meta small{display:block;font-size:9px;color:#84939e;margin-bottom:4px}.outgoing-meta b{display:block;font-size:10px;color:#304b5d;overflow-wrap:anywhere;line-height:1.35}
+.return-items-table{min-width:880px}.return-items-table th{white-space:normal;line-height:1.3}.return-items-table td{vertical-align:middle}.table-sub{display:block;font-size:9px;color:#8b99a3;margin-top:4px}.stock-current{color:#187b61;white-space:nowrap}.return-qty{width:100px!important;min-width:85px}.return-condition{min-width:130px}
+@media(max-width:900px){.movement-direction{align-items:stretch;flex-direction:column}.direction-options{max-width:none}.outgoing-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.direction-options{grid-template-columns:1fr}.outgoing-meta-grid{grid-template-columns:1fr}.outgoing-record-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand">H-ISP<small>GESTIÓN EMPRESARIAL</small></div>
+ <div class="navgroup">GENERAL</div><div class="nav">⌂ &nbsp; Inicio</div><div class="nav">▦ &nbsp; Dashboard</div>
+ <div class="navgroup">GESTIÓN COMERCIAL</div><div class="nav">♧ &nbsp; Clientes</div><div class="nav">◇ &nbsp; Catálogo de servicios</div><div class="nav">▤ &nbsp; Contratos</div>
+ <div class="navgroup">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="nav">♙ &nbsp; Personal</div><div class="nav">▣ &nbsp; Tareas y órdenes de trabajo</div>
+ <div class="navgroup">GESTIÓN LOGÍSTICA</div><div class="nav active">⌂ &nbsp; Almacén e inventario</div><div class="subnav">Resumen</div><div class="subnav">Productos</div><div class="subnav active">Movimientos de almacén</div>
+ <div class="navgroup">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="nav">▤ &nbsp; Proveedores</div><div class="nav">▧ &nbsp; Facturación</div><div class="nav">▤ &nbsp; Cobranza</div>
+</aside>
+<main>
+<header class="topbar"><div><div class="crumb">H-ISP / Gestión logística / Almacén e inventario</div><b>Movimientos de almacén</b></div><div class="topuser">● &nbsp; desarrolladorcotas</div></header>
+<div class="content">
+ <div class="heading"><div><div class="eyebrow">GESTIÓN LOGÍSTICA</div><h1>Movimientos de almacén</h1><div class="subtitle">Controla las entradas y salidas de productos y equipos, sus responsables, devoluciones y actualización del inventario.</div></div><button class="btn primary" onclick="openRegister()">＋ Registrar movimiento</button></div>
+ <div class="metrics">
+  <div class="metric"><label>Movimientos del periodo</label><strong>28</strong><small>Registros generados en diciembre</small></div>
+  <div class="metric green"><label>Productos entregados</label><strong>46</strong><small>Unidades y equipos retirados</small></div>
+  <div class="metric gold"><label>Pendientes de devolución</label><strong>9</strong><small>Equipos entregados temporalmente</small></div>
+  <div class="metric purple"><label>Registradas desde la app</label><strong>17</strong><small>Salidas reportadas por técnicos</small></div>
+ </div>
+ <div class="panel">
+  <div class="toolbar">
+   <div class="search"><input id="search" placeholder="Buscar por código, producto, técnico, responsable o motivo..." oninput="applyFilters()"></div>
+   <select id="origin" onchange="applyFilters()"><option value="">Todos los orígenes</option><option>Almacén</option><option>Aplicación móvil</option></select>
+   <select id="status" onchange="applyFilters()"><option value="">Todos los estados</option><option>Entregado</option><option>Pendiente de devolución</option><option>Devuelto parcialmente</option><option>Devuelto</option><option>Anulado</option></select>
+   <select id="type" onchange="applyFilters()"><option value="">Todos los movimientos</option><option>Asignación a técnico</option><option>Uso operativo</option><option>Instalación</option><option>Préstamo</option><option>Consumo</option></select>
+   <button class="btn small" onclick="clearFilters()">Limpiar</button>
+  </div>
+  <div class="chips">
+   <span class="chip active" onclick="setChip('')">Todas <b>28</b></span><span class="chip" onclick="setChip('Pendiente de devolución')">Pendientes de devolución <b>9</b></span><span class="chip" onclick="setChip('Entregado')">Entregadas <b>15</b></span><span class="chip" onclick="setChip('Devuelto')">Devueltas <b>4</b></span>
+  </div>
+  <div class="tablewrap"><table id="outTable">
+   <thead><tr><th>CÓDIGO / FECHA</th><th>PRODUCTO / EQUIPO</th><th>CANTIDAD</th><th>RETIRADO POR</th><th>DESTINO / ACTIVIDAD</th><th>ORIGEN</th><th>TIPO DE SALIDA</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+   <tbody>
+    <tr data-status="Pendiente de devolución" data-origin="Almacén" data-type="Asignación a técnico"><td><b>SA-2026-0028</b><div class="muted">22/12/2026 · 09:42</div></td><td><span class="strong">Router MikroTik hEX</span><div class="muted">S/N: C8A91F2D · QR: EQ-00451</div></td><td><b>1 und.</b></td><td><span class="strong">Jhonny Cristhian Quintana</span><div class="muted">Técnico</div></td><td>Instalación cliente<div class="muted">OT-2026-0184</div></td><td><span class="source">Registro de almacén</span></td><td>Asignación a técnico</td><td><span class="tag pending">Pendiente de devolución</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+    <tr data-status="Entregado" data-origin="Aplicación móvil" data-type="Instalación"><td><b>SA-2026-0027</b><div class="muted">22/12/2026 · 08:56</div></td><td><span class="strong">Cable UTP Cat 6</span><div class="muted">SKU: CAB-UTP-001</div></td><td><b>120 m</b></td><td><span class="strong">Luis Alberto Huamán</span><div class="muted">Técnico</div></td><td>Instalación FTTH<div class="muted">OT-2026-0181</div></td><td><span class="source">Aplicación móvil</span></td><td>Instalación</td><td><span class="tag done">Entregado</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+    <tr data-status="Devuelto" data-origin="Almacén" data-type="Préstamo"><td><b>SA-2026-0026</b><div class="muted">21/12/2026 · 16:20</div></td><td><span class="strong">OTDR portátil</span><div class="muted">S/N: OTDR-00983 · QR: EQ-00102</div></td><td><b>1 und.</b></td><td><span class="strong">María Fernanda Soto</span><div class="muted">Supervisora</div></td><td>Diagnóstico de red<div class="muted">Uso operativo</div></td><td><span class="source">Registro de almacén</span></td><td>Préstamo</td><td><span class="tag done">Devuelto</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+    <tr data-status="Pendiente de devolución" data-origin="Aplicación móvil" data-type="Asignación a técnico"><td><b>SA-2026-0025</b><div class="muted">21/12/2026 · 11:08</div></td><td><span class="strong">ONU/ONT GPON</span><div class="muted">S/N: HWTC9A1183 · QR: EQ-00521</div></td><td><b>2 und.</b></td><td><span class="strong">Carlos Eduardo Rojas</span><div class="muted">Técnico</div></td><td>Instalaciones programadas<div class="muted">2 órdenes de trabajo</div></td><td><span class="source">Aplicación móvil</span></td><td>Asignación a técnico</td><td><span class="tag pending">Pendiente de devolución</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+    <tr data-status="Entregado" data-origin="Almacén" data-type="Consumo"><td><b>SA-2026-0024</b><div class="muted">20/12/2026 · 14:32</div></td><td><span class="strong">Conectores SC/APC</span><div class="muted">SKU: CON-SCAPC</div></td><td><b>30 und.</b></td><td><span class="strong">Jhonny Cristhian Quintana</span><div class="muted">Técnico</div></td><td>Mantenimiento de red<div class="muted">OT-2026-0172</div></td><td><span class="source">Registro de almacén</span></td><td>Consumo</td><td><span class="tag done">Entregado</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+    <tr data-status="Pendiente de devolución" data-origin="Almacén" data-type="Préstamo"><td><b>SA-2026-0023</b><div class="muted">20/12/2026 · 10:15</div></td><td><span class="strong">Fusionadora de fibra</span><div class="muted">S/N: FUS-00145 · QR: EQ-00077</div></td><td><b>1 und.</b></td><td><span class="strong">Pedro Miguel Salas</span><div class="muted">Técnico</div></td><td>Trabajo de campo<div class="muted">Devolución prevista: 23/12/2026</div></td><td><span class="source">Registro de almacén</span></td><td>Préstamo</td><td><span class="tag pending">Pendiente de devolución</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail(this)">Ver detalle</button></div></td></tr>
+   </tbody>
+  </table></div>
+  <div class="pagination"><div class="pageinfo" id="pageInfo">Mostrando 1–6 de 6 registros</div><div class="pages"><label>Filas por página <select id="pageSize" onchange="pageSize=+this.value;currentPage=1;renderPage()"><option>5</option><option selected>10</option><option>20</option></select></label><button class="btn small" id="prev" onclick="changePage(-1)">Anterior</button><b id="pageLabel">1 / 1</b><button class="btn small" id="next" onclick="changePage(1)">Siguiente</button></div></div>
+ </div>
+</div></main></div>
+
+<div class="modalback hidden" id="registerModal"><div class="modal">
+ <div class="modalhead"><div><span class="eyebrow">NUEVO MOVIMIENTO DE INVENTARIO</span><br><b>Registrar movimiento de almacén</b><div class="hint">Registra la entrega o retiro de productos y equipos, con su responsable y destino.</div></div><button class="close" onclick="closeRegister()">×</button></div>
+ <div class="modalbody">
+  <div class="movement-direction">
+   <div class="direction-heading"><span class="direction-kicker">OPERACIÓN DE INVENTARIO</span><b>¿Qué movimiento deseas registrar?</b><small>Selecciona el tipo de movimiento para cargar el formulario correspondiente.</small></div>
+   <div class="direction-options">
+    <button type="button" id="directionExit" class="direction-btn active" onclick="setMovementDirection('salida')"><span class="direction-icon">↗</span><span class="direction-copy"><b>Registrar salida</b><small>Retiro o entrega de productos</small></span><span class="direction-check">✓</span></button>
+    <button type="button" id="directionEntry" class="direction-btn" onclick="setMovementDirection('entrada')"><span class="direction-icon">↙</span><span class="direction-copy"><b>Registrar entrada</b><small>Devolución o ingreso al almacén</small></span><span class="direction-check">✓</span></button>
+   </div>
+  </div>
+  <div class="formsection"><h3>1. Información del movimiento</h3><div class="formgrid">
+   <div class="field"><label>Fecha y hora *</label><input type="datetime-local" value="2026-12-22T10:00"></div>
+   <div class="field"><label>Empresa *</label><select><option>COTAS PERÚ S.A.C.</option><option>Seleccionar empresa</option></select></div>
+   <div class="field"><label>Almacén de origen *</label><select><option>Almacén principal</option><option>Almacén secundario</option></select></div>
+   <div class="field" id="exitTypeField"><label>Motivo de salida *</label><select id="movementType" onchange="toggleReturn()"><option>Asignación a técnico</option><option>Uso operativo</option><option>Instalación</option><option>Préstamo</option><option>Consumo</option><option>Traslado</option><option>Baja / merma</option></select></div>
+   <div class="field"><label>Origen del registro</label><select><option>Registro de almacén</option><option>Aplicación móvil</option></select></div>
+   <div class="field"><label>Registrado por *</label><input id="registeredBy" value="Administrador general" readonly><small class="fieldnote">Se completa automáticamente con el usuario autenticado.</small></div>
+   <div class="field w4 staff-field" id="exitResponsibleField"><label>Retirado por / responsable *</label>
+    <div class="staff-picker">
+     <div class="staff-search"><input id="staffSearch" type="search" placeholder="Buscar personal por nombre, DNI, cargo o área..." autocomplete="off" oninput="searchStaff()" onfocus="searchStaff()"><span>⌕</span></div>
+     <div id="staffResults" class="staff-results hidden"></div>
+     <div class="selected-staff-wrap"><div class="selected-title">Personal seleccionado <span id="selectedCount">0</span></div><div id="selectedStaff" class="selected-staff"><div class="empty-selected">Aún no has seleccionado personal.</div></div></div>
+    </div>
+   </div>
+   <div class="field" id="exitDestinationField"><label>Destino</label><select><option>Trabajo de campo</option><option>Instalación de cliente</option><option>Mantenimiento de red</option><option>Uso interno</option><option>Otro</option></select></div>
+   <div class="field w4"><label>Motivo / observaciones *</label><textarea placeholder="Describe por qué se retira el producto y para qué será utilizado..."></textarea></div>
+  </div></div>
+  <div class="formsection hidden" id="entryReturnPanel"><h3>2. Seleccionar salida que se está devolviendo</h3><div class="hint">Busca el movimiento de salida original. Se mostrarán sus productos pendientes de devolución y las cantidades que aún deben retornar.</div><div class="product-picker"><div class="product-search"><input id="outgoingSearch" type="search" placeholder="Buscar por código de salida, producto, serie/QR o responsable..." oninput="searchOutgoing()" onfocus="searchOutgoing()"><span>⌕</span></div><div id="outgoingResults" class="product-results hidden"></div></div><div id="outgoingSelected" class="outgoing-selected hidden"><div class="outgoing-record-head"><div><span class="record-kicker">MOVIMIENTO DE ORIGEN</span><b id="outgoingTitle">Salida original · SA-2026-0025</b><small>Datos del registro que respalda esta entrada de devolución.</small></div><span class="record-status" id="outgoingStatus">Pendiente de devolución</span></div>
+    <div class="outgoing-meta-grid">
+     <div class="outgoing-meta"><span class="meta-icon">P</span><div><small>Responsable que retiró</small><b id="outgoingPerson">—</b></div></div>
+     <div class="outgoing-meta"><span class="meta-icon">F</span><div><small>Fecha de salida</small><b id="outgoingDate">—</b></div></div>
+     <div class="outgoing-meta"><span class="meta-icon">D</span><div><small>Destino</small><b id="outgoingDestination">—</b></div></div>
+     <div class="outgoing-meta"><span class="meta-icon">U</span><div><small>Registrado por</small><b id="outgoingRegistrar">—</b></div></div>
+     <div class="outgoing-meta"><span class="meta-icon">A</span><div><small>Almacén</small><b id="outgoingWarehouse">—</b></div></div>
+     <div class="outgoing-meta"><span class="meta-icon">R</span><div><small>Referencia</small><b id="outgoingReference">—</b></div></div>
+    </div><div class="selected-products-head"><b>Productos que están retornando</b><span id="returnItemsCount">0 productos</span></div><div class="tablewrap"><table class="itemtable return-items-table"><thead><tr><th>PRODUCTO / EQUIPO</th><th>SKU</th><th>SERIE / QR</th><th>CANTIDAD QUE SALIÓ</th><th>STOCK ACTUAL EN ALMACÉN</th><th>CANTIDAD QUE INGRESA</th><th>UNIDAD</th><th>CONDICIÓN</th></tr></thead><tbody id="returnItems"></tbody></table></div><div class="field" style="margin-top:12px"><label>Observaciones de la devolución</label><textarea placeholder="Indica el estado del equipo, accesorios faltantes o cualquier observación..."></textarea></div></div><div class="notice" id="entryNoSelection">Selecciona una salida para cargar los productos que pueden ingresar nuevamente al almacén.</div></div>
+  <div class="formsection" id="exitProductsSection"><h3>2. Productos y equipos retirados</h3>
+   <div class="hint">Busca el producto o equipo en el inventario. Al seleccionarlo, sus datos se incorporarán automáticamente a la lista de salida.</div>
+   <div class="product-picker">
+    <div class="product-search"><input id="productSearch" type="search" placeholder="Buscar por nombre, SKU, marca, modelo o número de serie..." autocomplete="off" oninput="searchProducts()" onfocus="searchProducts()"><span>⌕</span></div>
+    <div id="productResults" class="product-results hidden"></div>
+   </div>
+   <div class="selected-products-head"><b>Productos seleccionados para esta salida</b><span id="productCount">0 productos</span></div>
+   <div class="tablewrap"><table class="itemtable selected-products-table"><thead><tr><th>PRODUCTO / EQUIPO</th><th>SKU</th><th>SERIE / QR</th><th>STOCK DISPONIBLE</th><th>CANTIDAD A RETIRAR</th><th>UNIDAD</th><th></th></tr></thead><tbody id="items"><tr id="emptyProducts"><td colspan="7" class="empty-products">Busca y selecciona al menos un producto del inventario.</td></tr></tbody></table></div>
+  </div>
+  <div class="formsection" id="returnSection"><h3>3. Control de devolución</h3><div class="formgrid">
+   <div class="field"><label>¿Requiere devolución?</label><select><option>Sí</option><option>No</option></select></div>
+   <div class="field"><label>Fecha prevista de devolución</label><input type="date" value="2026-12-26"></div>
+   <div class="field w2"><label>Condición al entregar</label><select><option>Operativo / nuevo</option><option>Operativo / usado</option><option>Con observaciones</option></select></div>
+  </div></div>
+ </div>
+ <div class="modalfoot"><button class="btn" onclick="closeRegister()">Cancelar</button><button class="btn primary" id="confirmMovementBtn" onclick="confirmMovement()">Confirmar salida</button></div>
+</div></div>
+
+<div class="modalback hidden" id="detailModal"><div class="modal" style="width:min(850px,100%)">
+ <div class="modalhead"><div><span class="eyebrow">CONSULTA DE MOVIMIENTO</span><br><b id="detailTitle">Salida SA-2026-0028</b><div class="hint">Detalle del movimiento de inventario</div></div><button class="close" onclick="closeDetail()">×</button></div>
+ <div class="modalbody">
+  <div class="detailgrid">
+   <div class="detailbox"><div class="sectiontitle">Información de la salida</div>
+    <div class="detailrow"><span>Fecha y hora</span><b>22/12/2026 · 09:42</b></div><div class="detailrow"><span>Tipo de salida</span><b>Asignación a técnico</b></div><div class="detailrow"><span>Origen</span><b>Registro de almacén</b></div><div class="detailrow"><span>Almacén</span><b>Almacén principal</b></div><div class="detailrow"><span>Estado</span><span class="tag pending">Pendiente de devolución</span></div>
+   </div>
+   <div class="detailbox"><div class="sectiontitle">Responsable y destino</div>
+    <div class="detailrow"><span>Retirado por</span><b>Jhonny Cristhian Quintana</b></div><div class="detailrow"><span>Rol</span><b>Técnico</b></div><div class="detailrow"><span>Destino</span><b>Instalación cliente</b></div><div class="detailrow"><span>Orden de trabajo</span><b>OT-2026-0184</b></div><div class="detailrow"><span>Devolución prevista</span><b>26/12/2026</b></div>
+   </div>
+  </div>
+  <div class="detailbox" style="margin-top:13px"><div class="sectiontitle">Productos retirados</div><div class="tablewrap"><table style="min-width:0"><thead><tr><th>PRODUCTO</th><th>SKU</th><th>SERIE / QR</th><th>CANTIDAD</th><th>CONDICIÓN</th></tr></thead><tbody><tr><td><b>Router MikroTik hEX</b></td><td>RTR-MTK-HEX</td><td>C8A91F2D / EQ-00451</td><td>1 und.</td><td>Operativo / usado</td></tr></tbody></table></div></div>
+  <div class="detailgrid" style="margin-top:13px"><div class="detailbox"><div class="sectiontitle">Observaciones</div><div class="hint">Equipo retirado para instalación de cliente. Debe retornar si no se utiliza.</div></div><div class="detailbox"><div class="sectiontitle">Trazabilidad</div><div class="timeline"><div class="event"><b>Salida registrada</b><small>22/12/2026 09:42 · Administrador general</small></div><div class="event"><b>Entrega confirmada</b><small>22/12/2026 09:45 · Jefe de almacén</small></div></div></div></div>
+ </div>
+ <div class="modalfoot"><button class="btn" onclick="closeDetail()">Cerrar</button><button class="btn soft" onclick="alert('En producción se abrirá el flujo de registro de devolución.')">Registrar devolución</button><button class="btn primary" onclick="alert('En producción se generará el comprobante PDF de salida.')">↓ Comprobante PDF</button></div>
+</div></div>
+<script>
+
+const staffDirectory=[
+ {id:'p01',name:'Jhonny Cristhian Quintana Carhuaricra',dni:'71877361',role:'Desarrollador',area:'Sistemas',company:'COTAS PERÚ S.A.C.'},
+ {id:'p02',name:'Luis Alberto Huamán',dni:'70451236',role:'Técnico',area:'Operaciones',company:'COTAS PERÚ S.A.C.'},
+ {id:'p03',name:'María Fernanda Soto',dni:'74632109',role:'Supervisora',area:'Operaciones',company:'COTAS PERÚ S.A.C.'},
+ {id:'p04',name:'Carlos Eduardo Rojas',dni:'73981245',role:'Técnico',area:'Instalaciones',company:'COTAS PERÚ S.A.C.'},
+ {id:'p05',name:'Pedro Miguel Salas',dni:'71234567',role:'Técnico',area:'Mantenimiento',company:'COTAS PERÚ S.A.C.'},
+ {id:'p06',name:'Jefe de almacén',dni:'—',role:'Responsable de almacén',area:'Logística',company:'COTAS PERÚ S.A.C.'}
+];
+let selectedStaffIds=[];
+function staffInitials(name){return name.split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function searchStaff(){
+ const q=(document.getElementById('staffSearch').value||'').trim().toLowerCase();
+ const results=staffDirectory.filter(p=>!selectedStaffIds.includes(p.id)&&(!q||(p.name+' '+p.dni+' '+p.role+' '+p.area+' '+p.company).toLowerCase().includes(q)));
+ const box=document.getElementById('staffResults');
+ box.innerHTML=results.length?results.map(p=>`<button type="button" class="staff-result" onclick="selectStaff('${p.id}')"><span class="staff-avatar">${staffInitials(p.name)}</span><span><b>${p.name}</b><small>${p.role} · ${p.area} · DNI: ${p.dni}</small></span></button>`).join(''):'<div class="empty-selected">No se encontraron coincidencias.</div>';
+ box.classList.remove('hidden');
+}
+function selectStaff(id){
+ if(!selectedStaffIds.includes(id))selectedStaffIds.push(id);
+ document.getElementById('staffSearch').value='';
+ document.getElementById('staffResults').classList.add('hidden');
+ renderSelectedStaff();
+}
+function removeStaff(id){selectedStaffIds=selectedStaffIds.filter(x=>x!==id);renderSelectedStaff()}
+function renderSelectedStaff(){
+ const target=document.getElementById('selectedStaff');
+ document.getElementById('selectedCount').textContent=selectedStaffIds.length;
+ if(!selectedStaffIds.length){target.innerHTML='<div class="empty-selected">Aún no has seleccionado personal.</div>';return}
+ target.innerHTML=selectedStaffIds.map(id=>{const p=staffDirectory.find(x=>x.id===id);return `<div class="selected-person"><span class="staff-avatar">${staffInitials(p.name)}</span><span class="person-info"><b>${p.name}</b><small>${p.role} · ${p.area} · DNI: ${p.dni}</small></span><button type="button" onclick="removeStaff('${p.id}')" title="Quitar">×</button></div>`}).join('');
+}
+document.addEventListener('click',e=>{const picker=document.querySelector('.staff-picker');if(picker&&!picker.contains(e.target))document.getElementById('staffResults')?.classList.add('hidden')});
+
+
+let movementDirection='salida',selectedOutgoing=null;
+const outgoingMovements=[{id:'SA-2026-0028',person:'Jhonny Cristhian Quintana Carhuaricra',date:'22/12/2026 · 09:42',destination:'Instalación cliente',registrar:'Administrador general',warehouse:'Almacén principal',reference:'OT-2026-0184',status:'Pendiente de devolución',items:[{name:'Router MikroTik hEX',sku:'RTR-MTK-HEX',stock:12,serial:'C8A91F2D · EQ-00451',out:1,returned:0,unit:'und.'}]},{id:'SA-2026-0025',person:'Carlos Eduardo Rojas',date:'21/12/2026 · 11:08',destination:'Instalaciones programadas',registrar:'Jefe de almacén',warehouse:'Almacén principal',reference:'2 órdenes de trabajo',status:'Pendiente de devolución',items:[{name:'ONU/ONT GPON',sku:'ONU-GPON-001',stock:24,serial:'HWTC9A1183 · EQ-00521',out:2,returned:0,unit:'und.'}]},{id:'SA-2026-0023',person:'Pedro Miguel Salas',date:'20/12/2026 · 10:15',destination:'Trabajo de campo',registrar:'Administrador general',warehouse:'Almacén principal',reference:'Préstamo',status:'Pendiente de devolución',items:[{name:'Fusionadora de fibra',sku:'FUS-FIB-001',stock:3,serial:'FUS-00145 · EQ-00077',out:1,returned:0,unit:'und.'}]}];
+function setMovementDirection(d){movementDirection=d;document.getElementById('directionExit').classList.toggle('active',d==='salida');document.getElementById('directionEntry').classList.toggle('active',d==='entrada');['exitTypeField','exitResponsibleField','exitDestinationField','exitProductsSection','returnSection'].forEach(id=>document.getElementById(id)?.classList.toggle('hidden',d!=='salida'));document.getElementById('entryReturnPanel').classList.toggle('hidden',d==='salida');document.getElementById('confirmMovementBtn').textContent=d==='salida'?'Confirmar salida':'Confirmar entrada';document.querySelector('#registerModal .modalhead b').textContent=d==='salida'?'Registrar salida de almacén':'Registrar entrada al almacén';document.querySelector('#registerModal .modalhead .hint').textContent=d==='salida'?'Registra la entrega o retiro de productos y equipos, con su responsable y destino.':'Registra la devolución de productos o equipos vinculándola con su salida original.'}
+function searchOutgoing(){const q=(document.getElementById('outgoingSearch').value||'').trim().toLowerCase();const found=outgoingMovements.filter(m=>m.items.some(i=>i.out>i.returned)&&(!q||(m.id+' '+m.person+' '+m.items.map(i=>i.name+' '+i.serial).join(' ')).toLowerCase().includes(q)));const box=document.getElementById('outgoingResults');box.innerHTML=found.length?found.map(m=>`<button type="button" class="product-result" onclick="selectOutgoing('${m.id}')"><span><b>${m.id}</b><small>${m.person}</small></span><span><b>${m.items.map(i=>i.name).join(', ')}</b><small>Productos pendientes</small></span><span><b>${m.date}</b><small>Fecha de salida</small></span><span class="available">${m.status}</span></button>`).join(''):'<div class="empty-products">No hay salidas pendientes que coincidan con la búsqueda.</div>';box.classList.remove('hidden')}
+function selectOutgoing(id){selectedOutgoing=outgoingMovements.find(m=>m.id===id);if(!selectedOutgoing)return;document.getElementById('outgoingSearch').value='';document.getElementById('outgoingResults').classList.add('hidden');document.getElementById('outgoingSelected').classList.remove('hidden');document.getElementById('entryNoSelection').classList.add('hidden');document.getElementById('outgoingTitle').textContent='Salida original · '+selectedOutgoing.id;document.getElementById('outgoingStatus').textContent=selectedOutgoing.status;['person','date','destination','registrar','warehouse','reference'].forEach((k,i)=>document.getElementById(['outgoingPerson','outgoingDate','outgoingDestination','outgoingRegistrar','outgoingWarehouse','outgoingReference'][i]).textContent=selectedOutgoing[k]);document.getElementById('returnItemsCount').textContent=selectedOutgoing.items.length+' productos';document.getElementById('returnItems').innerHTML=selectedOutgoing.items.filter(i=>i.out>i.returned).map(i=>`<tr><td><b>${i.name}</b><small class="table-sub">Retirado: ${i.out} ${i.unit}</small></td><td>${i.sku||"—"}</td><td>${i.serial||"No serializado"}</td><td><b>${i.out} ${i.unit}</b></td><td><b class="stock-current">${i.stock??"—"} ${i.unit}</b></td><td><input class="return-qty" type="number" min="0" max="${i.out-i.returned}" value="${i.out-i.returned}"></td><td>${i.unit}</td><td><select class="return-condition"><option>Operativo</option><option>Con observaciones</option><option>Malogrado</option></select></td></tr>`).join('')}
+function confirmMovement(){if(movementDirection==='entrada'){if(!selectedOutgoing){alert('Selecciona primero la salida original que estás devolviendo.');return}const rows=[...document.querySelectorAll('#returnItems tr')];if(!rows.length||!rows.some(r=>Number(r.querySelector('input').value)>0)){alert('Ingresa al menos una cantidad devuelta.');return}for(const r of rows){const x=r.querySelector('input');if(Number(x.value)<0||Number(x.value)>Number(x.max)){alert('La cantidad que ingresa no puede superar la cantidad pendiente de devolución.');return}}alert('Devolución validada en esta maqueta. En producción se registrará la entrada, actualizará el stock y reducirá el pendiente de la salida original.')}else{if(!selectedProductIds.length){alert('Agrega al menos un producto o equipo a la salida.');return}alert('Salida validada en esta maqueta. En producción se registrará el movimiento y actualizará el stock.')}}
+document.addEventListener('click',e=>{const picker=document.querySelector('#entryReturnPanel .product-picker');if(picker&&!picker.contains(e.target))document.getElementById('outgoingResults')?.classList.add('hidden')});
+
+function openRegister(){setMovementDirection('salida');selectedOutgoing=null;document.getElementById('outgoingSelected').classList.add('hidden');document.getElementById('entryNoSelection').classList.remove('hidden');selectedStaffIds=[];renderSelectedStaff();selectedProductIds=[];document.getElementById('items').innerHTML='<tr id="emptyProducts"><td colspan="7" class="empty-products">Busca y selecciona al menos un producto del inventario.</td></tr>';updateProductCount();document.getElementById('registeredBy').value=window.currentUserName||'Administrador general';document.getElementById('registerModal').classList.remove('hidden')}
+function closeRegister(){document.getElementById('registerModal').classList.add('hidden')}
+const inventoryProducts=[
+ {id:'inv1',name:'Router MikroTik hEX',sku:'RTR-MTK-HEX',brand:'MikroTik',model:'hEX',stock:12,unit:'und.',serial:'C8A91F2D',qr:'EQ-00451',serialized:true},
+ {id:'inv2',name:'ONU/ONT GPON',sku:'ONU-GPON-001',brand:'Huawei',model:'HG8245',stock:24,unit:'und.',serial:'HWTC9A1183',qr:'EQ-00521',serialized:true},
+ {id:'inv3',name:'Cable UTP Cat 6',sku:'CAB-UTP-001',brand:'Genérico',model:'Cat 6',stock:850,unit:'m',serialized:false},
+ {id:'inv4',name:'Conectores SC/APC',sku:'CON-SCAPC',brand:'Genérico',model:'SC/APC',stock:340,unit:'und.',serialized:false},
+ {id:'inv5',name:'Fusionadora de fibra',sku:'FUS-FIB-001',brand:'Fujikura',model:'Fusionadora',stock:3,unit:'und.',serial:'FUS-00145',qr:'EQ-00077',serialized:true},
+ {id:'inv6',name:'OTDR portátil',sku:'OTDR-00983',brand:'OTDR',model:'Medidor óptico',stock:2,unit:'und.',serial:'OTDR-00983',qr:'EQ-00102',serialized:true}
+];
+let selectedProductIds=[];
+function searchProducts(){
+ const q=(document.getElementById('productSearch').value||'').trim().toLowerCase();
+ const found=inventoryProducts.filter(p=>!selectedProductIds.includes(p.id)&&(!q||(p.name+' '+p.sku+' '+p.brand+' '+p.model+' '+(p.serial||'')+' '+(p.qr||'')).toLowerCase().includes(q)));
+ const box=document.getElementById('productResults');
+ box.innerHTML=found.length?found.map(p=>`<button type="button" class="product-result" onclick="addInventoryProduct('${p.id}')"><span><b>${p.name}</b><small>${p.brand} · ${p.model}</small></span><span><b>${p.sku}</b><small>SKU</small></span><span><b>${p.serial||'No serializado'}</b><small>${p.qr||'Sin QR'}</small></span><span class="available">${p.stock} ${p.unit}<small>Stock</small></span></button>`).join(''):'<div class="empty-products">No se encontraron productos disponibles.</div>';
+ box.classList.remove('hidden');
+}
+function addInventoryProduct(id){
+ const p=inventoryProducts.find(x=>x.id===id);if(!p||selectedProductIds.includes(id))return;
+ selectedProductIds.push(id);
+ const empty=document.getElementById('emptyProducts');if(empty)empty.remove();
+ const tr=document.createElement('tr');tr.dataset.productId=p.id;
+ tr.innerHTML=`<td><span class="product-name">${p.name}</span><span class="product-sub">${p.brand} · ${p.model}</span></td><td>${p.sku}</td><td>${p.serial||'—'}${p.qr?'<span class="product-sub">'+p.qr+'</span>':''}</td><td><span class="stock-value">${p.stock} ${p.unit}</span></td><td><input type="number" min="1" max="${p.stock}" value="1" aria-label="Cantidad a retirar"></td><td>${p.unit}</td><td><button type="button" class="iconbtn" onclick="removeInventoryProduct('${p.id}')">×</button></td>`;
+ document.getElementById('items').appendChild(tr);
+ document.getElementById('productSearch').value='';document.getElementById('productResults').classList.add('hidden');updateProductCount();
+}
+function removeInventoryProduct(id){
+ selectedProductIds=selectedProductIds.filter(x=>x!==id);
+ document.querySelector(`#items tr[data-product-id="${id}"]`)?.remove();
+ if(!selectedProductIds.length)document.getElementById('items').innerHTML='<tr id="emptyProducts"><td colspan="7" class="empty-products">Busca y selecciona al menos un producto del inventario.</td></tr>';
+ updateProductCount();
+}
+function updateProductCount(){document.getElementById('productCount').textContent=selectedProductIds.length+' '+(selectedProductIds.length===1?'producto':'productos')}
+document.addEventListener('click',e=>{const picker=document.querySelector('.product-picker');if(picker&&!picker.contains(e.target))document.getElementById('productResults')?.classList.add('hidden')});
+function toggleReturn(){const t=document.getElementById('movementType').value;document.getElementById('returnSection').classList.toggle('hidden',t==='Consumo'||t==='Baja / merma')}
+function openDetail(btn){
+ const row=btn.closest('tr'),cells=row.children;
+ const code=cells[0].querySelector('b')?.textContent||'';
+ const product=cells[1].querySelector('.strong')?.textContent||'';
+ const meta=cells[1].querySelector('.muted')?.textContent||'';
+ const qty=cells[2].innerText.trim(),person=cells[3].querySelector('.strong')?.textContent||'';
+ const role=cells[3].querySelector('.muted')?.textContent||'';
+ const destination=cells[4].innerText.trim(),origin=cells[5].innerText.trim();
+ const type=cells[6].innerText.trim(),status=cells[7].innerText.trim();
+ document.getElementById('detailTitle').textContent='Salida '+code;
+ const modal=document.getElementById('detailModal');
+ modal.querySelector('.modalbody').dataset.selectedCode=code;
+ const boxes=modal.querySelectorAll('.detailbox');
+ const first=boxes[0];
+ first.querySelectorAll('.detailrow b').forEach((b,i)=>{if(i===1)b.textContent=type;if(i===2)b.textContent=origin;if(i===4)b.textContent=status});
+ const second=boxes[1];
+ const vals=second.querySelectorAll('.detailrow b');
+ if(vals[0])vals[0].textContent=person;
+ if(vals[1])vals[1].textContent=role;
+ if(vals[2])vals[2].textContent=destination.split('\\n')[0];
+ if(vals[3])vals[3].textContent=(destination.split('\\n')[1]||'Sin referencia').trim();
+ const productTable=modal.querySelector('.detailbox table tbody');
+ if(productTable)productTable.innerHTML='<tr><td><b>'+product+'</b></td><td>—</td><td>'+meta+'</td><td>'+qty+'</td><td>Según registro</td></tr>';
+ modal.classList.remove('hidden');
+}
+function closeDetail(){document.getElementById('detailModal').classList.add('hidden')}
+let currentPage=1,pageSize=10,activeStatus='';
+function setChip(status){activeStatus=status;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));event.currentTarget.classList.add('active');applyFilters()}
+function clearFilters(){['search','origin','status','type'].forEach(id=>document.getElementById(id).value='');activeStatus='';document.querySelectorAll('.chip').forEach((x,i)=>x.classList.toggle('active',i===0));applyFilters()}
+function applyFilters(){currentPage=1;const q=document.getElementById('search').value.toLowerCase(),o=document.getElementById('origin').value,s=document.getElementById('status').value,t=document.getElementById('type').value;document.querySelectorAll('#outTable tbody tr').forEach(r=>{const ok=(!q||r.innerText.toLowerCase().includes(q))&&(!o||r.dataset.origin===o)&&(!s||r.dataset.status===s)&&(!t||r.dataset.type===t)&&(!activeStatus||r.dataset.status===activeStatus);r.dataset.filtered=ok?'1':'0'});renderPage()}
+function renderPage(){const rows=[...document.querySelectorAll('#outTable tbody tr')],filtered=rows.filter(r=>r.dataset.filtered!=='0'),pages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,pages);filtered.forEach((r,i)=>r.style.display=(i>=(currentPage-1)*pageSize&&i<currentPage*pageSize)?'':'none');rows.filter(r=>r.dataset.filtered==='0').forEach(r=>r.style.display='none');const from=filtered.length?(currentPage-1)*pageSize+1:0,to=Math.min(currentPage*pageSize,filtered.length);document.getElementById('pageInfo').textContent='Mostrando '+from+'–'+to+' de '+filtered.length+' registros';document.getElementById('pageLabel').textContent=currentPage+' / '+pages;document.getElementById('prev').disabled=currentPage<=1;document.getElementById('next').disabled=currentPage>=pages}
+function changePage(n){currentPage=Math.max(1,currentPage+n);renderPage()}
+document.addEventListener('DOMContentLoaded',()=>{
+ applyFilters();
+ document.querySelectorAll('.modalback').forEach(back=>back.addEventListener('click',e=>{
+  if(e.target===back)back.classList.add('hidden');
+ }));
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')document.querySelectorAll('.modalback').forEach(m=>m.classList.add('hidden'));
+});
+</script>
+</body></html>

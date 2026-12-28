@@ -5,8 +5,18 @@
 @import '@fontsource/manrope/700.css';
 @import '@fontsource/manrope/800.css';
 
+:root {
+  /* Apariencia compacta equivalente al sistema visto al 75 % de zoom. */
+  --hisp-scale: 0.75;
+}
+
 @theme {
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 36rem;
+  --breakpoint-lg: 48rem;
+  --breakpoint-xl: 60rem;
+  --breakpoint-2xl: 72rem;
   --color-navy: #10243a;
   --color-navy-mid: #173056;
   --color-tech: #0c5d9a;
@@ -16,6 +26,10 @@
   --color-ink: #173056;
   --color-muted: #465a70;
   --color-line: #dbe6ef;
+}
+
+html {
+  font-size: calc(16px * var(--hisp-scale));
 }
 
 html,

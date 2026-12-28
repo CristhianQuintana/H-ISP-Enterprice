@@ -22,38 +22,62 @@ export class ApiClient {
     return this.send(path, 'PATCH', body)
   }
 
+  putJson(path: string, body: unknown): Promise<unknown> {
+    return this.send(path, 'PUT', body)
+  }
+
   deleteJson(path: string): Promise<unknown> {
     return this.send(path, 'DELETE')
   }
 
-  private async send(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', body?: unknown): Promise<unknown> {
-    if (!path.startsWith('/')) {
-      throw new Error('API path must start with /.')
-    }
+  postForm(path: string, body: FormData): Promise<unknown> {
+    return this.send(path, 'POST', body, true)
+  }
 
-    const headers: Record<string, string> = { Accept: 'application/json' }
-    if (method !== 'GET') {
-      headers['Content-Type'] = 'application/json'
-      const csrf = readCookie('hisp_csrf')
-      if (csrf) {
-        headers['x-csrf-token'] = csrf
-      }
-    }
+  async getBlob(path: string): Promise<Blob> {
+    const response = await this.request(path, 'GET')
+    return response.blob()
+  }
 
-    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-      method,
-      credentials: 'include',
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+  async postBlob(path: string, body: unknown): Promise<{ blob: Blob; fileName: string | null }> {
+    const response = await this.request(path, 'POST', body)
+    const disposition = response.headers.get('Content-Disposition') ?? ''
+    const match = /filename="([^"]+)"/.exec(disposition)
+    return { blob: await response.blob(), fileName: match?.[1] ?? null }
+  }
 
-    if (!response.ok) {
-      throw await ApiError.fromResponse(response)
-    }
+  private async send(path: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', body?: unknown, form = false): Promise<unknown> {
+    const response = await this.request(path, method, body, form)
     if (response.status === 204) {
       return null
     }
     return response.json() as Promise<unknown>
+  }
+
+  private async request(path: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', body?: unknown, form = false): Promise<Response> {
+    if (!path.startsWith('/')) {
+      throw new Error('API path must start with /.')
+    }
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (method !== 'GET') {
+      const csrf = readCookie('hisp_csrf')
+      if (csrf) {
+        headers['x-csrf-token'] = csrf
+      }
+      if (!form) {
+        headers['Content-Type'] = 'application/json'
+      }
+    }
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      method,
+      credentials: 'include',
+      headers,
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
+    })
+    if (!response.ok) {
+      throw await ApiError.fromResponse(response)
+    }
+    return response
   }
 }
 

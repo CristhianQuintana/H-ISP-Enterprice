@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Registrar personal</title>
+<style>
+:root{--navy:#102b45;--blue:#12658d;--blue2:#187da5;--ink:#172f43;--muted:#71808d;--line:#e2e9ee;--bg:#f3f7f9;--pale:#edf5f8;--green:#16836a;--shadow:0 12px 32px rgba(18,45,67,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.02em;color:var(--navy);font-size:17px}.brand small{display:block;font-size:9px;letter-spacing:.22em;color:#a66e3d;font-weight:700}.user{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.avatar{width:35px;height:35px;border-radius:50%;background:#12658d;color:white;display:grid;place-items:center;font-weight:700}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 62px)}aside{background:linear-gradient(160deg,#071e36,#0d2b49 70%,#071a30);color:#eaf3fa;padding:24px 14px}aside .section{font-size:10px;letter-spacing:.1em;color:#9fb5c8;font-weight:800;margin:20px 10px 8px}aside a{display:block;color:#dce8f2;text-decoration:none;padding:10px 12px;border-radius:8px;margin:3px 0}aside a.active{background:#ffffff25;border:1px solid #ffffff18}main{padding:28px;max-width:1600px;width:100%;margin:auto}.back{color:var(--blue);font-weight:650;text-decoration:none;display:inline-flex;gap:7px;margin-bottom:14px}.pagehead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--blue);text-transform:uppercase}.pagehead h1{font-size:27px;letter-spacing:-.04em;margin:4px 0;color:var(--navy)}.pagehead p{color:var(--muted);margin:0}.progressbox{background:linear-gradient(105deg,#0d4268 0%,#105d86 56%,#14769a 100%);border:1px solid #0d5279;border-radius:14px;padding:12px 16px;width:74.25%;box-shadow:0 7px 19px rgba(12,62,94,.16);position:relative;overflow:hidden;margin-top:14px}.progressbox:before{content:"";position:absolute;right:7%;top:-105px;width:220px;height:220px;border:1px solid rgba(255,255,255,.13);border-radius:50%;pointer-events:none}.progressbox:after{content:"";position:absolute;right:18%;bottom:-125px;width:170px;height:170px;border:1px solid rgba(255,255,255,.10);border-radius:50%;pointer-events:none}.progress-layout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(240px,2.2fr) auto;align-items:center;gap:19px;position:relative;z-index:1}.progress-head{display:flex;align-items:center;gap:10px}.progress-label{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:850;letter-spacing:.01em;color:#ffffff}.progress-icon{width:31px;height:31px;border-radius:9px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);color:#ffffff;display:grid;place-items:center;font-size:15px;box-shadow:0 3px 8px rgba(18,87,119,.06)}.progress-caption{font-size:9px;color:rgba(255,255,255,.72);margin-top:2px;font-weight:500}.progress-track-wrap{min-width:0}.progress-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:rgba(255,255,255,.76);margin-bottom:6px}.progress-meta strong{color:#ffffff;font-weight:750}.progressline{height:9px;border-radius:20px;background:rgba(255,255,255,.2);overflow:hidden;position:relative;box-shadow:inset 0 1px 2px rgba(18,45,67,.07)}.progressline span{height:100%;display:block;width:0;background:linear-gradient(90deg,#8dd9ed 0%,#b5f0e4 100%);border-radius:20px;transition:width .5s cubic-bezier(.2,.75,.25,1);position:relative;box-shadow:0 0 12px rgba(26,145,157,.2)}.progressline span:after{content:"";position:absolute;right:0;top:0;height:100%;width:35px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55));border-radius:20px}.progress-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}.progress-steps i{height:2px;border-radius:5px;background:rgba(255,255,255,.2);transition:background .3s}.progress-steps i.done{background:#239a9b}.progress-value{font-size:23px;line-height:1;font-weight:900;letter-spacing:-.055em;color:#ffffff;font-variant-numeric:tabular-nums;min-width:65px;text-align:right}.progress-status{font-size:9px;color:rgba(255,255,255,.72);text-align:right;margin-top:3px}.progress-steps i.done{background:#b5f0e4}
+.form-shell{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.form-content{padding:22px}.section-card{border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px;background:#fff}.section-title{display:flex;align-items:center;gap:12px;margin-bottom:17px}.num{width:30px;height:30px;border-radius:9px;background:#eaf4f8;color:var(--blue);display:grid;place-items:center;font-size:11px;font-weight:800}.section-title h2{font-size:15px;margin:0;font-weight:800;color:var(--navy);letter-spacing:-.01em}.section-title p{font-size:11px;color:var(--muted);margin:2px 0 0}.section-title .line{height:1px;background:var(--line);flex:1;margin-left:8px}
+.identity-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}.photo-panel{border:1px dashed #bfd0da;border-radius:13px;background:linear-gradient(180deg,#f8fbfc,#f0f6f8);padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:290px}.photo-preview{width:142px;height:160px;border-radius:12px;background:#e5eef2;border:1px solid #d7e3e9;display:grid;place-items:center;overflow:hidden;margin:4px 0 12px;color:#6c8797}.photo-preview img{width:100%;height:100%;object-fit:cover}.photo-panel strong{font-size:13px;color:var(--navy)}.photo-panel small{font-size:11px;color:var(--muted);margin:4px 0 13px}.upload{border:1px solid #cbdbe3;color:var(--blue);background:#fff;border-radius:8px;padding:9px 13px;font-weight:700;font-size:12px}.photo-panel .hint{margin-top:auto;padding-top:14px;font-size:10px;color:#82919c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}.grid.three{grid-template-columns:1fr 1fr 1.35fr}.field{min-width:0}.field label{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:750;color:#40586a;margin-bottom:6px}.field label em{font-style:normal;color:#9aa8b1;font-size:10px;font-weight:500}.field input,.field select,.field textarea{width:100%;border:1px solid #d7e1e7;background:#fff;border-radius:8px;height:39px;padding:0 11px;color:var(--ink);outline:none;transition:border .2s,box-shadow .2s}.field textarea{height:76px;padding:10px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#2582a6;box-shadow:0 0 0 3px #2582a615}.field input::placeholder{color:#a7b2ba}.field .readonly{background:#f5f8fa;color:#617583}
+.doc-row{display:grid;grid-template-columns:190px minmax(170px,1fr) auto;gap:10px;align-items:end}.btn{border:1px solid #c8d9e2;background:#fff;color:var(--blue);border-radius:8px;padding:10px 14px;font-weight:750;font-size:12px;white-space:nowrap}.btn.primary{background:linear-gradient(135deg,#12658d,#187da5);color:#fff;border:0;box-shadow:0 5px 12px #12658d22}.btn:disabled{opacity:.45;cursor:not-allowed}.notice{background:#f2f8fa;border:1px solid #dfebf0;color:#647987;padding:10px 12px;border-radius:8px;font-size:11px;margin-top:12px}.status{display:inline-flex;align-items:center;gap:6px;color:#16785f;font-weight:700}.dot{width:7px;height:7px;border-radius:50%;background:#1aa17d}
+.subheading{font-size:12px;font-weight:800;color:#31536a;margin:4px 0 12px}
+.schedule{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.day{border:1px solid var(--line);border-radius:10px;padding:11px;background:#fbfdfe}.daytop{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font-weight:750;font-size:12px}.day input[type=checkbox]{accent-color:var(--blue)}.day .field input{height:32px;font-size:11px}.day.off{background:#f7f9fa;color:#9aa6ae}.day.off .times{opacity:.35;pointer-events:none}
+.switchrow{display:flex;align-items:center;gap:9px;font-size:12px;color:#536b7b}.switchrow input{accent-color:var(--blue)}
+.footer{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:#fbfcfd;border-top:1px solid var(--line)}.footer small{color:var(--muted)}.actions{display:flex;gap:9px}
+.toast{position:fixed;right:24px;bottom:24px;background:#102f48;color:white;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:1050px){.layout{grid-template-columns:190px 1fr}main{padding:20px}.identity-layout{grid-template-columns:190px 1fr}.schedule{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.progressbox{width:100%}.progress-layout{grid-template-columns:1fr auto;gap:14px}.progress-track-wrap{grid-column:1/-1;grid-row:2}.progress-value{font-size:25px}}\n@media(max-width:760px){.progressbox{width:100%;padding:11px 13px}.progress-layout{grid-template-columns:1fr auto;gap:11px}.progress-head{gap:8px}.progress-icon{width:29px;height:29px}.progress-label{font-size:10px}.progress-value{font-size:21px}aside{display:none}.layout{display:block}.topbar{padding:0 16px}main{padding:16px}.pagehead{display:block}.progressbox{margin-top:15px}.identity-layout{grid-template-columns:1fr}.photo-panel{min-height:auto}.photo-preview{width:110px;height:120px}.doc-row{grid-template-columns:1fr 1fr}.doc-row .btn{grid-column:1/-1}.grid,.grid.three{grid-template-columns:1fr}.schedule{grid-template-columns:1fr 1fr}.footer{gap:12px;flex-direction:column;align-items:stretch}.actions{justify-content:flex-end}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">ISONet<small>CORPORATION</small></div><div class="user"><span>H-ISP</span><div class="avatar">AG</div><div><strong style="color:#20394c">desarrolladorcotas</strong><br>Administrador general</div></div></header>
+<div class="layout">
+<aside>
+  <div class="section">GENERAL</div><a>⌂ &nbsp; Inicio</a><a>▦ &nbsp; Dashboard</a>
+  <div class="section">GESTIÓN COMERCIAL</div><a>♧ &nbsp; Clientes</a><a>◇ &nbsp; Servicios y planes</a><a>▤ &nbsp; Contratos</a>
+  <div class="section">GESTIÓN DE PERSONAL Y OPERACIONES</div><a class="active">♙ &nbsp; Personal</a><a>▣ &nbsp; Tareas y órdenes de trabajo</a>
+  <div class="section">GESTIÓN LOGÍSTICA</div><a>⌂ &nbsp; Almacén e inventario</a>
+  <div class="section">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><a>▤ &nbsp; Proveedores</a><a>▧ &nbsp; Facturación</a><a>▱ &nbsp; Cobranza</a>
+  <div class="section">CONSULTAS Y CONTROL</div><a>▥ &nbsp; Reportes</a><a>♧ &nbsp; Centro de actividad</a>
+</aside>
+<main>
+<a class="back" href="#">← Volver al directorio de personal</a>
+<div class="pagehead"><div><div class="eyebrow">Gestión de personas</div><h1>Registrar personal</h1><p>Completa la ficha personal y laboral del trabajador.</p></div><div class="progressbox">
+ <div class="progress-layout">
+  <div class="progress-head">
+   <span class="progress-icon" aria-hidden="true">✓</span>
+   <div><div class="progress-label">Avance del registro</div><div class="progress-caption">Completa los datos requeridos para habilitar el registro.</div></div>
+  </div>
+  <div class="progress-track-wrap">
+   <div class="progress-meta"><span id="progressStatus">Preparando ficha</span><strong id="progressCount">0 de 4 campos obligatorios</strong></div>
+   <div class="progressline"><span id="progressBar"></span></div>
+   <div class="progress-steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div><div class="progress-value" id="progressText">0%</div><div class="progress-status">Completado</div></div>
+ </div>
+</div></div>
+<form class="form-shell" id="employeeForm">
+<div class="form-content">
+<section class="section-card">
+ <div class="section-title"><span class="num">01</span><div><h2>Identificación personal</h2><p>Fotografía e identidad del trabajador.</p></div><div class="line"></div></div>
+ <div class="identity-layout">
+  <div class="photo-panel">
+   <div class="photo-preview" id="photoPreview"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.8-4 3.2-6 7.5-6s6.7 2 7.5 6"/></svg></div>
+   <strong>Fotografía del personal</strong><small>JPG o PNG · Recomendado 600 × 700 px</small>
+   <label class="upload">＋ Seleccionar fotografía<input type="file" id="photo" accept="image/png,image/jpeg" hidden></label>
+   <div class="hint">La imagen se almacenará en el servidor y se asociará a la ficha del trabajador.</div>
+  </div>
+  <div>
+   <div class="subheading">Consulta de identidad</div>
+   <div class="doc-row">
+    <div class="field"><label>Tipo de documento <em>Obligatorio</em></label><select id="docType" required><option value="DNI">DNI</option><option>Carné de extranjería</option><option>Pasaporte</option></select></div>
+    <div class="field"><label>Número de documento <em>Obligatorio</em></label><input id="docNumber" placeholder="Ingrese el número" required maxlength="12"></div>
+    <button class="btn" type="button" id="reniecBtn">Consultar RENIEC</button>
+   </div>
+   <div class="notice" id="reniecNotice">La consulta se realiza desde el servidor. Los datos recibidos podrán revisarse y corregirse antes de guardar. Esta maqueta no se conecta a RENIEC.</div>
+   <div class="subheading" style="margin-top:19px">Datos de identidad</div>
+   <div class="grid">
+    <div class="field"><label>Nombres <em>Obligatorio</em></label><input name="firstName" placeholder="Nombres" required></div>
+    <div class="field"><label>Apellido paterno <em>Obligatorio</em></label><input name="lastName" placeholder="Apellido paterno" required></div>
+    <div class="field"><label>Apellido materno</label><input placeholder="Apellido materno"></div>
+    <div class="field"><label>Fecha de nacimiento</label><input type="date"></div>
+    <div class="field"><label>Sexo</label><select><option>No especificado</option><option>Masculino</option><option>Femenino</option></select></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="section-card">
+ <div class="section-title"><span class="num">02</span><div><h2>Información de contacto</h2><p>Medios de contacto y domicilio del trabajador.</p></div><div class="line"></div></div>
+ <div class="grid">
+  <div class="field"><label>Correo personal</label><input type="email" placeholder="nombre@correo.com"></div>
+  <div class="field"><label>Correo corporativo</label><input type="email" placeholder="nombre@cotasperu.com"></div>
+  <div class="field"><label>Teléfono personal</label><input type="tel" placeholder="+51 000 000 000"></div>
+  <div class="field"><label>Teléfono corporativo</label><input type="tel" placeholder="+51 000 000 000"></div>
+  <div class="field"><label>Departamento</label><select><option>Seleccionar departamento</option><option>Junín</option><option>Lima</option></select></div>
+  <div class="field"><label>Provincia</label><select><option>Seleccionar provincia</option><option>Huancayo</option></select></div>
+  <div class="field"><label>Distrito</label><input placeholder="Distrito"></div>
+  <div class="field"><label>Dirección</label><input placeholder="Dirección domiciliaria"></div>
+ </div>
+</section>
+<section class="section-card">
+ <div class="section-title"><span class="num">03</span><div><h2>Información laboral</h2><p>Empresa, puesto, vínculo y situación laboral.</p></div><div class="line"></div></div>
+ <div class="grid three">
+  <div class="field"><label>Empresa <em>Obligatorio</em></label><select required><option value="">Seleccionar empresa</option><option>COTAS PERÚ S.A.C.</option><option>ISONET S.R.L.</option></select></div>
+  <div class="field"><label>Cargo <em>Obligatorio</em></label><input placeholder="Ej. Técnico de instalaciones" required></div>
+  <div class="field"><label>Área</label><select><option>Sin área</option><option>Administración</option><option>Comercial</option><option>Operaciones</option><option>Tecnología</option></select></div>
+  <div class="field"><label>Fecha de ingreso</label><input type="date"></div>
+  <div class="field"><label>Tipo de vínculo laboral</label><select><option>Sin definir</option><option>Planilla</option><option>Contrato</option><option>Prácticas</option></select></div>
+  <div class="field"><label>Modalidad de trabajo</label><select><option>Sin definir</option><option>Presencial</option><option>Remoto</option><option>Híbrido</option></select></div>
+  <div class="field"><label>Estado laboral</label><select><option>Activo</option><option>Suspendido</option><option>Inactivo</option><option>Cesado</option></select></div>
+ </div>
+ <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn">＋ Agregar nueva área</button></div>
+</section>
+<section class="section-card">
+ <div class="section-title"><span class="num">04</span><div><h2>Remuneración</h2><p>Registro de remuneración y moneda.</p></div><div class="line"></div></div>
+ <div class="grid" style="max-width:680px">
+  <div class="field"><label>Monto del sueldo</label><input type="number" min="0" step=".01" placeholder="0.00"></div>
+  <div class="field"><label>Moneda</label><select><option>Sin definir</option><option>PEN – Soles</option><option>USD – Dólares</option></select></div>
+ </div>
+ <div class="notice">El acceso a la información remunerativa debe estar restringido mediante permisos específicos.</div>
+</section>
+<section class="section-card">
+ <div class="section-title"><span class="num">05</span><div><h2>Horario de trabajo</h2><p>Configura los días laborables y las horas correspondientes.</p></div><div class="line"></div></div>
+ <div class="schedule" id="schedule"></div>
+</section>
+<section class="section-card">
+ <div class="section-title"><span class="num">06</span><div><h2>Información complementaria</h2><p>Observaciones y vinculación con una cuenta del sistema.</p></div><div class="line"></div></div>
+ <div class="grid">
+  <div class="field"><label>Observaciones</label><textarea placeholder="Anotaciones adicionales sobre el trabajador..."></textarea></div>
+  <div>
+   <div class="field"><label>Cuenta de acceso vinculada</label><select><option>Sin cuenta vinculada</option><option>Vincular usuario existente</option></select></div>
+   <div class="notice" style="margin-top:10px">Usuario actual: Administrador General · desarrolladorcotas@gmail.com</div>
+  </div>
+ </div>
+</section>
+</div>
+<div class="footer"><small>Los campos obligatorios están identificados. Revisa la información antes de registrar.</small><div class="actions"><button class="btn" type="reset">Limpiar formulario</button><button class="btn primary" type="submit">Registrar personal →</button></div></div>
+</form>
+</main>
+</div>
+<div class="toast" id="toast">Vista de demostración: formulario validado visualmente.</div>
+<script>
+const days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const schedule=document.getElementById('schedule');
+days.forEach((d,i)=>{const el=document.createElement('div');el.className='day'+(i>4?' off':'');el.innerHTML=`<div class="daytop"><span>${d}</span><label class="switchrow"><input type="checkbox" ${i<5?'checked':''} aria-label="Día laborable ${d}"> Laborable</label></div><div class="times"><div class="field"><label>Entrada</label><input type="time" value="${i<5?'08:00':''}"></div><div class="field" style="margin-top:7px"><label>Salida</label><input type="time" value="${i<5?'17:00':''}"></div></div>`;const cb=el.querySelector('input[type=checkbox]');cb.addEventListener('change',()=>el.classList.toggle('off',!cb.checked));schedule.appendChild(el)});
+const form=document.getElementById('employeeForm');
+function updateProgress(){
+ const required=[...form.querySelectorAll('[required]')];
+ const done=required.filter(x=>x.value.trim()).length;
+ const pct=required.length?Math.round(done/required.length*100):0;
+ document.getElementById('progressText').textContent=pct+'%';
+ document.getElementById('progressBar').style.width=pct+'%';
+ document.getElementById('progressCount').textContent=`${done} de ${required.length} campos obligatorios`;
+ document.getElementById('progressStatus').textContent=pct===100?'Ficha lista para registrar':pct===0?'Completa los campos obligatorios':'Registro en preparación';
+ const steps=[...document.querySelectorAll('.progress-steps i')];
+ const active=Math.ceil((pct/100)*steps.length);
+ steps.forEach((step,index)=>step.classList.toggle('done',index<active));
+}
+form.addEventListener('input',updateProgress);form.addEventListener('change',updateProgress);
+document.getElementById('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=ev=>document.getElementById('photoPreview').innerHTML=`<img src="${ev.target.result}" alt="Vista previa de fotografía">`;reader.readAsDataURL(f)});
+document.getElementById('reniecBtn').addEventListener('click',()=>{const n=document.getElementById('docNumber').value.trim();const note=document.getElementById('reniecNotice');note.textContent=n?'Demostración: aquí se mostrará la respuesta del servicio RENIEC integrado en el backend. No se realiza una consulta real.':'Ingresa primero el número de documento para habilitar la consulta.';note.style.borderColor='#b9d7e4'});
+form.addEventListener('submit',e=>{e.preventDefault();const toast=document.getElementById('toast');toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)});
+form.addEventListener('reset',()=>setTimeout(updateProgress,0));updateProgress();
+</script>
+</body>
+</html>

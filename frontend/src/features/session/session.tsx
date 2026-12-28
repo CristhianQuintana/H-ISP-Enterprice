@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
+import { clearUserDrafts } from '../drafts/form-drafts.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 
 export interface CompanyOption {
@@ -9,14 +10,18 @@ export interface CompanyOption {
   isDefault: boolean
 }
 
+export type SessionPolicyMode = 'IDLE_TIMEOUT' | 'ABSOLUTE_TIMEOUT'
+
 export interface SessionState {
-  user: { id: string; email: string; firstName: string; lastName: string }
+  user: { id: string; email: string; firstName: string; lastName: string; photoUpdatedAt: string | null }
   activeCompanyId: string | null
   companies: CompanyOption[]
   permissions: string[]
   roles: Array<{ code: string; name: string; companyId: string | null }>
+  sessionPolicy: SessionPolicyMode
   idleTimeoutMs: number
   absoluteTimeoutMs: number
+  sessionTimeoutMs: number
 }
 
 type SessionLoad =
@@ -68,6 +73,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       load,
       refresh,
       signOut: async () => {
+        if (load.phase === 'ready') {
+          await clearUserDrafts(load.session.user.id).catch(() => undefined)
+        }
         try {
           await apiClient.postJson('/api/v1/auth/logout', {})
         } catch (error) {
@@ -109,13 +117,25 @@ export function parseSession(value: unknown): SessionState {
     throw new Error('La sesión recibida no tiene el formato esperado.')
   }
   return {
-    user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      photoUpdatedAt: typeof user.photoUpdatedAt === 'string' ? user.photoUpdatedAt : null,
+    },
     activeCompanyId: typeof value.activeCompanyId === 'string' ? value.activeCompanyId : null,
     companies: value.companies.filter(isCompany),
     permissions: value.permissions.filter((item): item is string => typeof item === 'string'),
     roles: value.roles.filter(isRole),
-    idleTimeoutMs: typeof value.idleTimeoutMs === 'number' ? value.idleTimeoutMs : 180_000,
-    absoluteTimeoutMs: typeof value.absoluteTimeoutMs === 'number' ? value.absoluteTimeoutMs : 0,
+    sessionPolicy: value.sessionPolicy === 'ABSOLUTE_TIMEOUT' ? 'ABSOLUTE_TIMEOUT' : 'IDLE_TIMEOUT',
+    idleTimeoutMs: typeof value.idleTimeoutMs === 'number' ? value.idleTimeoutMs : 1_800_000,
+    absoluteTimeoutMs: typeof value.absoluteTimeoutMs === 'number' ? value.absoluteTimeoutMs : 28_800_000,
+    sessionTimeoutMs: typeof value.sessionTimeoutMs === 'number'
+      ? value.sessionTimeoutMs
+      : (value.sessionPolicy === 'ABSOLUTE_TIMEOUT'
+        ? (typeof value.absoluteTimeoutMs === 'number' ? value.absoluteTimeoutMs : 28_800_000)
+        : (typeof value.idleTimeoutMs === 'number' ? value.idleTimeoutMs : 1_800_000)),
   }
 }
 

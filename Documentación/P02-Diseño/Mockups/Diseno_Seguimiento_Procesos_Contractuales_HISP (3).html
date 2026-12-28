@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H-ISP | Seguimiento de procesos contractuales</title>
+<style>
+:root{--navy:#102d47;--navy2:#174b68;--teal:#168f98;--tealbg:#edf8f8;--bg:#f2f6f9;--line:#e1e9ee;--muted:#82929d;--text:#365267;--white:#fff;--green:#21815e;--amber:#a86c1c;--red:#b64d4d;--blue:#28799a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);font-size:13px}.top{height:55px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px}.brand{font-size:12px;font-weight:800;letter-spacing:1.4px;color:var(--navy)}.user{display:flex;align-items:center;gap:10px;color:#647986;font-size:11px}.avatar{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:#17698b;color:white;font-weight:700}
+main{max-width:1600px;margin:auto;padding:24px 28px 45px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--teal);margin-bottom:8px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.heading h1{font-size:27px;line-height:1.2;margin:0 0 7px;color:var(--navy)}.heading p{margin:0;color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:#fff;color:#4d6677;padding:10px 14px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#123b58,#168d99);border:0;color:#fff;box-shadow:0 5px 14px #145d7620}.btn:hover{filter:brightness(.98);transform:translateY(-1px)}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-top:23px}.tab{padding:13px 27px 12px;font-size:12px;font-weight:700;color:#71828d;border-bottom:3px solid transparent;cursor:pointer}.tab.active{color:#147d91;border-color:var(--teal)}
+.subhead{display:flex;justify-content:space-between;align-items:center;margin:22px 0 15px;gap:15px}.subhead h2{font-size:16px;color:var(--navy);margin:0 0 4px}.subhead p{font-size:11px;color:var(--muted);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:19px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px 17px;min-height:88px;position:relative}.kpi label{font-size:10px;color:#84949e}.kpi strong{display:block;font-size:25px;color:var(--navy);margin:6px 0 2px}.kpi small{font-size:10px;color:#98a5ad}.kpi i{position:absolute;right:15px;top:14px;width:31px;height:31px;border-radius:9px;background:var(--tealbg);color:var(--teal);font-style:normal;display:grid;place-items:center;font-weight:800}
+.filters{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:1.8fr 1fr 1fr auto;gap:9px;margin-bottom:15px}.control{height:39px;width:100%;border:1px solid #dce5e9;border-radius:8px;background:#fff;padding:0 11px;color:#536d7d;font-size:11px;outline:none}.control:focus{border-color:#76b8bf;box-shadow:0 0 0 3px #168f9812}.search{position:relative}.search span{position:absolute;left:12px;top:10px;color:#91a0a8}.search input{padding-left:32px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.process{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:.15s}.process:hover{border-color:#a9cbd0;box-shadow:0 7px 22px #173e5b0c;transform:translateY(-1px)}.pc-top{padding:16px 17px 13px;display:flex;justify-content:space-between;gap:12px}.pc-code{font-size:9px;letter-spacing:.8px;color:#8b9aa3;font-weight:800}.pc-title{font-size:14px;color:var(--navy);font-weight:750;margin:6px 0 4px}.pc-sub{font-size:10px;color:#8797a1}.pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:750;white-space:nowrap;height:max-content}.pill:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}.green{background:#eaf6f0;color:var(--green)}.yellow{background:#fff5e8;color:var(--amber)}.red{background:#fff0ef;color:var(--red)}.gray{background:#f0f3f5;color:#71818b}.blue{background:#edf5fa;color:var(--blue)}
+.pc-flow{margin:0 17px 13px;background:#f7fafb;border:1px solid #edf1f3;border-radius:9px;padding:10px 11px;display:flex;justify-content:space-between;align-items:center;gap:10px}.pc-flow label{font-size:9px;color:#91a0a8;display:block;margin-bottom:4px}.pc-flow b{font-size:11px;color:#426176}.flow-mini{font-size:9px;color:#17838d;font-weight:750}
+.pc-stage{padding:0 17px 14px}.stage-line{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.stage-line b{font-size:11px;color:#38576c}.stage-line span{font-size:9px;color:#8998a1}.bar{height:6px;background:#eaf0f2;border-radius:10px;overflow:hidden}.bar span{height:100%;display:block;background:linear-gradient(90deg,#187b9c,#1da79d);border-radius:10px}.pc-meta{border-top:1px solid #edf1f3;padding:11px 17px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}.meta label{display:block;color:#9aa6ad;font-size:9px;margin-bottom:4px}.meta b{font-size:10px;color:#526d7e}.pc-bottom{border-top:1px solid #f0f3f5;padding:9px 17px;display:flex;justify-content:space-between;align-items:center}.next{font-size:10px;color:#758994}.next b{color:#3b5a70}.open-link{font-size:10px;color:#147f91;font-weight:750}
+.empty{display:none;padding:50px;text-align:center;color:#8797a1;background:#fff;border:1px solid var(--line);border-radius:12px}
+.overlay{display:none;position:fixed;inset:0;background:#0c243c70;backdrop-filter:blur(4px);z-index:30;align-items:center;justify-content:center;padding:18px}.modal{width:min(800px,100%);max-height:94vh;background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 70px #071b2e55}.modal-head{padding:21px 25px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.modal-head h2{font-size:20px;color:var(--navy);margin:0 0 5px}.modal-head p{font-size:11px;color:var(--muted);margin:0}.close{width:34px;height:34px;border:0;border-radius:8px;background:#f1f5f7;color:#627987;font-size:20px;cursor:pointer}.modal-body{padding:19px 25px;overflow:auto}.form-section{margin-bottom:19px}.form-section h3{font-size:12px;color:var(--navy);margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #edf1f3}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;font-size:10px;font-weight:750;color:#3c5a6e;margin-bottom:6px}.field.full{grid-column:1/-1}.hint{font-size:9px;color:#94a1a9;margin-top:5px}.modal-foot{padding:13px 25px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#fcfdfd}
+.drawer-back{display:none;position:fixed;inset:0;background:#0b243c66;backdrop-filter:blur(3px);z-index:35}.drawer{position:absolute;right:0;top:0;height:100%;width:min(760px,96vw);background:#f5f8fa;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s;box-shadow:-18px 0 55px #071b2e30}.drawer-back.open .drawer{transform:translateX(0)}.drawer-head{background:#fff;padding:19px 23px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start}.drawer-head h2{font-size:19px;color:var(--navy);margin:0 0 5px}.drawer-head p{font-size:10px;color:var(--muted);margin:0}.drawer-body{overflow:auto;padding:16px 19px;display:grid;gap:13px}.d-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}.d-card h3{font-size:12px;color:var(--navy);margin:0 0 12px}.d-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.d-field label{display:block;font-size:9px;color:#94a1a9;margin-bottom:4px}.d-field b{font-size:10px;color:#486477}.current-stage{border:1px solid #cde5e7;background:#f0f9f9;border-radius:11px;padding:14px}.current-stage .tag{font-size:9px;color:#16838d;font-weight:800;letter-spacing:.7px}.current-stage h3{margin:7px 0 5px;font-size:15px;color:var(--navy)}.current-stage p{font-size:10px;color:#718691;margin:0 0 12px}.stage-actions{display:flex;gap:8px;flex-wrap:wrap}.stage-list{display:grid;gap:8px}.stage{display:grid;grid-template-columns:29px 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid #edf1f3;border-radius:9px}.stage-num{width:27px;height:27px;border-radius:8px;background:#eef5f7;color:#34758c;display:grid;place-items:center;font-size:10px;font-weight:800}.stage.done .stage-num{background:#e9f6ef;color:#25815e}.stage.active{border-color:#a9d4d7;background:#f7fcfc}.stage b{display:block;font-size:10px;color:#3c5b70}.stage small{font-size:9px;color:#91a0a8}.stage-state{font-size:9px;color:#718894}.stage-content{display:grid;grid-template-columns:1fr 1fr;gap:9px}.content-item{border:1px solid #e8eef1;border-radius:9px;padding:11px}.content-item b{display:block;font-size:10px;color:#3e5d72;margin-bottom:5px}.content-item span{font-size:9px;color:#8999a2}.history{border-left:2px solid #dcebed;margin-left:6px;padding-left:17px}.event{position:relative;padding:0 0 13px}.event:before{content:"";position:absolute;left:-22px;top:1px;width:8px;height:8px;border-radius:50%;background:#16979a;border:2px solid #e6f4f4}.event b{font-size:10px;color:#3b5b70}.event p{font-size:9px;color:#94a1a9;margin:4px 0 0}.drawer-foot{background:#fff;border-top:1px solid var(--line);padding:12px 20px;display:flex;justify-content:space-between;gap:8px;align-items:center}.foot-note{font-size:9px;color:#8999a2}.toast{display:none;position:fixed;bottom:20px;right:22px;background:#173e5b;color:white;padding:11px 15px;border-radius:9px;font-size:11px;z-index:90}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.filters .search{grid-column:1/-1}.d-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){main{padding:18px 12px}.top{padding:0 13px}.heading{display:block}.heading .btn{margin-top:13px}.tab{padding:12px 12px;font-size:10px}.kpis{gap:8px}.kpi{padding:11px}.filters,.grid,.stage-content{grid-template-columns:1fr}.filters .search{grid-column:auto}.field.full{grid-column:auto}.modal-head,.modal-body,.modal-foot{padding-left:15px;padding-right:15px}.pc-meta{grid-template-columns:1fr 1fr}.d-grid{grid-template-columns:1fr 1fr}}
+
+.workspace{display:none;max-width:1600px;margin:0 auto;padding:22px 28px 42px}
+.workspace-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:16px}
+.ws-head-actions{display:flex;align-items:center;gap:9px}
+.ws-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:14px}
+.ws-summary label,.step-info-grid label{display:block;font-size:9px;color:#94a2aa;margin-bottom:5px;letter-spacing:.3px}
+.ws-summary b,.step-info-grid b{font-size:11px;color:#3e5c70}
+.timeline-card,.step-main,.side-card{background:#fff;border:1px solid var(--line);border-radius:13px}
+.timeline-card{padding:16px 18px;margin-bottom:14px}
+.timeline-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.timeline-title h2{font-size:14px;color:var(--navy);margin:0 0 4px}.timeline-title p{font-size:10px;color:var(--muted);margin:0}.timeline-title>span{font-size:10px;color:#16838d;font-weight:750}
+.timeline{display:flex;align-items:flex-start;position:relative;margin:20px 10px 3px;overflow-x:auto;padding-bottom:5px}
+.timeline:before{content:"";height:2px;background:#e4ecef;position:absolute;left:16px;right:16px;top:14px}
+.time-node{position:relative;z-index:1;flex:1;min-width:105px;text-align:center;cursor:pointer}
+.time-dot{width:29px;height:29px;border-radius:50%;border:2px solid #dce7eb;background:#fff;margin:0 auto 8px;display:grid;place-items:center;color:#91a2aa;font-size:10px;font-weight:800}
+.time-node.done .time-dot{background:#eaf6f0;border-color:#9ed2b8;color:#21815e}.time-node.active .time-dot{background:#eaf7f8;border:2px solid #168f98;color:#147e8d;box-shadow:0 0 0 4px #eaf7f8}
+.time-node b{display:block;font-size:9px;color:#607988;line-height:1.35;max-width:115px;margin:auto}.time-node.active b{color:#137f8e}.time-node small{display:block;font-size:8px;color:#9aa7ae;margin-top:4px}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;align-items:start}
+.step-main{padding:18px}.step-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.step-heading h2{font-size:19px;color:var(--navy);margin:0 0 5px}.step-heading p{font-size:10px;color:#84959e;margin:0;line-height:1.5}
+.step-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#f7fafb;border:1px solid #edf1f3;border-radius:9px;padding:12px;margin:15px 0 17px}
+.content-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:11px}.content-header h3{font-size:13px;color:var(--navy);margin:0 0 4px}.content-header p{font-size:9px;color:#91a0a8;margin:0}
+.dynamic-blocks{display:grid;gap:9px}.block-card{display:grid;grid-template-columns:35px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;border:1px solid #e8eef1;border-radius:10px}.block-icon{width:34px;height:34px;border-radius:9px;background:#edf7f8;color:#16838d;display:grid;place-items:center;font-size:16px}.block-copy b{font-size:11px;color:#3d5a6e}.block-copy p{font-size:9px;color:#81929c;line-height:1.45;margin:4px 0}.block-copy small{font-size:9px;color:#16838d}
+.step-footer{border-top:1px solid #edf1f3;margin-top:16px;padding-top:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}.step-side{display:grid;gap:12px}.side-card{padding:14px}.side-card h3{font-size:12px;color:var(--navy);margin:0 0 12px}.side-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #f0f3f5;font-size:9px;color:#8b9ba4}.side-row:last-child{border:0}.side-row b{font-size:9px;color:#486477}.person{display:flex;gap:9px;align-items:center}.person .avatar{width:32px;height:32px;font-size:10px}.person b{display:block;font-size:10px;color:#3d5b70}.person small{display:block;font-size:9px;color:#91a0a8;margin-top:3px}.activity{border-left:2px solid #dcebed;padding-left:13px;margin-left:4px;display:grid;gap:14px}.activity b{display:block;font-size:9px;color:#496578}.activity small{display:block;font-size:8px;color:#97a4ab;margin-top:4px}.text-btn{border:0;background:none;color:#16838d;font-weight:750;font-size:9px;padding:12px 0 0;cursor:pointer}
+.formalize{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 18px;background:#f1faf6;border:1px solid #cfe8dc;border-radius:12px;margin-top:14px}.formalize b{font-size:12px;color:#28694f}.formalize p{font-size:10px;color:#7e968b;margin:5px 0 0}
+@media(max-width:900px){.workspace-grid{grid-template-columns:1fr}.step-side{grid-template-columns:repeat(2,1fr)}.ws-summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.workspace{padding:16px 12px}.workspace-head{display:block}.ws-head-actions{margin-top:12px}.ws-summary{grid-template-columns:1fr 1fr}.step-info-grid{grid-template-columns:1fr}.block-card{grid-template-columns:34px 1fr}.block-card>.btn{grid-column:2;justify-self:start}.step-footer,.formalize{display:block}.step-footer .btn{margin-top:8px}.step-side{grid-template-columns:1fr}.timeline{margin-left:0;margin-right:0}}
+
+
+.card-actions{display:flex;align-items:center;gap:8px}.card-actions .btn{font-size:10px;padding:8px 12px}.detail-btn{background:#fff;border:1px solid var(--line);color:#426174}
+.lookup-row{display:grid;grid-template-columns:1fr auto;gap:8px}.lookup-result{margin-top:6px;border:1px solid #dce8ec;border-radius:8px;padding:10px;background:#f7fbfc;font-size:10px;color:#547080}
+.lookup-select{display:grid;grid-template-columns:1fr;gap:7px}.picker-results{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.picker-results button{border:1px solid #dce7eb;border-radius:7px;background:#f8fbfc;padding:7px 9px;color:#486578;font-size:9px;cursor:pointer}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.chip{background:#eaf5f6;color:#147c88;border-radius:20px;padding:5px 9px;font-size:9px}.chip button{border:0;background:none;color:inherit;margin-left:5px;cursor:pointer}
+.confirm-check{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #dce8eb;border-radius:9px;background:#f8fbfc;font-size:10px;line-height:1.6;color:#526d7d}.confirm-check input{margin-top:2px;accent-color:#117d91}
+.details-modal{max-width:780px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.detail-cell{padding:12px;border:1px solid #e8eef1;border-radius:9px}.detail-cell label{display:block;color:#91a0a8;font-size:9px;margin-bottom:5px}.detail-cell b{font-size:11px;color:#3e5d70}.detail-section{margin-top:18px}.detail-section h3{font-size:12px;color:var(--navy);margin:0 0 10px}.detail-flow{padding:13px;background:#f7fafb;border:1px solid #e8eef1;border-radius:9px;font-size:10px;color:#536f80}
+
+.autocomplete{position:relative}.autocomplete-menu{display:none;position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:220px;overflow:auto;background:#fff;border:1px solid #dce6eb;border-radius:10px;box-shadow:0 12px 30px rgba(16,45,71,.15);padding:5px}
+.autocomplete-menu.open{display:block}.autocomplete-option{display:flex;flex-direction:column;gap:3px;width:100%;border:0;background:#fff;text-align:left;padding:10px 11px;border-radius:7px;cursor:pointer;color:#365267}.autocomplete-option:hover{background:#eff7f8}.autocomplete-option strong{font-size:11px;font-weight:700}.autocomplete-option small{font-size:9px;color:#8797a0}.autocomplete-empty{padding:12px;color:#8797a0;font-size:10px}
+.selected-chips{margin-top:8px}.selected-flow{margin-top:9px;border:1px solid #cfe2e7;border-radius:10px;background:#f5fafb;padding:12px}.selected-flow-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.selected-flow h4{margin:0 0 4px;color:#173d56;font-size:12px}.selected-flow p{margin:0;color:#7e909a;font-size:9px}.flow-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.flow-meta div{background:#fff;border:1px solid #e5edf0;border-radius:7px;padding:8px}.flow-meta small{display:block;color:#8a9aa3;font-size:8px;margin-bottom:4px}.flow-meta b{font-size:10px;color:#3b5b6e}.flow-stage-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.flow-stage-list span{font-size:9px;background:#e9f3f5;color:#3c6878;border-radius:20px;padding:5px 8px}
+</style></head>
+<body>
+<header class="top"><div class="brand">H-ISP <span style="font-weight:400;color:#91a0a8;margin-left:8px">/ Gestión contractual</span></div><div class="user"><div class="avatar">AG</div><div><b>Administrador general</b><div style="font-size:9px;color:#9aa6ad">COTAS PERÚ S.A.C.</div></div></div></header>
+<main>
+<div class="eyebrow">GESTIÓN CONTRACTUAL</div>
+<div class="heading"><div><h1>Contratos</h1><p>Administra los contratos formalizados, los procesos previos y los flujos de trabajo contractuales.</p></div></div>
+<nav class="tabs"><div class="tab" onclick="tab(this,'Contratos')">Contratos</div><div class="tab active" onclick="tab(this,'Seguimiento')">Seguimiento</div><div class="tab" onclick="tab(this,'Configuración de flujos')">Configuración de flujos</div></nav>
+<div class="subhead"><div><h2>Procesos contractuales</h2><p>Gestiona negociaciones y trámites precontractuales. Al completar el flujo, el proceso podrá convertirse en un contrato formal.</p></div><button class="btn primary" onclick="openModal()">＋ Nuevo proceso contractual</button></div>
+<section class="kpis">
+<div class="kpi"><label>Procesos activos</label><strong>18</strong><small>En seguimiento actualmente</small><i>◷</i></div>
+<div class="kpi"><label>Esperando acción</label><strong>6</strong><small>Requieren intervención del responsable</small><i>!</i></div>
+<div class="kpi"><label>Con retraso</label><strong>3</strong><small>Fuera del plazo de su etapa</small><i>↗</i></div>
+<div class="kpi"><label>Listos para formalizar</label><strong>4</strong><small>Flujo completado, falta registrar contrato</small><i>✓</i></div>
+</section>
+<section class="filters">
+<div class="search"><span>⌕</span><input id="q" class="control" placeholder="Buscar por empresa, RUC, código o flujo..." oninput="filter()"></div>
+<select class="control" id="fstatus" onchange="filter()"><option value="">Todos los estados</option><option>En proceso</option><option>Pendiente de acción</option><option>Con retraso</option><option>Listo para formalizar</option></select>
+<select class="control" id="fflow" onchange="filter()"><option value="">Todos los flujos</option><option>Contratación de servicio</option><option>Acuerdo con proveedor</option><option>Convenio comercial</option></select>
+<button class="btn" onclick="clearFilter()">Limpiar filtros</button>
+</section>
+<section class="cards" id="cards">
+<article class="process" data-q="pc-2026-0021 telecomunicaciones andinas sac 20604567891 contratación de servicio" data-status="En proceso" data-flow="Contratación de servicio" >
+<div class="pc-top"><div><div class="pc-code">PROCESO PC-2026-0021</div><div class="pc-title">Telecomunicaciones Andinas S.A.C.</div><div class="pc-sub">RUC 20604567891 · Empresa contraparte</div></div><span class="pill green">En proceso</span></div>
+<div class="pc-flow"><div><label>FLUJO VINCULADO</label><b>Contratación de servicio</b></div><span class="flow-mini">6 etapas configuradas ↗</span></div>
+<div class="pc-stage"><div class="stage-line"><b>Etapa actual: Evaluación de propuesta</b><span>3 de 6 · 50%</span></div><div class="bar"><span style="width:50%"></span></div></div>
+<div class="pc-meta"><div class="meta"><label>Responsable actual</label><b>María Torres</b></div><div class="meta"><label>Próximo vencimiento</label><b>26/12/2026</b></div><div class="meta"><label>Inicio del proceso</label><b>15/12/2026</b></div></div>
+<div class="pc-bottom"><span class="next">Próxima acción: <b>Revisar propuesta económica</b></span><div class="card-actions"><button class="btn detail-btn" onclick="event.stopPropagation();openDetails(0)">ⓘ Detalle</button><button class="btn primary" onclick="event.stopPropagation();openDrawer(0)">↗ Seguimiento</button></div></div></article>
+<article class="process" data-q="pc-2026-0020 servicios tecnicos del centro sac 20486753091 acuerdo con proveedor" data-status="Con retraso" data-flow="Acuerdo con proveedor" >
+<div class="pc-top"><div><div class="pc-code">PROCESO PC-2026-0020</div><div class="pc-title">Servicios Técnicos del Centro S.A.C.</div><div class="pc-sub">RUC 20486753091 · Empresa contraparte</div></div><span class="pill red">Con retraso</span></div>
+<div class="pc-flow"><div><label>FLUJO VINCULADO</label><b>Acuerdo con proveedor</b></div><span class="flow-mini">5 etapas configuradas ↗</span></div>
+<div class="pc-stage"><div class="stage-line"><b>Etapa actual: Aprobación legal</b><span>4 de 5 · 80%</span></div><div class="bar"><span style="width:80%"></span></div></div>
+<div class="pc-meta"><div class="meta"><label>Responsable actual</label><b>Jorge Salazar</b></div><div class="meta"><label>Vencimiento de etapa</label><b style="color:var(--red)">20/12/2026</b></div><div class="meta"><label>Inicio del proceso</label><b>08/12/2026</b></div></div>
+<div class="pc-bottom"><span class="next">Próxima acción: <b>Emitir aprobación legal</b></span><div class="card-actions"><button class="btn detail-btn" onclick="event.stopPropagation();openDetails(1)">ⓘ Detalle</button><button class="btn primary" onclick="event.stopPropagation();openDrawer(1)">↗ Seguimiento</button></div></div></article>
+<article class="process" data-q="pc-2026-0019 municipalidad provincial huancayo 20123456789 convenio comercial" data-status="Pendiente de acción" data-flow="Convenio comercial" >
+<div class="pc-top"><div><div class="pc-code">PROCESO PC-2026-0019</div><div class="pc-title">Municipalidad Provincial de Huancayo</div><div class="pc-sub">RUC 20123456789 · Entidad contraparte</div></div><span class="pill yellow">Pendiente de acción</span></div>
+<div class="pc-flow"><div><label>FLUJO VINCULADO</label><b>Convenio comercial</b></div><span class="flow-mini">4 etapas configuradas ↗</span></div>
+<div class="pc-stage"><div class="stage-line"><b>Etapa actual: Recolección de documentos</b><span>2 de 4 · 50%</span></div><div class="bar"><span style="width:50%"></span></div></div>
+<div class="pc-meta"><div class="meta"><label>Responsable actual</label><b>Por asignar</b></div><div class="meta"><label>Próximo vencimiento</label><b>28/12/2026</b></div><div class="meta"><label>Inicio del proceso</label><b>19/12/2026</b></div></div>
+<div class="pc-bottom"><span class="next">Próxima acción: <b>Solicitar documentación</b></span><div class="card-actions"><button class="btn detail-btn" onclick="event.stopPropagation();openDetails(2)">ⓘ Detalle</button><button class="btn primary" onclick="event.stopPropagation();openDrawer(2)">↗ Seguimiento</button></div></div></article>
+<article class="process" data-q="pc-2026-0018 conectividad del valle sac 20555111222 contratacion de servicio" data-status="Listo para formalizar" data-flow="Contratación de servicio" >
+<div class="pc-top"><div><div class="pc-code">PROCESO PC-2026-0018</div><div class="pc-title">Conectividad del Valle S.A.C.</div><div class="pc-sub">RUC 20555111222 · Empresa contraparte</div></div><span class="pill blue">Listo para formalizar</span></div>
+<div class="pc-flow"><div><label>FLUJO VINCULADO</label><b>Contratación de servicio</b></div><span class="flow-mini">6 etapas configuradas ↗</span></div>
+<div class="pc-stage"><div class="stage-line"><b>Flujo completado · Revisión final</b><span>6 de 6 · 100%</span></div><div class="bar"><span style="width:100%"></span></div></div>
+<div class="pc-meta"><div class="meta"><label>Responsable</label><b>María Torres</b></div><div class="meta"><label>Finalizado</label><b>21/12/2026</b></div><div class="meta"><label>Inicio del proceso</label><b>04/12/2026</b></div></div>
+<div class="pc-bottom"><span class="next">Siguiente acción: <b>Convertir en contrato</b></span><div class="card-actions"><button class="btn detail-btn" onclick="event.stopPropagation();openDetails(3)">ⓘ Detalle</button><button class="btn primary" onclick="event.stopPropagation();openDrawer(3)">↗ Seguimiento</button></div></div></article>
+</section>
+<div class="empty" id="empty">No se encontraron procesos contractuales con los filtros aplicados.</div>
+</main>
+
+<div class="overlay" id="modal" onclick="if(event.target===this)closeModal()"><section class="modal"><header class="modal-head"><div><div class="eyebrow">REGISTRO PRECONTRACTUAL</div><h2>Nuevo proceso contractual</h2><p>Registra la contraparte, selecciona un flujo y define el inicio del seguimiento.</p></div><button class="close" onclick="closeModal()">×</button></header><div class="modal-body">
+<div class="form-section"><h3>01 · Empresa responsable y contraparte</h3><div class="grid">
+<div class="field"><label>Empresa de COTAS responsable *</label><select class="control"><option>Seleccionar empresa...</option><option>COTAS PERÚ S.A.C.</option><option>ISONet Corporation</option></select></div>
+<div class="field"><label>Tipo de contraparte *</label><select class="control" id="counterType"><option>Empresa</option><option>Persona natural</option><option>Entidad pública</option></select></div>
+<div class="field full"><label>Buscar contraparte por RUC / DNI o razón social *</label><div class="lookup-row"><input id="counterSearch" class="control" placeholder="Ingrese RUC, DNI o razón social para buscar..." oninput="counterLookup(this.value)"><button class="btn" type="button" onclick="counterLookup(document.getElementById('counterSearch').value)">Buscar</button></div><div id="counterLookupResult" class="lookup-result" style="display:none"></div><div class="hint">Buscar primero en la base de datos interna. Si no existe, consultar SUNAT para RUC o RENIEC para DNI y autocompletar los datos disponibles. Si no hay resultados, permitir completar los datos manualmente sin crear una ficha de proveedor ni un contrato.</div></div>
+<div class="field"><label>Razón social / nombres *</label><input class="control" placeholder="Nombre de la empresa o persona"></div>
+<div class="field"><label>RUC / DNI *</label><input class="control" placeholder="Número de documento"></div>
+<div class="field"><label>Representante / contacto</label><input class="control" placeholder="Nombre del contacto"></div>
+<div class="field"><label>Correo y teléfono de contacto</label><input class="control" placeholder="Correo o teléfono"></div>
+</div></div>
+<div class="form-section"><h3>02 · Vinculación del flujo</h3><div class="grid">
+<div class="field full"><label>Flujo contractual *</label><div class="autocomplete"><input id="flowSearch" class="control" placeholder="Escribe el nombre del flujo para buscar..." autocomplete="off" oninput="searchFlows(this.value)" onfocus="searchFlows(this.value)"><div id="flowResults" class="autocomplete-menu"></div></div><div id="selectedFlowCard" class="selected-flow" style="display:none"></div></div>
+<div class="field"><label>Objeto / motivo del proceso *</label><input class="control" placeholder="Ej. Contratación de transporte de datos"></div>
+<div class="field"><label>Responsable inicial</label><div class="autocomplete"><input id="staffSearch" class="control" placeholder="Buscar empleado por nombre..." autocomplete="off" oninput="searchStaff(this.value)" onfocus="searchStaff(this.value)"><div id="staffResults" class="autocomplete-menu"></div></div><div id="staffChips" class="chips selected-chips"></div></div>
+<div class="field"><label>Fecha de inicio *</label><input type="date" class="control" value="2026-12-22"></div>
+<div class="field"><label>Prioridad</label><select class="control"><option>Normal</option><option>Alta</option><option>Urgente</option><option>Baja</option></select></div>
+<div class="field full"><label>Descripción / observaciones iniciales</label><textarea class="control" style="height:70px;padding-top:10px;resize:vertical" placeholder="Describe el alcance, condiciones iniciales o información relevante..."></textarea></div>
+</div></div>
+<div class="form-section"><h3>03 · Confirmación</h3><label class="confirm-check"><input type="checkbox" id="confirmPrecontract"><span>Confirmo que se creará un <b>proceso contractual en estado precontractual</b>, no un contrato formal. El contrato se registrará únicamente cuando se completen las etapas obligatorias del flujo y se ejecute la conversión correspondiente.</span></label></div>
+</div><footer class="modal-foot"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn" onclick="closeModal();toast('Borrador del proceso (demo)')">Guardar como borrador</button><button class="btn primary" onclick="if(!document.getElementById('confirmPrecontract').checked){toast('Debes confirmar la condición precontractual');return}closeModal();toast('Proceso creado y flujo iniciado (demo)')">Crear proceso e iniciar flujo</button></footer></section></div>
+
+
+<div class="overlay" id="detailsModal" onclick="if(event.target===this)closeDetails()"><section class="modal details-modal"><header class="modal-head"><div><div class="eyebrow">DETALLE DEL PROCESO PRECONTRACTUAL</div><h2 id="detailTitle">Proceso contractual</h2><p id="detailSubtitle">Información general y estado resumido del expediente.</p></div><button class="close" onclick="closeDetails()">×</button></header><div class="modal-body"><div class="detail-grid" id="detailGrid"></div><div class="detail-section"><h3>Flujo vinculado y avance</h3><div id="detailFlow" class="detail-flow"></div></div><div class="detail-section"><h3>Responsables y fechas</h3><div id="detailPeople" class="detail-grid"></div></div></div><footer class="modal-foot"><button class="btn" onclick="closeDetails()">Cerrar</button><button class="btn primary" onclick="closeDetails();openDrawer(detailIndex)">↗ Abrir seguimiento</button></footer></section></div>
+
+<section id="workspace" class="workspace">
+  <div class="workspace-head">
+    <div>
+      <button class="btn" onclick="backToList()">← Volver a seguimiento</button>
+      <div class="eyebrow" style="margin-top:16px">EXPEDIENTE PRECONTRACTUAL</div>
+      <h1 id="wsTitle" style="font-size:23px;margin:0 0 5px;color:var(--navy)">PC-2026-0021 · Empresa contraparte</h1>
+      <p id="wsSub" style="margin:0;color:var(--muted);font-size:11px">RUC · Flujo contractual vinculado</p>
+    </div>
+    <div class="ws-head-actions"><span class="pill green" id="wsStatus">En proceso</span><button class="btn" onclick="toast('Opciones del expediente (demo)')">•••</button></div>
+  </div>
+
+  <div class="ws-summary">
+    <div><label>EMPRESA RESPONSABLE</label><b>COTAS PERÚ S.A.C.</b></div>
+    <div><label>RESPONSABLE DE LA ETAPA</label><b id="wsOwner">María Torres</b></div>
+    <div><label>FECHA DE INICIO</label><b id="wsStart">15/12/2026</b></div>
+    <div><label>PRÓXIMO VENCIMIENTO</label><b id="wsDue">26/12/2026</b></div>
+  </div>
+
+  <section class="timeline-card">
+    <div class="timeline-title">
+      <div><h2>Seguimiento del flujo</h2><p>Selecciona cualquier etapa para consultar su contenido, responsables, plazos y actividad.</p></div>
+      <span id="wsProgressText">Etapa 3 de 6 · 50%</span>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <div class="workspace-grid">
+    <section class="step-main">
+      <div class="step-heading">
+        <div><div class="eyebrow">ETAPA ACTUAL DEL PROCESO</div><h2 id="stepTitle">Evaluación de propuesta</h2><p id="stepDescription">Completa las actividades y controles definidos para esta etapa en la configuración del flujo.</p></div>
+        <span class="pill blue" id="stepState">En curso</span>
+      </div>
+      <div class="step-info-grid">
+        <div><label>Responsable asignado</label><b id="stepOwner">María Torres</b></div>
+        <div><label>Fecha límite</label><b id="stepDeadline">26/12/2026</b></div>
+        <div><label>Estado de cumplimiento</label><b id="stepCompletion">2 de 4 elementos completados</b></div>
+      </div>
+
+      <div class="configured-content">
+        <div class="content-header"><div><h3>Contenido y actividades de esta etapa</h3><p>Los componentes se muestran según los bloques definidos en el flujo vinculado.</p></div><span class="pill gray">Configuración del flujo</span></div>
+        <div id="dynamicBlocks" class="dynamic-blocks">
+          <article class="block-card"><div class="block-icon">☷</div><div class="block-copy"><b>Instrucciones de la etapa</b><p>Revisar la propuesta presentada, verificar que incluya los requisitos técnicos y económicos y registrar las observaciones correspondientes.</p></div><button class="btn" onclick="toast('Instrucciones abiertas (demo)')">Consultar</button></article>
+          <article class="block-card"><div class="block-icon">▤</div><div class="block-copy"><b>Formulario de evaluación</b><p>Completa los campos obligatorios definidos por el diseñador del flujo.</p><small>Campos completados: 3 de 5</small></div><button class="btn primary" onclick="toast('Se abriría el formulario configurado (demo)')">Completar formulario</button></article>
+          <article class="block-card"><div class="block-icon">☑</div><div class="block-copy"><b>Checklist de revisión</b><p>Verifica cada condición antes de enviar la etapa a aprobación.</p><small>2 de 4 verificaciones completadas</small></div><button class="btn" onclick="toast('Checklist abierto (demo)')">Revisar checklist</button></article>
+          <article class="block-card"><div class="block-icon">⇧</div><div class="block-copy"><b>Documentos y evidencias</b><p>Adjunta cotizaciones, propuestas, informes u otros archivos requeridos.</p><small>2 archivos adjuntos</small></div><button class="btn" onclick="toast('Selector de documentos (demo)')">Ver archivos</button></article>
+          <article class="block-card"><div class="block-icon">✓</div><div class="block-copy"><b>Aprobación de la etapa</b><p>La aprobación se habilitará cuando los elementos obligatorios estén completos.</p><small>Pendiente de revisión</small></div><button class="btn" onclick="toast('Aprobación pendiente de requisitos (demo)')">Ver aprobación</button></article>
+        </div>
+      </div>
+      <div class="step-footer"><span class="hint">Los cambios deben guardarse antes de avanzar a la siguiente etapa.</span><div><button class="btn" onclick="toast('Cambios guardados (demo)')">Guardar avance</button> <button class="btn primary" onclick="toast('La etapa avanzará cuando se cumplan todos los requisitos (demo)')">Enviar etapa a revisión →</button></div></div>
+    </section>
+
+    <aside class="step-side">
+      <div class="side-card"><h3>Control de la etapa</h3><div class="side-row"><span>Inicio</span><b id="sideStart">22/12/2026</b></div><div class="side-row"><span>Vencimiento</span><b id="sideDue">26/12/2026</b></div><div class="side-row"><span>Duración configurada</span><b>4 días</b></div><div class="side-row"><span>Prioridad</span><b>Normal</b></div></div>
+      <div class="side-card"><h3>Personal asignado</h3><div class="person"><div class="avatar">MT</div><div><b id="sideOwner">María Torres</b><small>Responsable de la etapa</small></div></div><button class="btn" style="width:100%;margin-top:12px" onclick="toast('Asignación según permisos (demo)')">Ver asignación</button></div>
+      <div class="side-card"><h3>Actividad del expediente</h3><div class="activity"><div><b>Etapa iniciada</b><small>22/12/2026 · María Torres</small></div><div><b>Checklist actualizado</b><small>22/12/2026 · 2 verificaciones completadas</small></div><div><b>Documento adjuntado</b><small>21/12/2026 · Propuesta económica.pdf</small></div></div><button class="text-btn" onclick="toast('Historial completo (demo)')">Ver historial completo →</button></div>
+    </aside>
+  </div>
+  <div class="formalize" id="formalize" style="display:none"><div><b>Flujo completado: expediente listo para formalización</b><p>Se completaron todas las etapas obligatorias. Revisa la información y genera el contrato formal.</p></div><button class="btn primary" onclick="toast('Se abriría la conversión a contrato (demo)')">Convertir en contrato</button></div>
+</section>
+<div class="toast" id="toast"></div>
+<script>
+const data=[
+{code:'PC-2026-0021',company:'Telecomunicaciones Andinas S.A.C.',ruc:'20604567891',flow:'Contratación de servicio',status:'En proceso',owner:'María Torres',stage:'Evaluación de propuesta',n:3,total:6,desc:'Revisar la propuesta técnica y económica presentada por la contraparte.'},
+{code:'PC-2026-0020',company:'Servicios Técnicos del Centro S.A.C.',ruc:'20486753091',flow:'Acuerdo con proveedor',status:'Con retraso',owner:'Jorge Salazar',stage:'Aprobación legal',n:4,total:5,desc:'Validar las condiciones legales y emitir la aprobación correspondiente.'},
+{code:'PC-2026-0019',company:'Municipalidad Provincial de Huancayo',ruc:'20123456789',flow:'Convenio comercial',status:'Pendiente de acción',owner:'Por asignar',stage:'Recolección de documentos',n:2,total:4,desc:'Recopilar y verificar la documentación de la entidad contraparte.'},
+{code:'PC-2026-0018',company:'Conectividad del Valle S.A.C.',ruc:'20555111222',flow:'Contratación de servicio',status:'Listo para formalizar',owner:'María Torres',stage:'Flujo completado',n:6,total:6,desc:'Todas las etapas obligatorias fueron completadas. El expediente está listo para la revisión final.'}
+];
+function openModal(){document.getElementById('modal').style.display='flex'}function closeModal(){document.getElementById('modal').style.display='none'}
+function filter(){let q=document.getElementById('q').value.toLowerCase(),s=document.getElementById('fstatus').value,f=document.getElementById('fflow').value,shown=0;document.querySelectorAll('.process').forEach(c=>{let ok=c.dataset.q.includes(q)&&(!s||c.dataset.status===s)&&(!f||c.dataset.flow===f);c.style.display=ok?'':'none';if(ok)shown++});document.getElementById('empty').style.display=shown?'none':'block'}
+function clearFilter(){document.getElementById('q').value='';document.getElementById('fstatus').value='';document.getElementById('fflow').value='';filter()}
+
+let activeProcess=0, activeStep=2;
+const processStages=[
+ ['Registro de solicitud','Validación comercial','Evaluación de propuesta','Evaluación legal','Firma de acuerdo','Cierre y formalización'],
+ ['Registro de solicitud','Revisión técnica','Evaluación económica','Aprobación legal','Formalización'],
+ ['Registro de solicitud','Recolección de documentos','Revisión del convenio','Aprobación y cierre'],
+ ['Registro de solicitud','Validación comercial','Evaluación de propuesta','Evaluación legal','Firma de acuerdo','Cierre y formalización']
+];
+function openDrawer(i){
+ activeProcess=i;activeStep=Math.max(0,data[i].n-1);
+ const d=data[i],list=document.querySelector('main'),ws=document.getElementById('workspace');
+ list.style.display='none';ws.style.display='block';
+ document.getElementById('wsTitle').textContent=d.code+' · '+d.company;
+ document.getElementById('wsSub').textContent='RUC '+d.ruc+' · Flujo vinculado: '+d.flow;
+ document.getElementById('wsStatus').textContent=d.status;
+ document.getElementById('wsOwner').textContent=d.owner;
+ document.getElementById('wsProgressText').textContent='Etapa '+d.n+' de '+d.total+' · '+Math.round(d.n/d.total*100)+'%';
+ document.getElementById('wsDue').textContent=d.status==='Con retraso'?'20/12/2026':d.n===d.total?'Completado':'26/12/2026';
+ renderTimeline();renderStep();
+ window.scrollTo({top:0,behavior:'instant'});
+}
+function backToList(){document.getElementById('workspace').style.display='none';document.querySelector('main').style.display='block';window.scrollTo({top:0,behavior:'instant'})}
+function renderTimeline(){
+ const d=data[activeProcess],names=processStages[activeProcess],el=document.getElementById('timeline');el.innerHTML='';
+ names.forEach((name,i)=>{let state=i<d.n-1?'done':i===activeStep?'active':'';let node=document.createElement('div');node.className='time-node '+state;node.innerHTML=`<div class="time-dot">${i<d.n-1?'✓':i+1}</div><b>${name}</b><small>${i<d.n-1?'Completada':i===activeStep?'En curso':'Pendiente'}</small>`;node.onclick=()=>{activeStep=i;renderTimeline();renderStep()};el.appendChild(node)});
+}
+function renderStep(){
+ const d=data[activeProcess],names=processStages[activeProcess],name=names[activeStep],isDone=activeStep<d.n-1,isCurrent=activeStep===d.n-1,desc=isDone?'Esta etapa fue completada. Consulta los datos, evidencias y responsables registrados durante su ejecución.':isCurrent?d.desc:'Esta etapa todavía no está habilitada. Se activará cuando se completen las etapas anteriores.';
+ document.getElementById('stepTitle').textContent=(activeStep+1)+'. '+name;
+ document.getElementById('stepDescription').textContent=desc;
+ let state=document.getElementById('stepState');state.className='pill '+(isDone?'green':isCurrent?'blue':'gray');state.textContent=isDone?'Completada':isCurrent?'En curso':'Pendiente';
+ document.getElementById('stepOwner').textContent=isCurrent?d.owner:isDone?'Responsable de etapa':'Se asignará al iniciar';
+ document.getElementById('stepDeadline').textContent=isDone?'Completada':isCurrent?'26/12/2026':'Por definir';
+ document.getElementById('stepCompletion').textContent=isDone?'Requisitos completados':isCurrent?'2 de 4 elementos completados':'Aún no iniciado';
+ document.getElementById('sideStart').textContent=isDone?'Etapa completada':'22/12/2026';document.getElementById('sideDue').textContent=isCurrent?'26/12/2026':isDone?'Completado':'Pendiente';document.getElementById('sideOwner').textContent=isCurrent?d.owner:isDone?'Responsable de etapa':'Por asignar';
+ let blocks=isCurrent?[
+ ['☷','Instrucciones de la etapa','Revisa las indicaciones y criterios definidos en el bloque de instrucciones del flujo.','Consultar instrucciones'],
+ ['▤','Formulario configurado','Completa los campos y preguntas que fueron definidos para esta etapa.','Abrir formulario'],
+ ['☑','Checklist de verificación','Marca las condiciones obligatorias y registra las observaciones de revisión.','Completar checklist'],
+ ['⇧','Documentos y evidencias','Adjunta los documentos requeridos y consulta los archivos asociados a esta etapa.','Gestionar documentos'],
+ ['♙','Asignación de personal','Consulta a los participantes, responsables y aprobadores asignados.','Ver asignación'],
+ ['✓','Aprobación','Envía la etapa a revisión cuando todos los bloques obligatorios estén completos.','Gestionar aprobación']
+ ]:isDone?[
+ ['✓','Resultado de la etapa','Etapa completada. Se conserva el resultado y la información registrada.','Consultar registro'],
+ ['▤','Formularios y checklist','Consulta las respuestas y verificaciones realizadas durante esta etapa.','Ver respuestas'],
+ ['⇧','Documentos y evidencias','Consulta los archivos adjuntos y evidencias registradas.','Ver archivos'],
+ ['◷','Historial de ejecución','Consulta quién realizó las acciones y cuándo fueron completadas.','Ver historial']
+ ]:[
+ ['◷','Etapa pendiente','Esta etapa aún no puede ejecutarse. Primero deben completarse las etapas anteriores.','Bloqueado']
+ ];
+ document.getElementById('dynamicBlocks').innerHTML=blocks.map((b,i)=>`<article class="block-card"><div class="block-icon">${b[0]}</div><div class="block-copy"><b>${b[1]}</b><p>${b[2]}</p><small>${isDone?'Información registrada':isCurrent?'Elemento definido en el flujo':'Se habilitará al avanzar'}</small></div><button class="btn ${isCurrent&&i===1?'primary':''}" onclick="toast('${b[3]} · demo')">${b[3]}</button></article>`).join('');
+ document.getElementById('formalize').style.display=d.n===d.total&&activeStep===names.length-1?'flex':'none';
+}
+function closeDrawer(){backToList()}
+
+let detailIndex=0;const selectedStaff=[];
+const staffDirectory=[
+{name:'María Torres',role:'Administración',area:'Administración'},
+{name:'Jorge Salazar',role:'Legal',area:'Asesoría legal'},
+{name:'Carlos Mendoza',role:'Operaciones',area:'Operaciones'},
+{name:'Ana Rojas',role:'Coordinadora de contratos',area:'Gestión contractual'},
+{name:'Luis Fernández',role:'Analista comercial',area:'Gestión comercial'},
+{name:'Patricia Gómez',role:'Administradora',area:'Administración'}
+];
+const flowDirectory=[
+{name:'Contratación de servicio',code:'FLU-CON-001',version:'v2.1',stages:['Registro de solicitud','Validación comercial','Evaluación de propuesta','Evaluación legal','Firma de acuerdo','Cierre'],blocks:18,approvals:2,days:15,status:'Publicado'},
+{name:'Acuerdo con proveedor',code:'FLU-PRO-002',version:'v1.4',stages:['Solicitud del área','Evaluación del proveedor','Negociación','Aprobación legal','Firma'],blocks:14,approvals:2,days:12,status:'Publicado'},
+{name:'Convenio comercial',code:'FLU-COM-003',version:'v1.0',stages:['Registro de contraparte','Evaluación comercial','Aprobación gerencial','Formalización'],blocks:11,approvals:1,days:10,status:'Publicado'}
+];
+let selectedFlow=null;
+function renderAutocomplete(id,items,onPick){const el=document.getElementById(id);el.innerHTML=items.length?items.map((item,i)=>`<button type="button" class="autocomplete-option" data-index="${i}"><strong>${item.title}</strong><small>${item.subtitle}</small></button>`).join(''):'<div class="autocomplete-empty">No se encontraron coincidencias.</div>';el.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>onPick(items[i].value)));el.classList.add('open')}
+function searchStaff(value){const q=value.trim().toLowerCase();const results=q?staffDirectory.filter(x=>(x.name+' '+x.role+' '+x.area).toLowerCase().includes(q)&&!selectedStaff.includes(x.name)):[];renderAutocomplete('staffResults',results.map(x=>({title:x.name,subtitle:x.role+' · '+x.area,value:x.name})),addStaff)}
+function addStaff(name){if(!selectedStaff.includes(name))selectedStaff.push(name);document.getElementById('staffSearch').value='';document.getElementById('staffResults').classList.remove('open');renderStaff()}
+function removeStaff(name){const i=selectedStaff.indexOf(name);if(i>=0)selectedStaff.splice(i,1);renderStaff()}
+function renderStaff(){document.getElementById('staffChips').innerHTML=selectedStaff.map(n=>`<span class="chip">${n}<button type="button" aria-label="Quitar ${n}" onclick="removeStaff('${n}')">×</button></span>`).join('')}
+function searchFlows(value){const q=value.trim().toLowerCase();const results=q?flowDirectory.filter(x=>(x.name+' '+x.code).toLowerCase().includes(q)):[];renderAutocomplete('flowResults',results.map(x=>({title:x.name,subtitle:x.code+' · '+x.stages.length+' etapas · '+x.status,value:x.name})),selectFlow)}
+function selectFlow(name){selectedFlow=flowDirectory.find(x=>x.name===name);document.getElementById('flowSearch').value=selectedFlow.name;document.getElementById('flowResults').classList.remove('open');const f=selectedFlow;document.getElementById('selectedFlowCard').style.display='block';document.getElementById('selectedFlowCard').innerHTML=`<div class="selected-flow-head"><div><h4>${f.name}</h4><p>${f.code} · ${f.version} · ${f.status}</p></div><button type="button" class="btn detail-btn" onclick="clearFlow()">Cambiar</button></div><div class="flow-meta"><div><small>Etapas</small><b>${f.stages.length}</b></div><div><small>Bloques configurados</small><b>${f.blocks}</b></div><div><small>Plazo referencial</small><b>${f.days} días</b></div></div><div class="flow-stage-list">${f.stages.map((x,i)=>`<span>${String(i+1).padStart(2,'0')} · ${x}</span>`).join('')}</div>`}
+function clearFlow(){selectedFlow=null;document.getElementById('flowSearch').value='';document.getElementById('selectedFlowCard').style.display='none';document.getElementById('flowSearch').focus()}
+function counterLookup(v){const box=document.getElementById('counterLookupResult');if(!v.trim()){box.style.display='none';return}box.style.display='block';box.textContent='Prototipo: buscar primero en la base interna y, si no existe, consultar SUNAT (RUC) o RENIEC (DNI) para autocompletar los datos disponibles. La consulta real requiere integración backend.'}
+document.addEventListener('click',e=>{if(!e.target.closest('#staffSearch')&&!e.target.closest('#staffResults'))document.getElementById('staffResults')?.classList.remove('open');if(!e.target.closest('#flowSearch')&&!e.target.closest('#flowResults'))document.getElementById('flowResults')?.classList.remove('open')});
+
+
+function tab(el,name){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');if(name!=='Seguimiento')toast('Navegación de ejemplo: '+name)}
+function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2400)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeDrawer()}})
+</script></body></html>

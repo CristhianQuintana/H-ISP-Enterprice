@@ -1,0 +1,212 @@
+.hisp-exec {
+  --navy: #102b43;
+  --blue: #17658e;
+  --cyan: #3d91ad;
+  --teal: #24978d;
+  --green: #23836b;
+  --amber: #bd8a43;
+  --red: #b95e68;
+  --violet: #7772a8;
+  --ink: #1b3448;
+  --muted: #738493;
+  --line: #e5ecf1;
+  --bg: #f4f7f9;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.hisp-exec * { box-sizing: border-box; }
+.hisp-exec h2, .hisp-exec h3, .hisp-exec p { margin: 0; }
+.hisp-exec .eyebrow { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.hisp-exec .heading h2 { color: #0e2438; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.hisp-exec .k i { float: right; color: var(--blue); font-style: normal; }
+.hisp-exec .heading p { margin-top: 3px; color: var(--muted); }
+.hisp-exec .filters {
+  display: grid;
+  grid-template-columns: 1.1fr .8fr .8fr 1fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(18, 48, 69, .045);
+}
+.hisp-exec label { display: grid; gap: 4px; color: #16344c; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.hisp-exec select, .hisp-exec input {
+  height: 34px;
+  width: 100%;
+  border: 1px solid #d9e3ea;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.hisp-exec .actions { display: flex; gap: 6px; }
+.hisp-exec button {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hisp-exec button.ghost { background: #eef3f6; color: var(--navy); }
+.hisp-exec .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hisp-exec .chip { border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); padding: 3px 8px; }
+.hisp-exec .status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid #d7ebe4;
+  border-radius: 12px;
+  background: #f7fbf9;
+}
+.hisp-exec .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.hisp-exec .status strong { color: var(--navy); }
+.hisp-exec .status span { color: var(--muted); }
+.hisp-exec .kpis {
+  display: grid;
+  grid-template-columns: 1.22fr repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(91px, auto));
+  gap: 10px;
+  margin-top: 12px;
+}
+.hisp-exec .card, .hisp-exec .panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(18, 48, 69, .045);
+}
+.hisp-exec .card { padding: 12px 13px; min-height: 91px; }
+.hisp-exec .kpi-main { grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; }
+.hisp-exec .k { color: #16344c; font-size: 12px; font-weight: 800; letter-spacing: -.01em; }
+.hisp-exec .v { margin-top: 4px; color: #0e2438; font-size: 26px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.hisp-exec .kpi-main .v { font-size: 40px; }
+.hisp-exec .sub { margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.hisp-exec .split { display: grid; gap: 7px; margin-top: 12px; }
+.hisp-exec .split b { display: block; height: 6px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
+.hisp-exec .split i { display: block; height: 100%; }
+.hisp-exec .grid { display: grid; gap: 10px; margin-top: 10px; }
+.hisp-exec .g2 { grid-template-columns: 1.4fr .8fr; }
+.hisp-exec .g3 { grid-template-columns: 1.15fr .85fr .85fr; }
+.hisp-exec .panel { padding: 14px; min-height: 250px; }
+.hisp-exec .panel h3 { color: #0e2438; font-size: 15px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+.hisp-exec .panel .sub { margin-bottom: 10px; }
+.hisp-exec .grain-control {
+  display: grid;
+  gap: 4px;
+  width: min(200px, 100%);
+  margin: 0 0 12px;
+  color: #16344c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.hisp-exec .grain-control select {
+  width: 100%;
+  max-width: 200px;
+}
+.hisp-exec .plot {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  display: block;
+}
+.hisp-exec .plot-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 200px;
+  padding: 18px 16px;
+  border: 1px dashed #d7e1e8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbfcfd, #f6f9fb);
+  box-sizing: border-box;
+}
+.hisp-exec .empty-title {
+  margin: 0;
+  color: #536a79;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hisp-exec .empty-detail {
+  margin: 6px 0 0;
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.hisp-exec .axes {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+.hisp-exec .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; color: var(--muted); }
+.hisp-exec .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
+.hisp-exec .donut { display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: center; }
+.hisp-exec .donut svg { width: 140px; height: 140px; }
+.hisp-exec .bars { display: grid; gap: 8px; }
+.hisp-exec .bar-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; }
+.hisp-exec .track { height: 8px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
+.hisp-exec .track span { display: block; height: 100%; background: var(--blue); }
+.hisp-exec .heat { display: grid; grid-template-columns: 54px repeat(7, 1fr); gap: 4px; }
+.hisp-exec .cell { height: 22px; border-radius: 4px; background: #edf3f6; }
+.hisp-exec .map {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(36, 151, 141, .16), transparent 28%),
+    linear-gradient(#e7eef3, #f7fafc);
+}
+.hisp-exec .pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); border: 2px solid #fff; }
+.hisp-exec table { width: 100%; border-collapse: collapse; }
+.hisp-exec th, .hisp-exec td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.hisp-exec th { color: #16344c; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.hisp-exec .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.hisp-exec .stat { padding: 8px; border-radius: 10px; background: var(--bg); }
+.hisp-exec .stat .sub { margin-top: 0; color: #16344c; font-weight: 800; }
+.hisp-exec .stat strong { display: block; color: #0e2438; font-size: 16px; font-weight: 800; }
+.hisp-exec .bar-row > span { color: #16344c; font-weight: 700; }
+.hisp-exec .bar-row > strong { color: #0e2438; font-weight: 800; }
+.hisp-exec .heat .sub { color: #16344c; font-weight: 700; }
+.hisp-exec h2,
+.hisp-exec h3,
+.hisp-exec .k,
+.hisp-exec label,
+.hisp-exec th { font-weight: 800; }
+.hisp-exec .error { color: #8d3d48; }
+.hisp-exec .skeleton { height: 91px; border-radius: 14px; background: linear-gradient(90deg, #eef3f6, #f8fbfc, #eef3f6); background-size: 200% 100%; animation: hisp-shimmer 1.1s linear infinite; }
+@keyframes hisp-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.hisp-exec .rise { animation: hisp-rise .22s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .hisp-exec .rise, .hisp-exec .skeleton { animation: none; }
+}
+@media (max-width: 1350px) {
+  .hisp-exec .kpis { grid-template-columns: 1.15fr repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(88px, auto)); }
+  .hisp-exec .kpi-main { grid-row: span 2; }
+  .hisp-exec .filters, .hisp-exec .g3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 850px) {
+  .hisp-exec .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto; }
+  .hisp-exec .kpi-main { grid-row: span 2; }
+  .hisp-exec .g2, .hisp-exec .g3, .hisp-exec .donut, .hisp-exec .filters { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .hisp-exec .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

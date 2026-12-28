@@ -1,8 +1,11 @@
 import '@fastify/cookie';
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import '@fastify/multipart';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AppConfigService } from '../../../config/app-config.service';
 import { AppError } from '../../../shared/errors/app-error';
+import { ExecutiveDashboardService } from '../application/executive-dashboard.service';
+import { FormDraftService } from '../application/form-draft.service';
 import { IdentityService } from '../application/identity.service';
 import { CSRF_COOKIE, SESSION_COOKIE } from '../domain/security-policy';
 import { normalizeIp, normalizeUserAgent, type RequestMeta } from '../infrastructure/identity.repository';
@@ -10,6 +13,9 @@ import { Public, RequirePermission } from './access.decorator';
 import {
   AcceptInvitationDto,
   AssignAccessDto,
+  BulkUsersDto,
+  CompanyRucLookupDto,
+  CompanyTaxCredentialDto,
   CreateCompanyDto,
   CreateUserDto,
   LoginDto,
@@ -20,6 +26,7 @@ import {
   UpdateCompanyDto,
   UpdateUserDto,
   VerifyLoginDto,
+  FormDraftDto,
 } from './identity.dto';
 import type { AuthenticatedRequest } from './session.guard';
 
@@ -27,6 +34,8 @@ import type { AuthenticatedRequest } from './session.guard';
 export class IdentityController {
   constructor(
     private readonly identity: IdentityService,
+    private readonly executive: ExecutiveDashboardService,
+    private readonly drafts: FormDraftService,
     private readonly config: AppConfigService,
   ) {}
 
@@ -38,8 +47,17 @@ export class IdentityController {
 
   @Public()
   @Post('auth/login')
-  login(@Body() body: LoginDto, @Req() request: AuthenticatedRequest) {
-    return this.identity.login(body.email, body.password, meta(request));
+  async login(
+    @Body() body: LoginDto,
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const result = await this.identity.login(body, meta(request));
+    if (result.status === 'authenticated') {
+      this.writeSessionCookies(reply, result.sessionToken, result.csrfToken, result.cookieMaxAgeSeconds);
+      return result.session;
+    }
+    return result;
   }
 
   @Public()
@@ -55,8 +73,8 @@ export class IdentityController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const result = await this.identity.verify(body.challengeId, body.code, meta(request));
-    this.writeSessionCookies(reply, result.sessionToken, result.csrfToken);
+    const result = await this.identity.verify(body.challengeId, body.code, meta(request), body.device);
+    this.writeSessionCookies(reply, result.sessionToken, result.csrfToken, result.cookieMaxAgeSeconds);
     return result.session;
   }
 
@@ -72,6 +90,21 @@ export class IdentityController {
     return this.identity.session(actor(request));
   }
 
+  @Get('form-drafts/:formKey')
+  readDraft(@Param('formKey') formKey: string, @Req() request: AuthenticatedRequest) {
+    return this.drafts.read(actor(request), formKey);
+  }
+
+  @Put('form-drafts/:formKey')
+  saveDraft(@Param('formKey') formKey: string, @Body() body: FormDraftDto, @Req() request: AuthenticatedRequest) {
+    return this.drafts.save(actor(request), formKey, { step: body.step, payload: (body.payload ?? {}) as never });
+  }
+
+  @Delete('form-drafts/:formKey')
+  clearDraft(@Param('formKey') formKey: string, @Req() request: AuthenticatedRequest) {
+    return this.drafts.clear(actor(request), formKey);
+  }
+
   @Post('auth/company')
   selectCompany(
     @Body() body: SelectCompanyDto,
@@ -82,14 +115,27 @@ export class IdentityController {
 
   @Get('companies')
   @RequirePermission('companies.view')
-  companies(@Req() request: AuthenticatedRequest) {
-    return this.identity.listCompanies(actor(request));
+  companies(
+    @Req() request: AuthenticatedRequest,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+  ) {
+    if (page === undefined) return this.identity.listCompanies(actor(request));
+    return this.identity.companyDirectory(actor(request), { page: Number(page), pageSize: Number(pageSize), search, status });
   }
 
   @Get('companies/:companyId')
   @RequirePermission('companies.view')
   company(@Param('companyId', ParseUUIDPipe) companyId: string, @Req() request: AuthenticatedRequest) {
     return this.identity.getCompany(actor(request), companyId);
+  }
+
+  @Post('companies/lookup/ruc')
+  @RequirePermission('companies.manage')
+  lookupCompanyRuc(@Body() body: CompanyRucLookupDto, @Req() request: AuthenticatedRequest) {
+    return this.identity.lookupCompanyRuc(actor(request), body.taxId, meta(request));
   }
 
   @Post('companies')
@@ -104,6 +150,69 @@ export class IdentityController {
     return this.identity.deleteCompany(actor(request), companyId, meta(request));
   }
 
+  @Post('companies/:companyId/logo')
+  @RequirePermission('companies.manage')
+  async companyLogo(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Req() request: AuthenticatedRequest & FastifyRequest,
+  ) {
+    const file = await request.file();
+    if (!file) {
+      throw new AppError('INVALID_LOGO', 'Seleccione un logo.', 400);
+    }
+    return this.identity.saveLogo(actor(request), companyId, {
+      buffer: await file.toBuffer(),
+      mimeType: file.mimetype,
+      originalName: file.filename,
+    }, meta(request));
+  }
+
+  @Get('companies/:companyId/logo')
+  @RequirePermission('companies.view')
+  async readCompanyLogo(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Req() request: AuthenticatedRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const file = await this.identity.readLogo(actor(request), companyId);
+    reply.header('Content-Type', file.mimeType);
+    reply.header('Cache-Control', 'private, no-store');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    return reply.send(file.buffer);
+  }
+
+  @Delete('companies/:companyId/logo')
+  @RequirePermission('companies.manage')
+  removeCompanyLogo(@Param('companyId', ParseUUIDPipe) companyId: string, @Req() request: AuthenticatedRequest) {
+    return this.identity.removeLogo(actor(request), companyId);
+  }
+
+  @Post('companies/:companyId/certificate')
+  @RequirePermission('companies.manage')
+  async companyCertificate(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Req() request: AuthenticatedRequest & FastifyRequest,
+  ) {
+    const file = await request.file();
+    if (!file) {
+      throw new AppError('INVALID_CERTIFICATE', 'Seleccione el certificado digital.', 400);
+    }
+    return this.identity.saveCertificate(actor(request), companyId, {
+      buffer: await file.toBuffer(),
+      originalName: file.filename,
+    });
+  }
+
+  @Patch('companies/:companyId/tax-credentials')
+  @RequirePermission('companies.manage')
+  saveTaxCredentials(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() body: CompanyTaxCredentialDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.identity.saveTaxSecrets(actor(request), companyId, body, meta(request));
+  }
+
   @Patch('companies/:companyId')
   @RequirePermission('companies.manage')
   updateCompany(
@@ -116,8 +225,41 @@ export class IdentityController {
 
   @Get('users')
   @RequirePermission('users.view')
-  users(@Req() request: AuthenticatedRequest) {
-    return this.identity.listUsers(actor(request));
+  users(
+    @Req() request: AuthenticatedRequest,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('search') search?: string,
+    @Query('companyId') companyId?: string,
+    @Query('role') role?: string,
+    @Query('status') status?: string,
+  ) {
+    if (page === undefined) return this.identity.listUsers(actor(request));
+    return this.identity.userDirectory(actor(request), { page: Number(page), pageSize: Number(pageSize), search, companyId, roleCode: role, status });
+  }
+
+  @Get('users/email-available')
+  @RequirePermission('users.manage')
+  emailAvailable(@Query('email') email = '') {
+    return this.identity.emailAvailable(email);
+  }
+
+  @Get('users/registration-options')
+  @RequirePermission('users.manage')
+  registrationOptions(@Req() request: AuthenticatedRequest) {
+    return this.identity.registrationOptions(actor(request));
+  }
+
+  @Get('users/:userId')
+  @RequirePermission('users.view')
+  user(@Param('userId', ParseUUIDPipe) userId: string, @Req() request: AuthenticatedRequest) {
+    return this.identity.getUser(actor(request), userId);
+  }
+
+  @Post('users/bulk')
+  @RequirePermission('users.manage')
+  bulkUsers(@Body() body: BulkUsersDto, @Req() request: AuthenticatedRequest) {
+    return this.identity.bulkUsers(actor(request), body, meta(request));
   }
 
   @Post('users')
@@ -180,8 +322,43 @@ export class IdentityController {
 
   @Get('audit')
   @RequirePermission('audit.view')
-  audit(@Req() request: AuthenticatedRequest, @Query('category') category?: string) {
-    return this.identity.listAudit(actor(request), category);
+  audit(
+    @Req() request: AuthenticatedRequest,
+    @Query('category') category?: string,
+    @Query('page') page?: string,
+    @Query('period') period?: string,
+    @Query('eventType') eventType?: string,
+    @Query('severity') severity?: string,
+    @Query('companyId') companyId?: string,
+    @Query('search') search?: string,
+  ) {
+    if (page === undefined) return this.identity.listAudit(actor(request), category);
+    return this.identity.auditDirectory(actor(request), { page: Number(page), pageSize: 25, period, category, eventType, severity, companyId, search });
+  }
+
+  @Get('audit/export')
+  @RequirePermission('audit.view')
+  async exportAudit(
+    @Req() request: AuthenticatedRequest,
+    @Res() reply: FastifyReply,
+    @Query('category') category?: string,
+    @Query('period') period?: string,
+    @Query('eventType') eventType?: string,
+    @Query('severity') severity?: string,
+    @Query('companyId') companyId?: string,
+    @Query('search') search?: string,
+  ) {
+    const csv = await this.identity.exportAudit(actor(request), { period, category, eventType, severity, companyId, search }, meta(request));
+    reply.header('Content-Type', 'text/csv; charset=utf-8');
+    reply.header('Content-Disposition', 'attachment; filename="auditoria-hisp.csv"');
+    reply.header('Cache-Control', 'private, no-store');
+    return reply.send(`\uFEFF${csv}`);
+  }
+
+  @Get('audit/:eventId')
+  @RequirePermission('audit.view')
+  auditEvent(@Param('eventId', ParseUUIDPipe) eventId: string, @Req() request: AuthenticatedRequest) {
+    return this.identity.auditEvent(actor(request), eventId);
   }
 
   @Get('staff')
@@ -199,7 +376,7 @@ export class IdentityController {
   @Patch('settings/session')
   @RequirePermission('settings.manage')
   updateSessionPolicy(@Body() body: UpdateSessionPolicyDto, @Req() request: AuthenticatedRequest) {
-    return this.identity.updateSessionPolicy(actor(request), body.minutes, meta(request));
+    return this.identity.updateSessionPolicy(actor(request), body, meta(request));
   }
 
   @Get('dashboard/summary')
@@ -208,19 +385,29 @@ export class IdentityController {
     return this.identity.dashboard(actor(request));
   }
 
-  @Get('customers')
-  @RequirePermission('customers.view')
-  customers() {
-    return {
-      items: [],
-      total: 0,
-      notice:
-        'El registro comercial de clientes se habilita cuando el modelo de datos de clientes quede validado.',
-    };
+  @Get('dashboard/executive')
+  @RequirePermission('dashboard.view')
+  executiveDashboard(
+    @Req() request: AuthenticatedRequest,
+    @Query('period') period?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('companyId') companyId?: string,
+    @Query('customerType') customerType?: string,
+    @Query('district') district?: string,
+    @Query('serviceType') serviceType?: string,
+  ) {
+    return this.executive.load(actor(request), { period, from, to, companyId, customerType, district, serviceType });
   }
 
-  private writeSessionCookies(reply: FastifyReply, sessionToken: string, csrfToken: string): void {
-    const maxAge = Math.floor(this.config.values.session.absoluteTimeoutMs / 1000);
+  private writeSessionCookies(
+    reply: FastifyReply,
+    sessionToken: string,
+    csrfToken: string,
+    cookieMaxAgeSeconds?: number,
+  ): void {
+    const maxAge = cookieMaxAgeSeconds
+      ?? Math.floor(this.config.values.session.absoluteTimeoutMs / 1000);
     const base = {
       path: '/',
       sameSite: 'lax' as const,
@@ -253,5 +440,6 @@ function meta(request: AuthenticatedRequest): RequestMeta {
   return {
     ipAddress: normalizeIp(request.ip),
     userAgent: normalizeUserAgent(request.headers['user-agent']),
+    client: request.headers['x-hisp-client'] === 'mobile' ? 'mobile' : 'web',
   };
 }

@@ -34,6 +34,35 @@ export class SmtpMailer {
     });
   }
 
+  async sendActivityReminder(
+    to: string,
+    payload: { subject: string; title: string; when: string; description: string; owner: string; linked?: string | null },
+  ): Promise<void> {
+    const smtp = this.config.values.smtp;
+    await this.transport.sendMail({
+      from: { name: smtp.fromName, address: smtp.fromEmail },
+      to,
+      subject: payload.subject,
+      text: [
+        `Actividad: ${payload.title}`,
+        `Fecha y hora: ${payload.when}`,
+        `Responsable: ${payload.owner}`,
+        payload.linked ? `Registro vinculado: ${payload.linked}` : '',
+        '',
+        payload.description,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      html: [
+        `<p><strong>${escapeHtml(payload.title)}</strong></p>`,
+        `<p>Fecha y hora: ${escapeHtml(payload.when)}</p>`,
+        `<p>Responsable: ${escapeHtml(payload.owner)}</p>`,
+        payload.linked ? `<p>Registro vinculado: ${escapeHtml(payload.linked)}</p>` : '',
+        `<p>${escapeHtml(payload.description)}</p>`,
+      ].join(''),
+    });
+  }
+
   async sendInvitation(to: string, firstName: string, activationUrl: string, expiresAt: Date): Promise<void> {
     const smtp = this.config.values.smtp;
     const expires = expiresAt.toLocaleString('es-PE', { timeZone: 'America/Lima' });
@@ -45,8 +74,9 @@ export class SmtpMailer {
         `Hola ${firstName},`,
         '',
         'Se creó su cuenta en Corporación ISONET.',
-        'Para aceptarla, abra el siguiente enlace y defina su contraseña:',
+        'Para activar su cuenta, abra el siguiente enlace, establezca su contraseña y confírmela:',
         activationUrl,
+        'Después de activar la cuenta, inicie sesión con su correo y la contraseña que creó.',
         '',
         `El enlace vence el ${expires} y solo puede usarse una vez.`,
         'Este mensaje no contiene una contraseña.',
@@ -54,6 +84,7 @@ export class SmtpMailer {
       html: [
         `<p>Hola ${escapeHtml(firstName)},</p>`,
         '<p>Se creó su cuenta en Corporación ISONET.</p>',
+        '<p>Para activar su cuenta, abra el enlace, establezca su contraseña y confírmela. Después podrá iniciar sesión con su correo y la contraseña que creó.</p>',
         `<p><a href="${escapeHtml(activationUrl)}">Aceptar invitación y activar cuenta</a></p>`,
         `<p>El enlace vence el ${escapeHtml(expires)} y solo puede usarse una vez. Este mensaje no contiene una contraseña.</p>`,
       ].join(''),

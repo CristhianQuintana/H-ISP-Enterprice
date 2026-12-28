@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Registrar usuario y permisos</title>
+<style>
+:root{--navy:#102b45;--blue:#12688e;--blue2:#1685a2;--ink:#18384d;--muted:#71838e;--line:#dfe8ec;--bg:#eef4f7;--white:#fff;--green:#16836a;--amber:#b87922;--red:#b64b55;--pale:#edf6f8}
+*{box-sizing:border-box}body{margin:0;background:#eaf1f4;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;filter:blur(0);background:#edf4f7}
+.top{height:62px;background:#fff;border-bottom:1px solid #e0e8ec;display:flex;align-items:center;justify-content:space-between;padding:0 25px}
+.brand{font-size:12px;color:#71828d}.brand b{display:block;color:#19394e;font-size:15px;margin-top:3px}
+.user{display:flex;align-items:center;gap:10px;font-size:12px}.avatar-sm{width:36px;height:36px;border-radius:50%;background:#126b91;color:#fff;display:grid;place-items:center;font-weight:800}
+.shell{display:flex;min-height:calc(100vh - 62px)}.side{width:255px;background:linear-gradient(155deg,#071a32,#0b2745 65%,#06172d);padding:18px 12px;color:#e7f1f6;flex:none}.logo{font-size:29px;font-weight:850;padding:5px 10px 18px;border-bottom:1px solid #ffffff22}.logo small{display:block;font-size:9px;letter-spacing:3px;color:#d69a62;margin-left:43px;margin-top:-4px}.navh{font-size:10px;font-weight:800;letter-spacing:.08em;color:#a9c1d0;margin:22px 9px 8px}.nav{font-size:12px;padding:10px 11px;border-radius:8px;margin:3px 0;color:#e6f0f5}.nav.sel{background:#ffffff25}
+.content{padding:28px;flex:1;min-width:0}.pagehead{display:flex;justify-content:space-between;align-items:center}.pagehead h1{font-size:25px;margin:0 0 5px}.pagehead p{font-size:12px;color:var(--muted);margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px}.stat span{font-size:11px;color:var(--muted)}.stat b{display:block;font-size:24px;margin-top:8px}.directory{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px}.directory h3{margin:0 0 13px;font-size:15px}.fakebar{height:42px;border:1px solid var(--line);border-radius:9px;color:#9aa7ad;padding:12px;font-size:12px}.fake-row{display:grid;grid-template-columns:2fr 2fr 1fr 1fr 1fr;padding:15px 7px;border-bottom:1px solid #edf1f3;font-size:11px;color:#5e7480}
+.overlay{position:fixed;inset:0;background:rgba(9,27,43,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:22px;z-index:10}
+.modal{width:min(100%,900px);max-height:calc(100vh - 44px);background:#fff;border:1px solid #ffffffa8;border-radius:20px;box-shadow:0 28px 90px #071a2d55;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:20px 25px 15px;border-bottom:1px solid #e9eef1;display:flex;justify-content:space-between;align-items:flex-start;gap:15px}.modal-title{font-size:18px;font-weight:750}.modal-sub{font-size:11px;color:var(--muted);margin-top:5px}.close{width:32px;height:32px;border:1px solid var(--line);background:#f8fbfc;border-radius:9px;color:#607985;font-size:18px}
+.progress{position:relative;padding:20px 30px 18px;background:linear-gradient(180deg,#f8fbfc 0%,#f0f7f9 100%);border-bottom:1px solid #e3edf0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative;z-index:1}
+.step{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:0 8px;border:0;border-radius:0;color:#84949c;background:transparent;text-align:center;transition:color .2s}
+.stepnum{width:38px;height:38px;border:1px solid #d5e1e6;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:850;background:#fff;color:#87969e;flex:none;box-shadow:0 2px 7px #18384d0c;transition:all .22s}
+.step.active{color:#155f7d;background:transparent;border:0;box-shadow:none}
+.step.active .stepnum{background:linear-gradient(145deg,#12688e,#1688a2);border:4px solid #dceff3;color:#fff;box-shadow:0 0 0 1px #9dcbd6,0 4px 12px #12688e25}
+.step.done{color:#16836a;background:transparent;border:0}
+.step.done .stepnum{background:#16836a;border:4px solid #e0f2eb;color:#fff;box-shadow:0 0 0 1px #b8dfd0}
+.steptext{min-width:0}
+.steptext strong{display:block;font-size:11px;font-weight:800;white-space:nowrap}
+.steptext small{display:block;font-size:9px;margin-top:4px;color:#91a0a7;white-space:nowrap}
+.step.active .steptext small{color:#688895}
+.step.done .steptext small{color:#75a394}
+.progressline{position:absolute;z-index:0;left:calc(16.6667% + 19px);right:calc(16.6667% + 19px);top:39px;height:3px;background:#dce8ec;border-radius:10px;margin:0;overflow:hidden}
+.progressfill{height:100%;width:0;background:linear-gradient(90deg,#16836a 0%,#16836a 50%,#16836a 100%);border-radius:10px;transition:width .35s ease}
+.modal-body{padding:21px 25px;overflow:auto;min-height:0}.section-title{font-size:14px;font-weight:800;margin:0 0 5px}.section-desc{font-size:11px;color:var(--muted);margin:0 0 17px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label{display:block;font-size:10px;font-weight:750;color:#5f7480;margin-bottom:6px}.field input,.field select{width:100%;height:40px;border:1px solid #ccd9df;border-radius:9px;background:#fff;padding:0 11px;font-size:12px;color:#29495b;outline:none}.field input:focus,.field select:focus{border-color:#2386a5;box-shadow:0 0 0 3px #1685a21a}.field input[readonly]{background:#f4f8fa;color:#536d7b}.req{color:#c04b55}.hint{font-size:9px;color:#89979e;margin-top:5px;line-height:1.4}
+.lookup{display:grid;grid-template-columns:1fr auto;gap:8px}.btn{border:1px solid var(--line);border-radius:9px;background:#fff;color:#3e5a69;padding:9px 13px;font-size:11px;font-weight:750}.btn.primary{background:linear-gradient(110deg,#105a80,#147f9e);border:0;color:#fff;box-shadow:0 4px 12px #105a8022}.btn.soft{background:#eef6f8;border-color:#d8e9ee;color:#176687}.btn.danger{color:#b64b55;background:#fff8f8;border-color:#f0d8da}
+.employee-result{display:none;margin-top:14px;border:1px solid #d5e6e9;background:linear-gradient(110deg,#f4fafb,#fbfdfd);border-radius:14px;padding:13px 15px;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:14px;box-shadow:0 4px 14px #173e5108}.employee-result.show{display:grid}.employee-photo-wrap{width:66px;height:66px;border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#dceef2,#f2f8fa);border:1px solid #d7e8ec;display:grid;place-items:center;position:relative}.employee-photo{width:100%;height:100%;object-fit:cover;display:none}.employee-avatar{position:absolute;inset:0;display:grid;place-items:center;color:#12688e;font-weight:850;font-size:17px;background:linear-gradient(145deg,#e0f0f3,#f5fafb)}.employee-result strong{font-size:12px}.employee-result small{display:block;color:#758791;font-size:10px;margin-top:4px;line-height:1.45}.employee-copy{min-width:0}.employee-copy .emp-status{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:20px;background:#e7f5ef;color:#16836a;font-size:9px;font-weight:750}
+.rule{height:1px;background:#edf1f3;margin:18px 0}.password-row{display:grid;grid-template-columns:1fr auto auto;gap:8px}.password-row input{letter-spacing:.04em}.checkline{display:flex;align-items:flex-start;gap:8px;font-size:10px;color:#687d88;margin-top:10px}.checkline input{accent-color:#12688e;margin-top:1px}
+.callout{padding:11px 13px;border:1px solid #e1edf0;border-radius:10px;background:#f3f8fa;color:#607985;font-size:10px;line-height:1.5;margin-top:14px}.callout b{color:#28556b}
+.step2-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:15px}.role-panel,.permission-panel{border:1px solid var(--line);border-radius:13px;overflow:hidden}.panel-head{padding:13px 14px;background:#f7fafb;border-bottom:1px solid #e9eef1}.panel-head strong{font-size:11px}.panel-head small{display:block;color:#87969e;font-size:9px;margin-top:4px}.role-list{padding:9px}.role-option{display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:9px;border:1px solid transparent;margin-bottom:5px}.role-option.selected{background:#edf6f8;border-color:#d2e7ed}.role-option input{accent-color:#12688e;margin-top:2px}.role-option strong{font-size:10px;display:block}.role-option small{font-size:9px;color:#83929a;display:block;margin-top:3px;line-height:1.4}
+.perm-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #edf1f3}.perm-toolbar strong{font-size:11px}.perm-toolbar span{font-size:9px;color:#87969e}.module-list{padding:5px 13px 13px}.module{border:1px solid #e5ecef;border-radius:10px;margin-top:9px;overflow:hidden}.module-head{display:flex;align-items:center;gap:9px;padding:11px;background:#fbfdfe}.module-head input{accent-color:#12688e}.module-head strong{font-size:11px;flex:1}.module-head small{font-size:9px;color:#84939a}.module-body{padding:10px 12px;border-top:1px solid #edf1f3;background:#fff}.actions{display:flex;gap:12px;flex-wrap:wrap}.actions label{font-size:9px;color:#607682;display:flex;align-items:center;gap:5px}.actions input{accent-color:#12688e}.scope{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px;padding-top:10px;border-top:1px dashed #e2eaed}.scope .field label{font-size:9px}.scope select{height:34px;font-size:10px}
+.module-body[hidden]{display:none}
+.scope-note{font-size:9px;color:#82919a;margin-top:8px;line-height:1.45}
+.review-employee{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:15px 17px;border:1px solid #d7e7eb;border-radius:14px;background:linear-gradient(110deg,#f0f8fa 0%,#fbfdfd 78%);min-width:0}
+.review-photo-wrap{width:78px;height:78px;flex:none;border-radius:14px;overflow:hidden;border:1px solid #d6e7eb;background:#e5f0f3;position:relative;display:grid;place-items:center;box-shadow:0 3px 10px #153d4d10}
+.review-photo{width:100%;height:100%;object-fit:cover;display:none}
+.review-photo-fallback{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#dceef2,#f5fafb);color:#12688e;font-size:22px;font-weight:850}
+.review-employee-info{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.review-kicker{font-size:9px;font-weight:850;letter-spacing:.1em;color:#718994}
+.review-employee-info strong{font-size:15px;color:#203f50}
+.review-employee-info small{font-size:10px;color:#7b8b92;line-height:1.4}
+.review-linked{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:20px;background:#e8f5ef;color:#16836a;font-size:9px;font-weight:800;white-space:nowrap}
+.review-linked i{width:6px;height:6px;border-radius:50%;background:#16836a}
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.review-card{border:1px solid #e2eaee;border-radius:12px;padding:13px;background:#fff}.review-card h4{font-size:10px;color:#72858f;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em}.review-item{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f0f3f4;font-size:10px}.review-item:last-child{border:0}.review-item span{color:#839199}.review-item b{text-align:right;color:#294b5f}.review-wide{grid-column:1/-1}.permission-summary{display:flex;gap:8px;flex-wrap:wrap}.tag{font-size:9px;padding:5px 8px;border-radius:20px;background:#edf6f8;color:#176987;border:1px solid #dcebf0}
+.modal-foot{padding:14px 25px;border-top:1px solid #e8eef1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fcfdfd}.foot-left{font-size:10px;color:#839199}.foot-actions{display:flex;gap:8px}.hidden{display:none!important}
+@media(max-width:850px){.side{display:none}.content{padding:18px}.stats{grid-template-columns:repeat(2,1fr)}.modal{max-height:calc(100vh - 20px)}.step2-layout{grid-template-columns:1fr}.role-list{display:grid;grid-template-columns:1fr 1fr}.role-option{margin:0}.overlay{padding:10px}}
+@media(max-width:600px){.review-employee{align-items:flex-start;flex-wrap:wrap}.review-photo-wrap{width:64px;height:64px}.review-linked{margin-left:80px}.modal-head,.modal-body,.progress,.modal-foot{padding-left:16px;padding-right:16px}.progress{padding:16px 12px 14px}.steps{gap:0}.step{gap:7px;padding:0 2px}.steptext small{display:none}.steptext strong{font-size:9px;white-space:normal;line-height:1.25}.stepnum{width:32px;height:32px;font-size:10px}.progressline{top:32px;left:calc(16.6667% + 16px);right:calc(16.6667% + 16px);height:2px}.formgrid,.review-grid{grid-template-columns:1fr}.review-wide{grid-column:auto}.password-row{grid-template-columns:1fr 1fr}.password-row input{grid-column:1/-1}.employee-result{grid-template-columns:54px minmax(0,1fr)}.employee-photo-wrap{width:54px;height:54px}.employee-result button{grid-column:1/-1}.scope{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat b{font-size:20px}.modal-foot{align-items:flex-start;flex-direction:column}.foot-actions{width:100%}.foot-actions button{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">H-ISP<b>Plataforma web</b></div><div class="user"><span>♧</span><div class="avatar-sm">AG</div><div><b>desarrolladorcotas</b><br><span style="color:#84939a">Administrador general</span></div></div></header>
+<div class="shell">
+<aside class="side"><div class="logo">ISONet<small>CORPORATION</small></div><div class="navh">OPERACIONES</div><div class="nav">♙ &nbsp; Personal</div><div class="nav">▤ &nbsp; Tareas y órdenes de trabajo</div><div class="navh">GESTIÓN LOGÍSTICA</div><div class="nav">⌂ &nbsp; Almacén e inventario</div><div class="navh">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="nav">♧ &nbsp; Proveedores</div><div class="nav">▤ &nbsp; Facturación</div><div class="nav">▱ &nbsp; Cobranza</div><div class="navh">ADMINISTRACIÓN DEL SISTEMA</div><div class="nav">▧ &nbsp; Empresas</div><div class="nav sel">♙ &nbsp; Usuarios y permisos</div><div class="nav">⬡ &nbsp; Auditoría</div></aside>
+<main class="content">
+<div class="pagehead"><div><h1>Plataforma web</h1><p>Administra las cuentas de acceso, empresas asociadas, roles y permisos de los usuarios.</p></div><button class="btn primary">＋ Registrar usuario</button></div>
+<div class="stats"><div class="stat"><span>Usuarios registrados</span><b>8</b></div><div class="stat"><span>Usuarios activos</span><b>6</b></div><div class="stat"><span>Pendientes de activación</span><b>1</b></div><div class="stat"><span>Acceso deshabilitado</span><b>1</b></div></div>
+<div class="directory"><h3>Directorio de usuarios</h3><div class="fakebar">⌕ &nbsp; Buscar por nombre, correo o empresa...</div><div class="fake-row"><b>USUARIO</b><b>EMPRESA</b><b>ROL</b><b>ESTADO</b><b>ÚLTIMO ACCESO</b></div><div class="fake-row"><span>AG &nbsp; Administrador General</span><span>COTAS PERÚ S.A.C.</span><span>Administrador general</span><span>Activo</span><span>13 dic. 2026</span></div></div>
+</main></div></div>
+
+<div class="overlay">
+<section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-head"><div><div class="modal-title" id="modalTitle">Registrar usuario</div><div class="modal-sub">Crea una cuenta, asigna su ámbito de acceso y revisa los permisos antes de enviar la invitación.</div></div><button class="close" onclick="alert('En la implementación, cerrar debe solicitar confirmación si hay cambios sin guardar.')">×</button></div>
+  <div class="progress">
+    <div class="steps">
+      <div class="step active" data-step="1"><div class="stepnum">01</div><div class="steptext"><strong>Identidad y cuenta</strong><small>Empleado y credenciales</small></div></div>
+      <div class="step" data-step="2"><div class="stepnum">02</div><div class="steptext"><strong>Roles y permisos</strong><small>Módulos y alcance</small></div></div>
+      <div class="step" data-step="3"><div class="stepnum">03</div><div class="steptext"><strong>Revisión y envío</strong><small>Confirmar invitación</small></div></div>
+    </div>
+    <div class="progressline"><div class="progressfill" id="progressFill"></div></div>
+  </div>
+  <div class="modal-body">
+    <section class="wizard" id="step1">
+      <h3 class="section-title">Vincular empleado y crear cuenta</h3><p class="section-desc">Busca al trabajador en el directorio de personal. Sus datos se recuperarán de la base de datos y no deberán volver a registrarse manualmente.</p>
+      <div class="field"><label>Buscar empleado <span class="req">*</span></label><div class="lookup"><input id="employeeSearch" placeholder="Buscar por DNI/CE, nombre, apellido o correo"><button class="btn soft" onclick="searchEmployee()">⌕ Buscar empleado</button></div><div class="hint">La búsqueda debe consultar los registros de empleados disponibles para la empresa seleccionada y respetar los permisos administrativos.</div></div>
+      <div class="employee-result" id="employeeResult"><div class="employee-photo-wrap"><img class="employee-photo" id="empPhoto" alt="Fotografía del empleado"><div class="employee-avatar" id="empInitials">MQ</div></div><div class="employee-copy"><strong id="empName">María Quispe Huamán</strong><small id="empMeta">DNI 70451236 · Operaciones · COTAS PERÚ S.A.C.</small><span class="emp-status">Personal encontrado en el directorio</span></div><button class="btn soft" onclick="selectEmployee()">Vincular empleado</button></div>
+      <div class="rule"></div>
+      <div class="formgrid">
+        <div class="field"><label>Nombres</label><input id="firstName" readonly placeholder="Se obtiene del registro de personal"></div>
+        <div class="field"><label>Apellidos</label><input id="lastName" readonly placeholder="Se obtiene del registro de personal"></div>
+        <div class="field"><label>Documento</label><input id="doc" readonly placeholder="DNI / CE"></div>
+        <div class="field"><label>Empresa de trabajo <span class="req">*</span></label><select id="company"><option value="">Seleccionar empresa</option><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div>
+        <div class="field"><label>Correo de acceso <span class="req">*</span></label><input id="email" type="email" placeholder="usuario@empresa.com"><div class="hint">Se propone el correo corporativo del empleado, si existe. Debe verificarse que no esté asociado a otra cuenta.</div></div>
+        <div class="field"><label>Nombre de usuario</label><input id="username" placeholder="Se puede generar a partir del nombre" readonly><div class="hint">Generado por el sistema; verificar unicidad en backend.</div></div>
+      </div>
+      <div class="rule"></div>
+      <h3 class="section-title">Credenciales iniciales</h3><p class="section-desc">Define una contraseña temporal o genera una automáticamente. La persona deberá establecer una contraseña propia al activar su cuenta.</p>
+      <div class="password-row"><div class="field"><label>Contraseña temporal</label><input id="password" type="text" placeholder="Genera o ingresa una contraseña temporal"></div><button class="btn soft" onclick="generatePassword()">⟳ Generar contraseña</button><button class="btn" onclick="copyPassword()">Copiar</button></div>
+      <label class="checkline"><input type="checkbox" id="forceChange" checked> Solicitar que el usuario establezca una contraseña nueva al activar la cuenta.</label>
+      <div class="callout"><b>Seguridad recomendada:</b> la invitación por correo debe contener un enlace de activación de un solo uso y con vencimiento. No incluir la contraseña temporal en el correo de invitación. Si se utiliza contraseña temporal, entregarla por un canal seguro independiente.</div>
+    </section>
+
+    <section class="wizard hidden" id="step2">
+      <h3 class="section-title">Configurar roles, módulos y alcance</h3><p class="section-desc">Asigna un rol base y ajusta los permisos específicos. La configuración define qué opciones verá el usuario y qué datos podrá consultar o modificar.</p>
+      <div class="step2-layout">
+        <div class="role-panel"><div class="panel-head"><strong>Rol base</strong><small>Selecciona el perfil de autorización inicial.</small></div><div class="role-list">
+          <label class="role-option"><input type="radio" name="role" value="Operador" checked><span><strong>Operador</strong><small>Acceso operativo según módulos y permisos asignados.</small></span></label>
+          <label class="role-option"><input type="radio" name="role" value="Técnico"><span><strong>Técnico</strong><small>Funciones de campo, tareas y conformidades.</small></span></label>
+          <label class="role-option"><input type="radio" name="role" value="Supervisor"><span><strong>Supervisor</strong><small>Supervisión y seguimiento dentro de su alcance.</small></span></label>
+          <label class="role-option"><input type="radio" name="role" value="Personalizado"><span><strong>Personalizado</strong><small>Configurar desde cero sin permisos heredados adicionales.</small></span></label>
+        </div><div style="padding:10px 13px;border-top:1px solid #edf1f3;font-size:9px;color:#84939a">El rol base no debe conceder permisos fuera de los límites seleccionados en esta configuración.</div></div>
+        <div class="permission-panel"><div class="perm-toolbar"><div><strong>Permisos por módulo</strong><br><span>Activa los módulos que aparecerán en el menú del usuario.</span></div><button class="btn" onclick="clearPermissions()">Limpiar</button></div>
+          <div class="module-list">
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="clientsBody" id="clientsToggle" checked><strong>Clientes</strong><small>CRM</small><button class="btn" onclick="toggleBody('clientsBody')">Configurar⌄</button></div>
+              <div class="module-body" id="clientsBody">
+                <div class="actions">
+                  <label><input type="checkbox" checked> Ver listado</label><label><input type="checkbox" checked> Ver detalles</label><label><input type="checkbox"> Crear</label><label><input type="checkbox"> Editar</label><label><input type="checkbox"> Desactivar</label><label><input type="checkbox"> Exportar</label>
+                </div>
+                <div class="scope"><div class="field"><label>Alcance de datos</label><select id="clientScope"><option value="assigned">Solo empresas autorizadas</option><option value="all">Todas las empresas</option><option value="own">Solo registros propios</option></select></div><div class="field"><label>Empresa permitida</label><select id="clientCompany"><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div></div>
+                <div class="scope-note">Ejemplo: si seleccionas COTAS PERÚ S.A.C., el usuario solo podrá consultar clientes asociados a esa empresa. La API debe aplicar el filtro en cada consulta, no solo en la interfaz.</div>
+              </div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="billingBody" id="billingToggle"><strong>Facturación</strong><small>BSS</small><button class="btn" onclick="toggleBody('billingBody')">Configurar⌄</button></div>
+              <div class="module-body" id="billingBody" hidden><div class="actions"><label><input type="checkbox"> Ver listado</label><label><input type="checkbox"> Ver detalles</label><label><input type="checkbox"> Emitir</label><label><input type="checkbox"> Anular</label><label><input type="checkbox"> Exportar</label></div><div class="scope"><div class="field"><label>Alcance de datos</label><select><option>Solo empresas autorizadas</option><option>Todas las empresas</option><option>Solo registros propios</option></select></div><div class="field"><label>Empresa permitida</label><select><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div></div></div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="collectionsBody" id="collectionsToggle"><strong>Cobranza</strong><small>BSS</small><button class="btn" onclick="toggleBody('collectionsBody')">Configurar⌄</button></div>
+              <div class="module-body" id="collectionsBody" hidden><div class="actions"><label><input type="checkbox"> Ver listado</label><label><input type="checkbox"> Registrar pago</label><label><input type="checkbox"> Aplicar ajustes</label><label><input type="checkbox"> Exportar</label></div><div class="scope"><div class="field"><label>Alcance de datos</label><select><option>Solo empresas autorizadas</option><option>Todas las empresas</option><option>Solo registros propios</option></select></div><div class="field"><label>Empresa permitida</label><select><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div></div></div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="warehouseBody" id="warehouseToggle"><strong>Almacén e inventario</strong><small>LOGÍSTICA</small><button class="btn" onclick="toggleBody('warehouseBody')">Configurar⌄</button></div>
+              <div class="module-body" id="warehouseBody" hidden><div class="actions"><label><input type="checkbox"> Ver productos</label><label><input type="checkbox"> Registrar entradas</label><label><input type="checkbox"> Registrar salidas</label><label><input type="checkbox"> Transferir</label><label><input type="checkbox"> Ajustar stock</label></div><div class="scope"><div class="field"><label>Alcance de almacenes</label><select><option>Almacenes asignados</option><option>Todos los almacenes</option></select></div><div class="field"><label>Almacén permitido</label><select><option>Almacén del sótano</option><option>Almacén del piso</option></select></div></div></div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="tasksBody" id="tasksToggle"><strong>Tareas y órdenes de trabajo</strong><small>OPERACIONES</small><button class="btn" onclick="toggleBody('tasksBody')">Configurar⌄</button></div>
+              <div class="module-body" id="tasksBody" hidden><div class="actions"><label><input type="checkbox"> Ver tareas</label><label><input type="checkbox"> Crear</label><label><input type="checkbox"> Asignar</label><label><input type="checkbox"> Cambiar estado</label><label><input type="checkbox"> Cerrar</label></div><div class="scope"><div class="field"><label>Alcance</label><select><option>Asignadas al usuario</option><option>Equipo de trabajo</option><option>Todas las tareas autorizadas</option></select></div><div class="field"><label>Empresa permitida</label><select><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div></div></div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="reportsBody" id="reportsToggle"><strong>Reportes</strong><small>CONSULTAS</small><button class="btn" onclick="toggleBody('reportsBody')">Configurar⌄</button></div>
+              <div class="module-body" id="reportsBody" hidden><div class="actions"><label><input type="checkbox"> Ver reportes</label><label><input type="checkbox"> Descargar</label><label><input type="checkbox"> Exportar datos</label></div><div class="scope"><div class="field"><label>Alcance</label><select><option>Solo empresas autorizadas</option><option>Todas las empresas</option></select></div><div class="field"><label>Empresa permitida</label><select><option>COTAS PERÚ S.A.C.</option><option>Empresa asociada 2 (demostración)</option></select></div></div></div>
+            </div>
+            <div class="module">
+              <div class="module-head"><input type="checkbox" class="module-toggle" data-target="adminBody" id="adminToggle"><strong>Administración del sistema</strong><small>ADMIN</small><button class="btn" onclick="toggleBody('adminBody')">Configurar⌄</button></div>
+              <div class="module-body" id="adminBody" hidden><div class="actions"><label><input type="checkbox"> Ver empresas</label><label><input type="checkbox"> Gestionar usuarios</label><label><input type="checkbox"> Asignar permisos</label><label><input type="checkbox"> Ver auditoría</label><label><input type="checkbox"> Configurar plataforma</label></div><div class="scope-note">Permisos administrativos de alto impacto. Deben limitarse a usuarios expresamente autorizados y estar sujetos a auditoría.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><b>Principio de mínimo privilegio:</b> cada módulo se habilita de forma independiente. El usuario solo debe ver las opciones autorizadas y la API debe comprobar permisos y alcance de datos en cada operación.</div>
+    </section>
+
+    <section class="wizard hidden" id="step3">
+      <h3 class="section-title">Revisar y enviar invitación</h3><p class="section-desc">Verifica la identidad, empresa, credenciales iniciales, rol y permisos efectivos. La invitación se enviará solo después de confirmar.</p>
+      <div class="review-grid">
+        <div class="review-employee review-wide">
+          <div class="review-photo-wrap">
+            <img id="rvPhoto" class="review-photo" alt="Fotografía del personal">
+            <div id="rvPhotoFallback" class="review-photo-fallback">MQ</div>
+          </div>
+          <div class="review-employee-info">
+            <span class="review-kicker">PERSONAL VINCULADO</span>
+            <strong id="rvEmployeeHero">Empleado pendiente</strong>
+            <small id="rvEmployeeMeta">Fotografía y datos recuperados del directorio de personal.</small>
+          </div>
+          <span class="review-linked"><i></i> Empleado vinculado</span>
+        </div>
+        <div class="review-card"><h4>Identidad del usuario</h4><div class="review-item"><span>Empleado</span><b id="rvEmployee">Pendiente</b></div><div class="review-item"><span>Documento</span><b id="rvDoc">—</b></div><div class="review-item"><span>Correo</span><b id="rvEmail">—</b></div><div class="review-item"><span>Usuario</span><b id="rvUsername">—</b></div></div>
+        <div class="review-card"><h4>Cuenta y asignación</h4><div class="review-item"><span>Empresa</span><b id="rvCompany">—</b></div><div class="review-item"><span>Rol base</span><b id="rvRole">—</b></div><div class="review-item"><span>Estado inicial</span><b>Pendiente de activación</b></div><div class="review-item"><span>Contraseña</span><b>Temporal / activación obligatoria</b></div></div>
+        <div class="review-card review-wide"><h4>Módulos habilitados y permisos</h4><div class="permission-summary" id="rvModules"><span class="tag">Clientes</span></div><div class="scope-note">La revisión debe mostrar los módulos, acciones y alcances efectivos, no únicamente el nombre del rol. La maqueta presenta un resumen de ejemplo; la implementación debe construirlo desde la configuración seleccionada.</div></div>
+        <div class="review-card review-wide"><h4>Envío de invitación</h4><div class="review-item"><span>Destinatario</span><b id="rvInvite">—</b></div><div class="review-item"><span>Contenido</span><b>Enlace seguro de activación</b></div><div class="review-item"><span>Vencimiento</span><b>Según política de invitaciones de H-ISP</b></div><label class="checkline"><input type="checkbox" id="confirmReview"> Confirmo que revisé los datos del empleado, la empresa, el rol y los permisos antes de enviar la invitación.</label></div>
+      </div>
+    </section>
+  </div>
+  <div class="modal-foot"><div class="foot-left" id="footHint">Paso 1 de 3 · Identidad y credenciales</div><div class="foot-actions"><button class="btn" id="backBtn" onclick="prevStep()" disabled>Anterior</button><button class="btn primary" id="nextBtn" onclick="nextStep()">Continuar →</button><button class="btn primary hidden" id="sendBtn" onclick="sendInvite()">Enviar invitación</button></div></div>
+</section>
+</div>
+<script>
+let currentStep=1, employeeSelected=false, selectedEmployeeData=null;
+const demoEmployee={first:'María',last:'Quispe Huamán',doc:'70451236',email:'maria.quispe@cotasperu.com',company:'COTAS PERÚ S.A.C.',dept:'Operaciones'};
+function searchEmployee(){
+ const q=document.getElementById('employeeSearch').value.trim();
+ if(!q){alert('Ingresa un DNI, nombre o correo para buscar.');return;}
+ // Maqueta: simula el resultado de la API. En producción, employee.photoUrl
+ // debe proceder del endpoint de empleados y apuntar a la fotografía almacenada.
+ const employee = { ...demoEmployee, photoUrl: null };
+ renderEmployeeResult(employee);
+}
+function renderEmployeeResult(employee){
+ selectedEmployeeData=employee;
+ document.getElementById('employeeResult').classList.add('show');
+ document.getElementById('empName').textContent = employee.first+' '+employee.last;
+ document.getElementById('empMeta').textContent = 'DNI '+employee.doc+' · '+employee.dept+' · '+employee.company;
+ const photo = document.getElementById('empPhoto');
+ const fallback = document.getElementById('empInitials');
+ if(employee.photoUrl){
+   photo.src = employee.photoUrl;
+   photo.onload = () => { photo.style.display='block'; fallback.style.display='none'; };
+   photo.onerror = () => { photo.style.display='none'; fallback.style.display='grid'; };
+ } else {
+   photo.removeAttribute('src'); photo.style.display='none'; fallback.style.display='grid';
+ }
+}
+function selectEmployee(){
+ employeeSelected=true;
+ firstName.value=demoEmployee.first;lastName.value=demoEmployee.last;doc.value=demoEmployee.doc;email.value=demoEmployee.email;company.value=demoEmployee.company;
+ username.value=(demoEmployee.first+'.'+demoEmployee.last.split(' ')[0]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ empName.textContent=demoEmployee.first+' '+demoEmployee.last;
+ document.getElementById('employeeResult').style.borderColor='#b8dfd2';
+}
+function generatePassword(){
+ const words=['Nube','Roca','Lima','Cobre','Bosque','Faro','Norte','Menta','Valle','Brisa'];
+ const a=words[Math.floor(Math.random()*words.length)],b=words[Math.floor(Math.random()*words.length)];
+ const n=Math.floor(100+Math.random()*900);
+ password.value=a+'-'+b+n+'!';
+}
+function copyPassword(){if(!password.value){generatePassword()}navigator.clipboard?.writeText(password.value).then(()=>alert('Contraseña copiada. Entrégala por un canal seguro independiente de la invitación.')).catch(()=>alert('No se pudo copiar automáticamente.'))}
+function toggleBody(id){const el=document.getElementById(id);el.hidden=!el.hidden}
+function clearPermissions(){document.querySelectorAll('.module-toggle').forEach(x=>x.checked=false);document.querySelectorAll('.module-body input[type=checkbox]').forEach(x=>x.checked=false)}
+function validateStep1(){
+ if(!employeeSelected){alert('Primero busca y vincula un empleado del directorio.');return false}
+ if(!company.value){alert('Selecciona la empresa de trabajo.');return false}
+ if(!email.value||!email.checkValidity()){alert('Ingresa un correo electrónico válido.');return false}
+ if(!password.value){alert('Ingresa o genera una contraseña temporal.');return false}
+ return true
+}
+function nextStep(){
+ if(currentStep===1&&!validateStep1())return;
+ if(currentStep===2){const enabled=[...document.querySelectorAll('.module-toggle:checked')];if(!enabled.length){alert('Activa al menos un módulo para el usuario.');return}}
+ if(currentStep<3){currentStep++;renderStep();if(currentStep===3)buildReview()}
+}
+function prevStep(){if(currentStep>1){currentStep--;renderStep()}}
+function renderStep(){
+ document.querySelectorAll('.wizard').forEach((el,i)=>el.classList.toggle('hidden',i!==currentStep-1));
+ document.querySelectorAll('.step').forEach(el=>{const n=+el.dataset.step;el.classList.toggle('active',n===currentStep);el.classList.toggle('done',n<currentStep);el.querySelector('.stepnum').textContent=n<currentStep?'✓':String(n).padStart(2,'0')});
+ progressFill.style.width=((currentStep-1)/2*100)+'%';
+ backBtn.disabled=currentStep===1;nextBtn.classList.toggle('hidden',currentStep===3);sendBtn.classList.toggle('hidden',currentStep!==3);
+ footHint.textContent=['Paso 1 de 3 · Identidad y credenciales','Paso 2 de 3 · Roles, módulos y alcance','Paso 3 de 3 · Confirmación final'][currentStep-1];
+}
+function buildReview(){
+ rvEmployee.textContent=firstName.value+' '+lastName.value;rvDoc.textContent=doc.value||'—';rvEmail.textContent=email.value;rvUsername.textContent=username.value||'Por generar';rvCompany.textContent=company.value;rvRole.textContent=document.querySelector('input[name=role]:checked')?.value||'—';rvInvite.textContent=email.value;
+ const personName=(firstName.value+' '+lastName.value).trim();
+ document.getElementById('rvEmployeeHero').textContent=personName||'Empleado vinculado';
+ document.getElementById('rvEmployeeMeta').textContent='DNI '+(doc.value||'—')+' · '+company.value;
+ const reviewPhoto=document.getElementById('rvPhoto');
+ const reviewFallback=document.getElementById('rvPhotoFallback');
+ const initials=(firstName.value.trim().charAt(0)+lastName.value.trim().charAt(0)).toUpperCase()||'P';
+ reviewFallback.textContent=initials;
+ const photoUrl=selectedEmployeeData?.photoUrl||selectedEmployeeData?.photo_path||selectedEmployeeData?.photoPath||null;
+ if(photoUrl){
+   reviewPhoto.src=photoUrl;
+   reviewPhoto.onload=()=>{reviewPhoto.style.display='block';reviewFallback.style.display='none'};
+   reviewPhoto.onerror=()=>{reviewPhoto.style.display='none';reviewFallback.style.display='grid'};
+ }else{
+   reviewPhoto.removeAttribute('src');
+   reviewPhoto.style.display='none';
+   reviewFallback.style.display='grid';
+ }
+ const names={clientsToggle:'Clientes',billingToggle:'Facturación',collectionsToggle:'Cobranza',warehouseToggle:'Almacén e inventario',tasksToggle:'Tareas y órdenes',reportsToggle:'Reportes',adminToggle:'Administración'};
+ rvModules.innerHTML='';document.querySelectorAll('.module-toggle:checked').forEach(x=>{const s=document.createElement('span');s.className='tag';s.textContent=names[x.id];rvModules.appendChild(s)});
+}
+function sendInvite(){
+ if(!confirmReview.checked){alert('Debes confirmar que revisaste los datos y permisos.');return}
+ // Maqueta visual: no se crea usuario ni se envía correo desde este HTML.
+ alert('Vista de demostración: en producción se debe crear la cuenta pendiente y enviar la invitación desde el backend.');
+}
+renderStep();
+</script>
+</body>
+</html>

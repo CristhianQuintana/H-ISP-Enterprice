@@ -1,0 +1,13 @@
+ALTER TABLE "customers" ADD COLUMN "given_names" VARCHAR(120);
+ALTER TABLE "customers" ADD COLUMN "paternal_surname" VARCHAR(80);
+ALTER TABLE "customers" ADD COLUMN "maternal_surname" VARCHAR(80);
+ALTER TABLE "customers" ADD COLUMN "birth_date" DATE;
+ALTER TABLE "customers" ADD COLUMN "sex" VARCHAR(20);
+ALTER TABLE "customers" ADD COLUMN "trade_name" VARCHAR(200);
+ALTER TABLE "customers" ADD COLUMN "sunat_condition" VARCHAR(80);
+ALTER TABLE "customers" ADD COLUMN "sunat_status" VARCHAR(80);
+ALTER TABLE "customers" ADD COLUMN "legal_representative_name" VARCHAR(200);
+ALTER TABLE "customers" ADD COLUMN "legal_representative_document" VARCHAR(20);
+ALTER TABLE "customers" ADD COLUMN "alternate_phone" VARCHAR(30);
+ALTER TABLE "customers" ADD COLUMN "billing_reference" TEXT;
+ALTER TABLE "customers" ADD COLUMN "installation_reference" TEXT;

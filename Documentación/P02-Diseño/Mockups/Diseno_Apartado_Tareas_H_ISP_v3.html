@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Tareas y órdenes de trabajo</title>
+<style>
+:root{--navy:#0b2038;--navy2:#102b49;--ink:#20394d;--muted:#80909d;--line:#e4ebef;--bg:#f2f6f8;--teal:#16899a;--teal2:#e8f5f6;--green:#18866f;--greenbg:#eaf6f1;--amber:#b77c2b;--amberbg:#fff5e6;--red:#bd6262;--redbg:#fff0f0;--blue:#397eaf;--bluebg:#edf5fb;--shadow:0 8px 26px rgba(21,48,69,.055)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);font-size:13px}.app{display:flex;min-height:100vh}.sidebar{width:242px;background:linear-gradient(160deg,#071a31,#0b2340 60%,#102c4a);color:#e8f1f7;flex-shrink:0;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:5}.brand{height:88px;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid rgba(255,255,255,.1);gap:12px}.brand-mark{width:43px;height:43px;border:2px solid #27a5bf;border-radius:50% 50% 50% 8px;transform:rotate(-35deg);display:grid;place-items:center;color:#48bfd2;font-size:26px;font-weight:300}.brand-name{font-size:27px;font-weight:750;letter-spacing:-1.5px}.brand small{display:block;color:#e5a35d;font-size:9px;letter-spacing:3px;margin-top:-3px}.nav{padding:20px 12px;overflow:auto}.nav-label{font-size:11px;font-weight:750;letter-spacing:.45px;color:#c9d6e2;margin:12px 8px 9px}.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:3px 0;border-radius:9px;color:#d9e5ed;text-decoration:none;font-size:13px}.nav a.active{background:rgba(255,255,255,.18);color:white}.nav a .ico{width:17px;text-align:center;font-size:16px}.nav-sep{height:1px;background:rgba(255,255,255,.12);margin:13px 4px}.side-foot{margin-top:auto;padding:18px 20px;color:#91a8bb;font-size:10px;line-height:1.7;border-top:1px solid rgba(255,255,255,.1)}.main{margin-left:242px;width:calc(100% - 242px);min-width:0}.topbar{height:64px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:4}.crumb{font-size:10px;color:#8a99a5}.page-name{font-size:16px;font-weight:650;margin-top:2px}.user{display:flex;align-items:center;gap:11px}.avatar{width:36px;height:36px;border-radius:50%;background:#126b9e;color:white;display:grid;place-items:center;font-weight:700}.user strong{font-size:12px;display:block}.user small{font-size:10px;color:var(--muted)}.content{max-width:1680px;margin:auto;padding:25px 27px 42px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:17px}.eyebrow{font-size:9px;letter-spacing:1.3px;font-weight:800;color:var(--teal);margin-bottom:7px}.page-head h1{font-size:25px;letter-spacing:-.65px;margin:0 0 6px;color:#1d3549}.page-head p{margin:0;color:var(--muted);font-size:12px}.head-actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid #dce5ea;background:white;color:#294257;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:650;cursor:pointer;transition:.18s}.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}.btn.primary{background:var(--navy);color:white;border-color:var(--navy)}.btn.teal{background:var(--teal);color:white;border-color:var(--teal)}.btn.danger{color:var(--red);border-color:#f0d4d4;background:#fffafa}.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin-bottom:18px}.tab{padding:12px 15px;border:0;background:transparent;color:#758694;font-size:11px;font-weight:650;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:var(--teal);border-bottom-color:var(--teal)}.tab .count{background:#edf2f5;border-radius:20px;padding:2px 6px;margin-left:5px;font-size:9px}.toolbar{background:white;border:1px solid var(--line);border-radius:13px;padding:13px;display:flex;align-items:center;gap:9px;box-shadow:var(--shadow);margin-bottom:15px;flex-wrap:wrap}.search{position:relative;flex:1;min-width:220px}.search span{position:absolute;left:12px;top:10px;color:#91a0ab}.search input{width:100%;padding:10px 12px 10px 34px;border:1px solid var(--line);border-radius:8px;font-size:11px;outline:none}.search input:focus,input:focus,select:focus{border-color:#7cb9c2;box-shadow:0 0 0 3px rgba(22,137,154,.08)}select,.field input,.field textarea{border:1px solid var(--line);border-radius:8px;background:white;color:#385064;padding:10px 11px;font-size:11px;outline:none}.toolbar select{min-width:130px}.view-toggle{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}.view-toggle button{border:0;background:transparent;padding:7px 9px;border-radius:6px;color:#81909c;cursor:pointer}.view-toggle button.active{background:#eaf3f5;color:#147e90}
+.column-control{position:relative;display:none}
+.column-control.visible{display:block}
+.column-menu{position:absolute;right:0;top:calc(100% + 8px);width:245px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 35px rgba(15,42,61,.16);padding:12px;z-index:8}
+.column-menu[hidden]{display:none}
+.column-menu-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;color:#40596b;margin-bottom:8px}
+.column-menu-head button{border:0;background:none;color:var(--teal);font-size:9px;font-weight:750;cursor:pointer}
+.column-option{display:flex;align-items:center;gap:9px;padding:7px 5px;border-radius:6px;font-size:10px;color:#536b7b;cursor:pointer}
+.column-option:hover{background:#f4f8f9}
+.column-option input{accent-color:var(--teal);width:14px;height:14px}
+.column-hint{font-size:9px;color:#92a0a9;border-top:1px solid #edf1f3;padding-top:9px;margin-top:6px;line-height:1.45}
+.results-line{display:flex;justify-content:space-between;align-items:center;margin:0 2px 11px;color:#7e8e99;font-size:10px}.results-line strong{color:#30495c}.task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.task-card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--shadow);position:relative;transition:.18s;min-width:0}.task-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(21,48,69,.09)}.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.task-code{font-size:10px;color:#84939e;font-weight:700;letter-spacing:.4px}.badge{font-size:9px;font-weight:700;padding:5px 8px;border-radius:20px;white-space:nowrap}.b-green{color:var(--green);background:var(--greenbg)}.b-blue{color:var(--blue);background:var(--bluebg)}.b-amber{color:var(--amber);background:var(--amberbg)}.b-red{color:var(--red);background:var(--redbg)}.b-gray{color:#70808d;background:#f0f3f5}.task-card h3{font-size:14px;line-height:1.35;margin:0 0 7px;color:#233d52;font-weight:720}.task-desc{font-size:10px;color:#82919d;line-height:1.55;min-height:32px;margin:0 0 13px}.meta-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:11px}.meta-chip{font-size:9px;color:#6e8190;background:#f4f7f8;padding:5px 7px;border-radius:6px}.meta-chip b{color:#3c5669;font-weight:650}.card-divider{height:1px;background:#edf1f3;margin:11px 0}.assigned{display:flex;align-items:center;justify-content:space-between;gap:8px}.person{display:flex;align-items:center;gap:8px;min-width:0}.person-avatar{width:27px;height:27px;border-radius:50%;background:#e4f0f3;color:#247d8e;display:grid;place-items:center;font-size:9px;font-weight:800;flex-shrink:0}.person-name{font-size:10px;font-weight:650;color:#40596b}.person-role{font-size:9px;color:#91a0aa;margin-top:2px}.due{font-size:9px;color:#82919d;text-align:right}.due strong{display:block;color:#4a6274;font-size:10px;margin-top:3px}.progress-wrap{margin-top:12px}.progress-head{display:flex;justify-content:space-between;color:#85939d;font-size:9px;margin-bottom:5px}.progress{height:5px;background:#edf1f3;border-radius:10px;overflow:hidden}.progress span{display:block;height:100%;background:linear-gradient(90deg,#16899a,#49b4ad);border-radius:10px}.card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:13px}.priority{display:flex;align-items:center;gap:5px;font-size:9px;color:#778894}.priority i{width:6px;height:6px;border-radius:50%;display:inline-block}.priority.high i{background:#c55f5f}.priority.medium i{background:#d6a04c}.priority.low i{background:#4a9b83}.card-actions{display:flex;gap:5px}.icon-btn{width:27px;height:27px;border:1px solid #e7edf0;background:white;color:#748694;border-radius:7px;cursor:pointer;font-size:12px}.icon-btn:hover{color:var(--teal);border-color:#a7cdd2}.empty{grid-column:1/-1;background:white;border:1px dashed #d7e2e7;border-radius:13px;padding:45px;text-align:center;color:#84939e}.empty strong{display:block;color:#385064;margin:9px 0 4px}.list-view{display:none;background:white;border:1px solid var(--line);border-radius:13px;overflow:auto;box-shadow:var(--shadow)}table{border-collapse:collapse;width:100%;min-width:900px}th{text-align:left;font-size:9px;letter-spacing:.5px;color:#81919d;background:#f8fafb;padding:13px 14px;font-weight:750}td{padding:13px 14px;border-top:1px solid #edf1f3;font-size:10px;color:#4c6475}td strong{color:#294458}.row-actions{display:flex;gap:5px}.overlay{position:fixed;inset:0;background:rgba(7,25,44,.34);backdrop-filter:blur(2px);z-index:10;opacity:0;visibility:hidden;transition:.2s}.overlay.open{opacity:1;visibility:visible}.drawer{position:fixed;z-index:11;right:0;top:0;height:100vh;width:min(510px,96vw);background:#f8fafb;box-shadow:-20px 0 55px rgba(9,30,50,.18);transform:translateX(105%);transition:.28s;display:flex;flex-direction:column}.drawer.open{transform:translateX(0)}.drawer-head{background:white;padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start}.drawer-head h2{font-size:18px;margin:4px 0}.drawer-head p{font-size:10px;color:var(--muted);margin:0}.drawer-body{padding:18px 22px;overflow:auto;flex:1}.drawer-foot{padding:14px 22px;background:white;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}.section-title{font-size:10px;font-weight:800;letter-spacing:.7px;color:#718594;margin:18px 0 11px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:10px;font-weight:650;color:#526a7b}.field input,.field select,.field textarea{width:100%;padding:10px 11px}.field textarea{min-height:75px;resize:vertical}.required{color:#c66}.helper{font-size:9px;color:#91a0aa}.detail-box{background:white;border:1px solid var(--line);border-radius:11px;padding:13px;margin-bottom:10px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.detail-label{font-size:9px;color:#91a0aa;margin-bottom:4px}.detail-value{font-size:11px;font-weight:650;color:#355064}.check-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f4;font-size:10px;color:#536b7c}.check-row:last-child{border:0}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#102b49;color:white;padding:11px 16px;border-radius:9px;font-size:11px;opacity:0;transition:.2s;z-index:30;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.notice{background:#eef6f8;border:1px solid #dcecef;color:#587887;border-radius:9px;padding:10px;font-size:10px;line-height:1.5;margin-top:13px}
+@media(max-width:1250px){.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:22px 20px}}
+@media(max-width:850px){.sidebar{width:205px}.main{margin-left:205px;width:calc(100% - 205px)}.toolbar select{flex:1}.page-head{flex-direction:column}.head-actions{width:100%}}
+@media(max-width:650px){.sidebar{display:none}.main{margin:0;width:100%}.topbar{padding:0 15px}.content{padding:18px 13px}.task-grid{grid-template-columns:1fr}.toolbar{align-items:stretch}.search{flex-basis:100%}.toolbar select{min-width:calc(50% - 5px)}.view-toggle{margin-left:auto}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.head-actions{flex-wrap:wrap}.head-actions .btn{flex:1}}
+
+/* Ficha de tarea: resumen rediseñado */
+.drawer{width:min(560px,97vw);background:#f5f8fa}
+.drawer-head{padding:23px 25px 20px;background:linear-gradient(135deg,#fff 0%,#f1f8fa 100%);position:relative}
+.drawer-head:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;background:linear-gradient(90deg,#16899a,#64c2b5 65%,transparent)}
+.drawer-head h2{font-size:20px;line-height:1.3;letter-spacing:-.45px;color:#19384e;max-width:455px;margin:7px 0 6px}
+.drawer-head p{font-size:10px;color:#83939e}
+.drawer-body{padding:19px 23px 24px;background:#f5f8fa}
+.summary-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#102e49,#15546c 72%,#16899a);border-radius:16px;padding:17px 18px;color:#fff;margin-bottom:15px;box-shadow:0 10px 24px #164c6424}
+.summary-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff20;border-radius:50%;right:-60px;top:-90px;box-shadow:0 0 0 22px #ffffff08,0 0 0 44px #ffffff06}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
+.hero-code{font-size:10px;font-weight:800;letter-spacing:1px;color:#c5e8ec}
+.hero-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hero-badges .badge{background:#ffffff20;color:#fff;border:1px solid #ffffff22}
+.hero-title{font-size:15px;font-weight:750;margin:13px 0 4px;position:relative;z-index:1}
+.hero-sub{font-size:10px;color:#c4dce5;position:relative;z-index:1}
+.hero-bottom{display:flex;gap:18px;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff25;position:relative;z-index:1}
+.hero-stat small{display:block;font-size:8px;color:#b8d2dc;letter-spacing:.6px;text-transform:uppercase}
+.hero-stat strong{display:block;font-size:12px;color:white;margin-top:4px}
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.summary-tile{background:white;border:1px solid #e5edf1;border-radius:12px;padding:12px 13px;min-width:0;box-shadow:0 4px 12px #173c5307}
+.summary-tile .tile-label{font-size:8px;font-weight:800;letter-spacing:.7px;color:#91a0a9;text-transform:uppercase;margin-bottom:6px}
+.summary-tile .tile-value{font-size:11px;font-weight:750;color:#355268;overflow-wrap:anywhere}
+.summary-tile .tile-note{font-size:9px;color:#91a0a9;margin-top:4px}
+.summary-section{margin:17px 0 9px;display:flex;justify-content:space-between;align-items:center}
+.summary-section h3{font-size:10px;font-weight:850;letter-spacing:.8px;color:#587184;margin:0}
+.summary-section span{font-size:8px;color:#9aa8b0}
+.summary-panel{background:white;border:1px solid #e4ebef;border-radius:13px;padding:14px 15px;box-shadow:0 4px 14px #173c5307}
+.summary-description{font-size:11px;line-height:1.7;color:#5e7483;margin:0}
+.progress-panel{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:13px}
+.progress-ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#168f99 var(--progress),#eaf0f2 0);position:relative}
+.progress-ring:before{content:"";position:absolute;inset:6px;background:white;border-radius:50%}
+.progress-ring strong{position:relative;font-size:11px;color:#2b5367}
+.progress-detail{min-width:0}
+.progress-detail b{display:block;font-size:11px;color:#355268}
+.progress-detail small{display:block;font-size:9px;color:#8c9ca6;margin:4px 0 8px}
+.progress-detail .progress{height:7px}
+.person-panel{display:flex;align-items:center;gap:11px}
+.person-panel .person-avatar{width:38px;height:38px;font-size:11px;background:#e7f3f5}
+.person-panel .person-name{font-size:11px}
+.person-panel .person-role{font-size:9px}
+.person-extra{margin-left:auto;text-align:right;font-size:8px;color:#95a2aa}
+.mini-timeline{display:grid;gap:0}
+.mini-step{display:grid;grid-template-columns:20px 1fr;gap:9px;position:relative;padding-bottom:12px}
+.mini-step:not(:last-child):before{content:"";position:absolute;left:7px;top:16px;bottom:0;width:1px;background:#dce8ec}
+.mini-dot{width:15px;height:15px;border-radius:50%;background:#e7f4f1;color:#16866f;display:grid;place-items:center;font-size:9px;z-index:1}
+.mini-step b{font-size:10px;color:#526c7c;display:block}
+.mini-step small{font-size:8px;color:#98a5ad;display:block;margin-top:3px}
+.checklist-modern{display:grid;gap:8px}
+.check-modern{display:flex;align-items:center;gap:9px;font-size:10px;color:#657c8b}
+.check-square{width:17px;height:17px;border:1px solid #d6e1e6;border-radius:5px;display:grid;place-items:center;color:#16866f;font-size:10px;flex:none}
+.summary-note{padding:10px 12px;border-radius:10px;background:#eef6f8;border:1px solid #dcecef;color:#668391;font-size:9px;line-height:1.55;margin-top:12px}
+.drawer-foot{padding:13px 21px;box-shadow:0 -6px 18px #18394d08}
+@media(max-width:600px){.drawer-head{padding:19px}.drawer-body{padding:15px}.summary-grid{gap:8px}.hero-bottom{gap:12px}.drawer-foot{padding:11px 13px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="brand-mark">I</div><div><div class="brand-name">ISONet</div><small>CORPORATION</small></div></div>
+ <nav class="nav">
+  <div class="nav-label">GENERAL</div><a href="#"><span class="ico">⌂</span>Inicio</a><a href="#"><span class="ico">▦</span>Dashboard</a>
+  <div class="nav-sep"></div><div class="nav-label">GESTIÓN COMERCIAL</div><a href="#"><span class="ico">♙</span>Clientes</a><a href="#"><span class="ico">◇</span>Servicios y planes</a><a href="#"><span class="ico">▤</span>Contratos</a>
+  <div class="nav-sep"></div><div class="nav-label">GESTIÓN DE PERSONAL Y OPERACIONES</div><a href="#"><span class="ico">♙</span>Personal</a><a class="active" href="#"><span class="ico">▣</span>Tareas y órdenes de trabajo</a>
+  <div class="nav-sep"></div><div class="nav-label">GESTIÓN LOGÍSTICA</div><a href="#"><span class="ico">⌂</span>Almacén e inventario</a>
+  <div class="nav-sep"></div><div class="nav-label">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><a href="#"><span class="ico">▱</span>Proveedores</a><a href="#"><span class="ico">▤</span>Facturación</a><a href="#"><span class="ico">▣</span>Cobranza</a>
+ </nav>
+ <div class="side-foot">H-ISP · Plataforma corporativa<br>Panel de operación técnica</div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="crumb">H-ISP / Gestión de personal y operaciones</div><div class="page-name">Tareas y órdenes de trabajo</div></div><div class="user"><span style="color:#718391">♧</span><div class="avatar">AG</div><div><strong>desarrolladorcotas</strong><small>Administrador general</small></div></div></header>
+ <div class="content">
+  <div class="page-head">
+   <div><div class="eyebrow">GESTIÓN DE PERSONAL Y OPERACIONES</div><h1>Tareas</h1><p>Administra, asigna y controla las actividades del equipo técnico.</p></div>
+   <div class="head-actions"><button class="btn" onclick="toast('Exportación de tareas: acción de demostración')">↓ Exportar</button><button class="btn primary" onclick="openCreate()">＋ Nueva tarea</button></div>
+  </div>
+  <div class="toolbar">
+   <div class="search"><span>⌕</span><input id="search" placeholder="Buscar por código, título, técnico o cliente..." oninput="render()"></div>
+   <select id="company" onchange="render()"><option value="">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>ISONET</option><option>MEGAS</option></select>
+   <select id="status" onchange="render()"><option value="">Todos los estados</option><option>Pendiente</option><option>En ejecución</option><option>En revisión</option><option>Completada</option><option>Vencida</option></select>
+   <select id="type" onchange="render()"><option value="">Todos los tipos</option><option>Instalación</option><option>Mantenimiento</option><option>Avería</option><option>Inspección</option><option>Administrativa</option></select>
+   <select id="priority" onchange="render()"><option value="">Prioridad</option><option>Urgente</option><option>Alta</option><option>Normal</option><option>Baja</option></select>
+   <div class="view-toggle"><button id="gridBtn" onclick="setView('grid')" title="Tarjetas">▦</button><button id="listBtn" class="active" onclick="setView('list')" title="Tabla">☷</button></div>
+   <div class="column-control" id="columnControl">
+    <button class="btn" id="columnToggle" onclick="toggleColumnMenu()">☷ Columnas visibles</button>
+    <div class="column-menu" id="columnMenu" hidden>
+     <div class="column-menu-head"><span>Columnas visibles</span><button onclick="resetColumns()">Restablecer</button></div>
+     <label class="column-option"><input type="checkbox" data-column="code" checked onchange="applyColumns()"> Código / tarea</label>
+     <label class="column-option"><input type="checkbox" data-column="type" checked onchange="applyColumns()"> Tipo</label>
+     <label class="column-option"><input type="checkbox" data-column="company" checked onchange="applyColumns()"> Empresa</label>
+     <label class="column-option"><input type="checkbox" data-column="responsible" checked onchange="applyColumns()"> Responsable</label>
+     <label class="column-option"><input type="checkbox" data-column="client" onchange="applyColumns()"> Cliente</label>
+     <label class="column-option"><input type="checkbox" data-column="order" onchange="applyColumns()"> Orden vinculada</label>
+     <label class="column-option"><input type="checkbox" data-column="created" onchange="applyColumns()"> Fecha de registro</label>
+     <label class="column-option"><input type="checkbox" data-column="start" onchange="applyColumns()"> Fecha de inicio</label>
+     <label class="column-option"><input type="checkbox" data-column="due" checked onchange="applyColumns()"> Fecha límite</label>
+     <label class="column-option"><input type="checkbox" data-column="priority" checked onchange="applyColumns()"> Prioridad</label>
+     <label class="column-option"><input type="checkbox" data-column="status" checked onchange="applyColumns()"> Estado</label>
+     <label class="column-option"><input type="checkbox" data-column="progress" checked onchange="applyColumns()"> Avance</label>
+     <label class="column-option"><input type="checkbox" data-column="actions" checked onchange="applyColumns()"> Acciones</label>
+     <div class="column-hint">Marca o desmarca columnas para personalizar la tabla. Los cambios se aplican al instante.</div>
+    </div>
+   </div>
+   <button class="btn" onclick="clearFilters()">Limpiar</button>
+  </div>
+  <div class="results-line"><span>Mostrando <strong id="showing">8 tareas</strong></span><span>Ordenar por <select id="sort" onchange="render()" style="padding:6px 8px"><option value="due">Fecha límite más próxima</option><option value="new">Más recientes</option><option value="priority">Mayor prioridad</option></select></span></div>
+  <section class="task-grid" id="grid"></section>
+  <section class="list-view" id="list">
+   <table><thead><tr>
+    <th data-col="code">CÓDIGO / TAREA</th><th data-col="type">TIPO</th><th data-col="company">EMPRESA</th><th data-col="responsible">RESPONSABLE</th><th data-col="client">CLIENTE</th><th data-col="order">ORDEN VINCULADA</th><th data-col="created">FECHA DE REGISTRO</th><th data-col="start">FECHA DE INICIO</th><th data-col="due">FECHA LÍMITE</th><th data-col="priority">PRIORIDAD</th><th data-col="status">ESTADO</th><th data-col="progress">AVANCE</th><th data-col="actions">ACCIONES</th>
+   </tr></thead><tbody id="tableBody"></tbody></table>
+  </section>
+  <div class="notice">Vista de demostración. Los registros, filtros, formularios y acciones permiten visualizar el comportamiento esperado; todavía no están conectados al backend.</div>
+ </div>
+</main>
+</div>
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+ <div class="drawer-head"><div><div class="eyebrow" id="drawerEyebrow">REGISTRO DE ACTIVIDAD</div><h2 id="drawerTitle">Nueva tarea</h2><p id="drawerSub">Completa la información para registrar una actividad.</p></div><button class="icon-btn" onclick="closeDrawer()">✕</button></div>
+ <div class="drawer-body" id="drawerBody"></div>
+ <div class="drawer-foot" id="drawerFoot"><button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn primary" onclick="saveTask()">Guardar tarea</button></div>
+</aside>
+<div class="toast" id="toastBox"></div>
+<script>
+let tasks=[
+{id:1,code:'TAR-2026-084',title:'Instalación de servicio – cliente corporativo',desc:'Realizar instalación de enlace, validar conectividad y registrar evidencias de conformidad.',type:'Instalación',company:'COTAS PERÚ S.A.C.',tech:'Carlos Mendoza',initials:'CM',status:'En ejecución',priority:'Alta',due:'2026-12-17',progress:65,order:'OT-2026-128',client:'Municipalidad Provincial',created:'2026-12-14'},
+{id:2,code:'TAR-2026-083',title:'Mantenimiento preventivo de equipo',desc:'Verificar estado físico, conexiones y parámetros de operación del equipo instalado.',type:'Mantenimiento',company:'COTAS PERÚ S.A.C.',tech:'Rosa Huamán',initials:'RH',status:'Pendiente',priority:'Normal',due:'2026-12-18',progress:0,order:'OT-2026-127',client:'Clínica Central',created:'2026-12-14'},
+{id:3,code:'TAR-2026-082',title:'Diagnóstico de pérdida de conectividad',desc:'Identificar causa de interrupción y documentar las acciones correctivas realizadas.',type:'Avería',company:'ISONET',tech:'Jorge Paredes',initials:'JP',status:'En revisión',priority:'Urgente',due:'2026-12-16',progress:90,order:'OT-2026-126',client:'Empresa Redes del Centro',created:'2026-12-13'},
+{id:4,code:'TAR-2026-081',title:'Inspección de infraestructura de red',desc:'Inspeccionar ruta, puntos de acceso y condiciones para una ampliación de servicio.',type:'Inspección',company:'COTAS PERÚ S.A.C.',tech:'Ana López',initials:'AL',status:'Completada',priority:'Normal',due:'2026-12-15',progress:100,order:'OT-2026-125',client:'Institución Educativa San Miguel',created:'2026-12-12'},
+{id:5,code:'TAR-2026-080',title:'Revisión de instalación observada',desc:'Corregir observaciones detectadas durante la revisión de conformidad del servicio.',type:'Instalación',company:'MEGAS',tech:'Carlos Mendoza',initials:'CM',status:'Vencida',priority:'Alta',due:'2026-12-13',progress:45,order:'OT-2026-124',client:'Consorcio Andino',created:'2026-12-10'},
+{id:6,code:'TAR-2026-079',title:'Actualización de inventario de equipos',desc:'Verificar códigos de equipos utilizados y actualizar la relación de materiales.',type:'Administrativa',company:'ISONET',tech:'Rosa Huamán',initials:'RH',status:'Pendiente',priority:'Baja',due:'2026-12-20',progress:0,order:'—',client:'Operaciones internas',created:'2026-12-11'},
+{id:7,code:'TAR-2026-078',title:'Mantenimiento correctivo de router',desc:'Evaluar equipo, aplicar configuración y confirmar restablecimiento del servicio.',type:'Mantenimiento',company:'COTAS PERÚ S.A.C.',tech:'Jorge Paredes',initials:'JP',status:'En ejecución',priority:'Urgente',due:'2026-12-16',progress:35,order:'OT-2026-122',client:'Comercial San Carlos',created:'2026-12-10'},
+{id:8,code:'TAR-2026-077',title:'Validación de cobertura para nuevo servicio',desc:'Realizar comprobación de cobertura y reportar factibilidad técnica.',type:'Inspección',company:'MEGAS',tech:'Ana López',initials:'AL',status:'Completada',priority:'Normal',due:'2026-12-12',progress:100,order:'OT-2026-121',client:'Distribuidora Central',created:'2026-12-09'}
+,
+{id:9,code:'TAR-2026-076',title:'Reubicación de punto de acceso inalámbrico',desc:'Reubicar el punto de acceso, comprobar cobertura y actualizar la ficha técnica del servicio.',type:'Mantenimiento',company:'COTAS PERÚ S.A.C.',tech:'Luis Gutiérrez',initials:'LG',status:'Pendiente',priority:'Alta',due:'2026-12-19',progress:0,order:'OT-2026-120',client:'Hotel Los Andes',created:'2026-12-08',start:'2026-12-18'},
+{id:10,code:'TAR-2026-075',title:'Verificación de potencia óptica',desc:'Medir niveles de potencia, revisar conectores y registrar resultados de la intervención.',type:'Inspección',company:'ISONET',tech:'Ana López',initials:'AL',status:'En ejecución',priority:'Normal',due:'2026-12-18',progress:55,order:'OT-2026-119',client:'Edificio Empresarial Centro',created:'2026-12-08',start:'2026-12-15'},
+{id:11,code:'TAR-2026-074',title:'Atención de incidencia de red troncal',desc:'Diagnosticar intermitencia, coordinar la intervención y documentar la recuperación del servicio.',type:'Avería',company:'MEGAS',tech:'Jorge Paredes',initials:'JP',status:'En revisión',priority:'Urgente',due:'2026-12-16',progress:95,order:'OT-2026-118',client:'Nodo San Carlos',created:'2026-12-07',start:'2026-12-15'},
+{id:12,code:'TAR-2026-073',title:'Registro de materiales utilizados en instalación',desc:'Conciliar materiales entregados y utilizados, vinculando los equipos con la orden de trabajo.',type:'Administrativa',company:'COTAS PERÚ S.A.C.',tech:'Sin asignar',initials:'--',status:'Pendiente',priority:'Baja',due:'2026-12-22',progress:0,order:'OT-2026-117',client:'Almacén técnico',created:'2026-12-06'}
+];
+let selected=null,view='grid';
+const statusClass=s=>({'Completada':'b-green','En ejecución':'b-blue','Pendiente':'b-amber','En revisión':'b-gray','Vencida':'b-red'}[s]||'b-gray');
+const priorityClass=p=>({'Urgente':'high','Alta':'high','Normal':'medium','Baja':'low'}[p]||'low');
+const dateFmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'}):'Sin fecha';
+function render(){
+ const q=document.getElementById('search').value.toLowerCase(),co=document.getElementById('company').value,st=document.getElementById('status').value,ty=document.getElementById('type').value,pr=document.getElementById('priority').value,so=document.getElementById('sort').value;
+ let arr=tasks.filter(t=>(!q||(t.code+t.title+t.tech+t.client+t.order).toLowerCase().includes(q))&&(!co||t.company===co)&&(!st||t.status===st)&&(!ty||t.type===ty)&&(!pr||t.priority===pr));
+ if(so==='due')arr.sort((a,b)=>a.due.localeCompare(b.due));if(so==='new')arr.sort((a,b)=>b.created.localeCompare(a.created));if(so==='priority')arr.sort((a,b)=>['Urgente','Alta','Normal','Baja'].indexOf(a.priority)-['Urgente','Alta','Normal','Baja'].indexOf(b.priority));
+ document.getElementById('showing').textContent=arr.length+' tareas';
+ document.getElementById('grid').innerHTML=arr.length?arr.map(t=>`<article class="task-card">
+ <div class="card-top"><span class="task-code">${t.code}</span><span class="badge ${statusClass(t.status)}">${t.status}</span></div>
+ <h3>${t.title}</h3><p class="task-desc">${t.desc}</p>
+ <div class="meta-row"><span class="meta-chip">${t.type}</span><span class="meta-chip">${t.company}</span><span class="meta-chip">OT: <b>${t.order}</b></span></div>
+ <div class="assigned"><div class="person"><div class="person-avatar">${t.initials}</div><div><div class="person-name">${t.tech}</div><div class="person-role">Responsable asignado</div></div></div><div class="due">FECHA LÍMITE<strong>${dateFmt(t.due)}</strong></div></div>
+ <div class="progress-wrap"><div class="progress-head"><span>Avance registrado</span><strong>${t.progress}%</strong></div><div class="progress"><span style="width:${t.progress}%"></span></div></div>
+ <div class="card-foot"><span class="priority ${priorityClass(t.priority)}"><i></i>Prioridad ${t.priority}</span><div class="card-actions"><button class="icon-btn" title="Ver detalle" onclick="openDetail(${t.id})">◉</button><button class="icon-btn" title="Editar" onclick="openEdit(${t.id})">✎</button><button class="icon-btn" title="Más acciones" onclick="deleteTask(${t.id})">⋯</button></div></div>
+ </article>`).join(''):'<div class="empty"><div style="font-size:25px">⌕</div><strong>No se encontraron tareas</strong><span>Ajusta los filtros o registra una nueva tarea.</span></div>';
+ document.getElementById('tableBody').innerHTML=arr.map(t=>`<tr>
+ <td data-col="code"><strong>${t.code}</strong><div style="margin-top:4px">${t.title}</div></td>
+ <td data-col="type">${t.type}</td><td data-col="company">${t.company}</td><td data-col="responsible">${t.tech}</td>
+ <td data-col="client">${t.client||'—'}</td><td data-col="order">${t.order||'—'}</td>
+ <td data-col="created">${dateFmt(t.created)}</td><td data-col="start">${dateFmt(t.start)}</td><td data-col="due">${dateFmt(t.due)}</td>
+ <td data-col="priority">${t.priority}</td><td data-col="status"><span class="badge ${statusClass(t.status)}">${t.status}</span></td>
+ <td data-col="progress">${t.progress}%</td><td data-col="actions"><div class="row-actions"><button class="icon-btn" title="Ver detalle" onclick="openDetail(${t.id})">◉</button><button class="icon-btn" title="Editar" onclick="openEdit(${t.id})">✎</button></div></td>
+ </tr>`).join('');
+ applyColumns();
+}
+function setView(v){view=v;document.getElementById('grid').style.display=v==='grid'?'grid':'none';document.getElementById('list').style.display=v==='list'?'block':'none';document.getElementById('gridBtn').classList.toggle('active',v==='grid');document.getElementById('listBtn').classList.toggle('active',v==='list');document.getElementById('columnControl').classList.toggle('visible',v==='list');if(v!=='list')document.getElementById('columnMenu').hidden=true}
+function toggleColumnMenu(){const menu=document.getElementById('columnMenu');menu.hidden=!menu.hidden}
+function applyColumns(){document.querySelectorAll('[data-column]').forEach(ch=>{document.querySelectorAll('[data-col="'+ch.dataset.column+'"]').forEach(cell=>cell.style.display=ch.checked?'':'none')})}
+function resetColumns(){const defaults=['code','type','company','responsible','due','priority','status','progress','actions'];document.querySelectorAll('[data-column]').forEach(ch=>ch.checked=defaults.includes(ch.dataset.column));applyColumns()}
+function clearFilters(){['search','company','status','type','priority'].forEach(id=>document.getElementById(id).value='');render()}
+function toast(s){let e=document.getElementById('toastBox');e.textContent=s;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
+function showDrawer(title,sub,body,foot){document.getElementById('drawerTitle').textContent=title;document.getElementById('drawerSub').textContent=sub;document.getElementById('drawerBody').innerHTML=body;document.getElementById('drawerFoot').innerHTML=foot;document.getElementById('overlay').classList.add('open');document.getElementById('drawer').classList.add('open')}
+function closeDrawer(){document.getElementById('overlay').classList.remove('open');document.getElementById('drawer').classList.remove('open');selected=null}
+function openCreate(){selected=null;document.getElementById('drawerEyebrow').textContent='REGISTRO DE ACTIVIDAD';showDrawer('Nueva tarea','Completa la información para registrar una actividad.',formHTML({}),'<button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn primary" onclick="saveTask()">Guardar tarea</button>')}
+function openEdit(id){let t=tasks.find(x=>x.id===id);selected=id;document.getElementById('drawerEyebrow').textContent='EDICIÓN DE ACTIVIDAD';showDrawer('Editar tarea',t.code+' · Actualiza los datos de la actividad.',formHTML(t),'<button class="btn danger" onclick="deleteTask('+id+')">Eliminar</button><div style="display:flex;gap:8px"><button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn primary" onclick="saveTask()">Guardar cambios</button></div>')}
+function formHTML(t){return `<div class="section-title">INFORMACIÓN GENERAL</div><div class="form-grid">
+<div class="field full"><label>Título de la tarea <span class="required">*</span></label><input id="fTitle" value="${t.title||''}" placeholder="Ej. Instalación de servicio"></div>
+<div class="field"><label>Tipo de tarea <span class="required">*</span></label><select id="fType">${['Instalación','Mantenimiento','Avería','Inspección','Administrativa'].map(x=>`<option ${t.type===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Empresa <span class="required">*</span></label><select id="fCompany">${['COTAS PERÚ S.A.C.','ISONET','MEGAS'].map(x=>`<option ${t.company===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field full"><label>Descripción</label><textarea id="fDesc" placeholder="Describe el trabajo que debe realizarse...">${t.desc||''}</textarea></div>
+<div class="field"><label>Cliente relacionado</label><input id="fClient" value="${t.client||''}" placeholder="Buscar cliente"></div>
+<div class="field"><label>Orden de trabajo vinculada</label><input id="fOrder" value="${t.order&&t.order!=='—'?t.order:''}" placeholder="Buscar orden"></div>
+</div><div class="section-title">PLANIFICACIÓN Y RESPONSABLE</div><div class="form-grid">
+<div class="field"><label>Técnico responsable</label><select id="fTech">${['Carlos Mendoza','Rosa Huamán','Jorge Paredes','Ana López','Sin asignar'].map(x=>`<option ${t.tech===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Fecha límite</label><input type="date" id="fDue" value="${t.due||''}"></div>
+<div class="field"><label>Prioridad</label><select id="fPriority">${['Urgente','Alta','Normal','Baja'].map(x=>`<option ${t.priority===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Estado inicial</label><select id="fStatus">${['Pendiente','En ejecución','En revisión','Completada','Vencida'].map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Porcentaje de avance</label><input type="number" min="0" max="100" id="fProgress" value="${t.progress??0}"></div>
+<div class="field"><label>Fecha de inicio</label><input type="date" id="fStart" value="${t.start||''}"></div>
+</div><div class="notice">La tarea puede vincularse a una orden de trabajo existente. La asignación, fechas y permisos deberán validarse en el backend.</div>`}
+function saveTask(){let title=document.getElementById('fTitle').value.trim();if(!title){toast('El título de la tarea es obligatorio');return}let tech=document.getElementById('fTech').value;let obj={title,type:document.getElementById('fType').value,company:document.getElementById('fCompany').value,desc:document.getElementById('fDesc').value,client:document.getElementById('fClient').value,order:document.getElementById('fOrder').value||'—',tech,initials:tech==='Sin asignar'?'--':tech.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase(),due:document.getElementById('fDue').value||'2026-12-31',priority:document.getElementById('fPriority').value,status:document.getElementById('fStatus').value,progress:Math.max(0,Math.min(100,Number(document.getElementById('fProgress').value)||0)),created:new Date().toISOString().slice(0,10)};
+ if(selected){Object.assign(tasks.find(x=>x.id===selected),obj);toast('Tarea actualizada (demostración)')}else{obj.id=Math.max(0,...tasks.map(x=>x.id))+1;obj.code='TAR-2026-'+String(84+obj.id).padStart(3,'0');tasks.unshift(obj);toast('Tarea registrada (demostración)')}
+ closeDrawer();render()}
+function openDetail(id){
+ let t=tasks.find(x=>x.id===id);selected=id;document.getElementById('drawerEyebrow').textContent='RESUMEN DE LA TAREA';
+ const statusText=t.status==='Completada'?'Actividad finalizada':t.status==='En ejecución'?'Trabajo actualmente en curso':t.status==='Vencida'?'Requiere atención inmediata':t.status==='En revisión'?'Pendiente de validación':'Pendiente de inicio';
+ const dueText=t.status==='Completada'?'Cerrada':t.status==='Vencida'?'Fuera de plazo':'Fecha programada';
+ const timeline=`<div class="mini-timeline"><div class="mini-step"><div class="mini-dot">✓</div><div><b>Tarea registrada</b><small>${dateFmt(t.created)} · Registro en el sistema</small></div></div><div class="mini-step"><div class="mini-dot">${t.tech==='Sin asignar'?'•':'✓'}</div><div><b>${t.tech==='Sin asignar'?'Pendiente de asignación':'Responsable asignado'}</b><small>${t.tech==='Sin asignar'?'Aún no se ha asignado personal':t.tech+' · Responsable actual'}</small></div></div><div class="mini-step"><div class="mini-dot">${t.progress===100?'✓':'◷'}</div><div><b>${t.progress===100?'Trabajo completado':t.status==='En ejecución'?'Ejecución en curso':'Estado actual: '+t.status}</b><small>${t.progress}% de avance registrado</small></div></div></div>`;
+ showDrawer(t.title,t.code+'  ·  '+t.company,`
+ <div class="summary-hero">
+  <div class="hero-top"><span class="hero-code">${t.code}</span><div class="hero-badges"><span class="badge">${t.status}</span><span class="badge">${t.priority}</span></div></div>
+  <div class="hero-title">${t.title}</div><div class="hero-sub">${t.type} · ${t.company}</div>
+  <div class="hero-bottom"><div class="hero-stat"><small>Orden vinculada</small><strong>${t.order||'No vinculada'}</strong></div><div class="hero-stat"><small>Fecha límite</small><strong>${dateFmt(t.due)}</strong></div><div class="hero-stat"><small>Avance</small><strong>${t.progress}%</strong></div></div>
+ </div>
+ <div class="summary-grid">
+  <div class="summary-tile"><div class="tile-label">Cliente / área</div><div class="tile-value">${t.client||'No especificado'}</div><div class="tile-note">Destino de la actividad</div></div>
+  <div class="summary-tile"><div class="tile-label">Situación actual</div><div class="tile-value"><span class="badge ${statusClass(t.status)}">${t.status}</span></div><div class="tile-note">${statusText}</div></div>
+  <div class="summary-tile"><div class="tile-label">Fecha de registro</div><div class="tile-value">${dateFmt(t.created)}</div><div class="tile-note">Creación de la tarea</div></div>
+  <div class="summary-tile"><div class="tile-label">${dueText}</div><div class="tile-value">${dateFmt(t.due)}</div><div class="tile-note">${t.status==='Vencida'?'La fecha límite ya fue superada':'Planificación de la actividad'}</div></div>
+ </div>
+ <div class="summary-section"><h3>DESCRIPCIÓN DE LA ACTIVIDAD</h3><span>DETALLE</span></div>
+ <div class="summary-panel"><p class="summary-description">${t.desc||'No se ha registrado una descripción para esta tarea.'}</p></div>
+ <div class="summary-section"><h3>RESPONSABLE ASIGNADO</h3><span>PERSONAL</span></div>
+ <div class="summary-panel"><div class="person-panel"><div class="person-avatar">${t.initials}</div><div><div class="person-name">${t.tech}</div><div class="person-role">${t.tech==='Sin asignar'?'Sin responsable asignado':'Técnico responsable de la actividad'}</div></div><div class="person-extra">${t.tech==='Sin asignar'?'POR ASIGNAR':'ASIGNADO'}</div></div></div>
+ <div class="summary-section"><h3>AVANCE DE LA TAREA</h3><span>${t.progress===100?'FINALIZADA':'SEGUIMIENTO'}</span></div>
+ <div class="summary-panel"><div class="progress-panel"><div class="progress-ring" style="--progress:${t.progress*3.6}deg"><strong>${t.progress}%</strong></div><div class="progress-detail"><b>${t.progress===100?'Actividad completada':t.progress>0?'Actividad en desarrollo':'Pendiente de inicio'}</b><small>${t.progress}% del trabajo reportado</small><div class="progress"><span style="width:${t.progress}%"></span></div></div></div></div>
+ <div class="summary-section"><h3>TRAZABILIDAD</h3><span>HISTORIAL</span></div>
+ <div class="summary-panel">${timeline}</div>
+ <div class="summary-section"><h3>CONTROL DE EJECUCIÓN</h3><span>CHECKLIST</span></div>
+ <div class="summary-panel"><div class="checklist-modern"><div class="check-modern"><span class="check-square">${t.progress>=25?'✓':''}</span>Actividad iniciada y verificada</div><div class="check-modern"><span class="check-square">${t.progress>=50?'✓':''}</span>Trabajo realizado según indicaciones</div><div class="check-modern"><span class="check-square">${t.progress>=80?'✓':''}</span>Evidencias registradas</div><div class="check-modern"><span class="check-square">${t.progress===100?'✓':''}</span>Resultado validado y cerrado</div></div></div>
+ <div class="summary-note">La ficha presenta el resumen de la tarea y su información operativa. El historial, checklist y porcentaje deben alimentarse de los registros reales de ejecución en la versión conectada al backend.</div>
+ `,`<button class="btn danger" onclick="deleteTask(${id})">Eliminar</button><div style="display:flex;gap:8px"><button class="btn" onclick="closeDrawer()">Cerrar</button><button class="btn primary" onclick="openEdit(${id})">Editar tarea</button></div>`);
+}
+function deleteTask(id){if(!confirm('¿Deseas eliminar esta tarea de la demostración?'))return;tasks=tasks.filter(x=>x.id!==id);closeDrawer();render();toast('Tarea eliminada (demostración)')}
+render();setView('list');document.addEventListener('click',e=>{const c=document.getElementById('columnControl');if(c&&!c.contains(e.target))document.getElementById('columnMenu').hidden=true});
+</script>
+</body></html>

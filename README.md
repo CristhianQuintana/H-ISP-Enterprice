@@ -25,7 +25,7 @@ H-ISP Enterprise/
 
 ## Qué queda fuera del Sprint 1
 
-- El registro comercial de clientes, servicios, contratos, proveedores, facturación, cobranza, personal, órdenes, almacén, reportes y notificaciones. El menú ya los muestra cuando el permiso existe, sin datos simulados.
+- El registro comercial de clientes, servicios, contratos, proveedores, facturación, cobranza, personal, órdenes, almacén y notificaciones. El menú ya los muestra cuando el permiso existe, sin datos simulados.
 - Recuperación de contraseña. El canal y el flujo todavía no están aprobados.
 - Las empresas del grupo distintas de COTAS PERÚ S.A.C. no se inventaron. Se registran desde Empresas.
 - El modelo de almacén sigue pendiente de aislamiento por empresa.

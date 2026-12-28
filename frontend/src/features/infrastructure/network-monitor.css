@@ -1,0 +1,503 @@
+.nm-page {
+  --nm-teal: #138f96;
+  --nm-ink: #17364b;
+  --nm-muted: #82929c;
+  --nm-line: #e2e9ed;
+  color: var(--nm-ink);
+}
+
+.nm-page .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+  color: var(--nm-teal);
+}
+
+.nm-page h1 {
+  font-size: 27px;
+  letter-spacing: -0.7px;
+  margin: 7px 0;
+  color: #0b2945;
+}
+
+.nm-page .lead {
+  color: var(--nm-muted);
+  margin: 0;
+  font-size: 12px;
+}
+
+.nm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 13px;
+  font-size: 11px;
+  color: var(--nm-muted);
+}
+
+.nm-monitor {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(270px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.nm-card {
+  background: #fff;
+  border: 1px solid var(--nm-line);
+  border-radius: 15px;
+  box-shadow: 0 10px 28px #15394c0a;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.nm-maphead,
+.nm-listhead {
+  padding: 16px 18px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nm-maphead h2,
+.nm-listhead h2 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+
+.nm-maphead p,
+.nm-listhead p {
+  font-size: 10px;
+  color: var(--nm-muted);
+  margin: 0;
+}
+
+.nm-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  background: #eaf7f1;
+  color: #16845e;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.nm-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #19a875;
+  box-shadow: 0 0 0 4px #19a87520;
+}
+
+.nm-mapbox {
+  height: calc(100vh - 260px);
+  min-height: 510px;
+  max-height: 850px;
+  margin: 0 13px 13px;
+  border: 1px solid #dfe8e8;
+  border-radius: 11px;
+  overflow: hidden;
+  position: relative;
+  background: #e8f0ed;
+}
+
+.nm-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.nm-map-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #eef4f3;
+  color: #617987;
+  font-size: 12px;
+  text-align: center;
+  padding: 24px;
+  z-index: 2;
+}
+
+.nm-map-overlay.error {
+  color: #9b4050;
+  background: #fdf4f5;
+}
+
+.nm-maptools {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  display: flex;
+  gap: 6px;
+  z-index: 3;
+}
+
+.nm-maptools button {
+  background: #ffffffed;
+  padding: 8px 10px;
+  border: 1px solid var(--nm-line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3d596b;
+  cursor: pointer;
+  box-shadow: 0 3px 10px #17394a12;
+}
+
+.nm-nodepanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 510px;
+  padding: 13px;
+  gap: 12px;
+}
+
+.nm-count {
+  background: #edf6f5;
+  color: #16847f;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.nm-picker {
+  border: 1px solid #e8eef0;
+  border-radius: 11px;
+  background: #fbfdfd;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.nm-picker-summary {
+  list-style: none;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  border-bottom: 1px solid #e8eef0;
+}
+
+.nm-picker-summary strong {
+  display: block;
+  font-size: 11px;
+  color: #29485d;
+}
+
+.nm-picker-summary small {
+  display: block;
+  font-size: 9px;
+  color: #8999a2;
+  margin-top: 3px;
+}
+
+.nm-search {
+  padding: 10px 10px 6px;
+}
+
+.nm-search input {
+  width: 100%;
+  border: 1px solid var(--nm-line);
+  border-radius: 9px;
+  padding: 10px 11px;
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+  background: #fff;
+}
+
+.nm-search input:focus {
+  border-color: #69b9b5;
+  box-shadow: 0 0 0 3px #168f9612;
+}
+
+.nm-node-list {
+  padding: 0 9px 9px;
+  overflow: auto;
+  flex: 1;
+  min-height: 180px;
+  max-height: calc(100vh - 420px);
+}
+
+.nm-node {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 11px 9px;
+  border: 1px solid transparent;
+  border-bottom: 1px solid #edf1f3;
+  border-radius: 9px;
+  background: #fff;
+  margin: 2px 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.nm-node:hover {
+  background: #f8fbfb;
+}
+
+.nm-node.general-option {
+  border: 1px solid #dce9ed;
+  background: linear-gradient(110deg, #f2f8fa, #fff);
+  margin: 8px 0 6px;
+  padding: 12px 10px;
+}
+
+.nm-node.general-option .nm-nodecolor {
+  background: linear-gradient(180deg, #0e7892, #24aaa0);
+  height: 32px;
+}
+
+.nm-node.general-option.selected {
+  border-color: #168f96;
+  background: #eaf7f5;
+  box-shadow: inset 3px 0 #168f96;
+}
+
+.nm-node.general-option .nm-nodeextra {
+  color: #168f96;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.nm-node.selected {
+  border-color: var(--node);
+  background: color-mix(in srgb, var(--node) 8%, white);
+  box-shadow: inset 3px 0 var(--node);
+}
+
+.nm-nodecolor {
+  width: 11px;
+  height: 35px;
+  border-radius: 7px;
+  background: var(--node, #168f96);
+  flex-shrink: 0;
+}
+
+.nm-nodeinfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.nm-nodeinfo strong {
+  display: block;
+  font-size: 11px;
+  color: #29485d;
+}
+
+.nm-nodeinfo small {
+  display: block;
+  color: #8a99a2;
+  font-size: 9px;
+  margin-top: 4px;
+}
+
+.nm-nodeextra {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.nm-state {
+  font-size: 8px;
+  font-weight: 800;
+  margin-top: 5px;
+  display: inline-block;
+  padding: 4px 6px;
+  border-radius: 12px;
+}
+
+.nm-state.ok {
+  color: #14835d;
+  background: #e9f6f0;
+}
+
+.nm-state.warn {
+  color: #ad7923;
+  background: #fff4df;
+}
+
+.nm-state.down,
+.nm-state.off {
+  color: #b84f5b;
+  background: #fcebed;
+}
+
+.nm-state.pending {
+  color: #5b6f7d;
+  background: #eef2f4;
+}
+
+.nm-selectedinfo {
+  border: 1px solid #e1eaed;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.nm-selectedinfo summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  background: linear-gradient(120deg, #f5faf9, #fff);
+}
+
+.nm-selectedinfo summary::-webkit-details-marker {
+  display: none;
+}
+
+.nm-selectedinfo summary:after {
+  content: '＋';
+  font-size: 16px;
+  color: #168f96;
+  font-weight: 700;
+}
+
+.nm-selectedinfo[open] summary {
+  border-bottom: 1px solid #e8eef0;
+}
+
+.nm-selectedinfo[open] summary:after {
+  content: '−';
+}
+
+.nm-selectedinfo .label {
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  color: #168f96;
+  font-weight: 800;
+}
+
+.nm-selectedinfo h3 {
+  font-size: 12px;
+  margin: 4px 0 0;
+  color: #29485d;
+}
+
+.nm-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 11px;
+  margin: 0;
+}
+
+.nm-detail {
+  background: #fbfdfd;
+  border: 1px solid #edf1f3;
+  border-radius: 8px;
+  padding: 9px;
+  min-width: 0;
+}
+
+.nm-detail small {
+  display: block;
+  color: #8a99a2;
+  font-size: 9px;
+}
+
+.nm-detail b {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #36566a;
+  overflow-wrap: anywhere;
+}
+
+.nm-empty,
+.nm-error,
+.nm-loading {
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--nm-muted);
+  font-size: 11px;
+}
+
+.nm-error {
+  color: #9b4050;
+}
+
+.nm-error button {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border: 1px solid var(--nm-line);
+  border-radius: 9px;
+  background: #fff;
+  color: #3d596b;
+  cursor: pointer;
+}
+
+@media (max-width: 1050px) {
+  .nm-monitor {
+    grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  }
+  .nm-mapbox {
+    height: 620px;
+  }
+}
+
+@media (max-width: 760px) {
+  .nm-details {
+    grid-template-columns: 1fr;
+  }
+  .nm-monitor {
+    grid-template-columns: 1fr;
+  }
+  .nm-mapbox {
+    height: 440px;
+    min-height: 440px;
+  }
+  .nm-nodepanel {
+    min-height: 0;
+  }
+  .nm-node-list {
+    max-height: 400px;
+  }
+}
+
+/* Jerarquía tipográfica del monitoreo de nodos */
+.nm-page h1 { font-weight: 800; }
+.nm-page h2,
+.nm-maphead h2,
+.nm-listhead h2,
+.nm-picker-summary strong,
+.nm-selectedinfo h3,
+.nm-nodeinfo strong { font-weight: 700; }
+.nm-selectedinfo .label,
+.nm-detail small { font-weight: 700; }
+.nm-page .lead,
+.nm-toolbar,
+.nm-maphead p,
+.nm-listhead p,
+.nm-picker-summary small,
+.nm-nodeinfo small,
+.nm-empty,
+.nm-loading,
+.nm-map-overlay { font-weight: 400; }
+.nm-search input,
+.nm-search input::placeholder { font-weight: 400; }

@@ -24,20 +24,33 @@ export interface ActorContext {
   activeCompanyId: string | null;
   memberships: readonly MembershipView[];
   grants: readonly GrantView[];
+  /** Cuenta limitada a sus membresías, independientemente del rol base. */
+  scopedAccess?: boolean;
 }
 
-export function isGeneralAdministrator(actor: ActorContext): boolean {
+export function hasGeneralAdministratorRole(actor: ActorContext): boolean {
   return actor.grants.some(
     (grant) => grant.roleCode === GENERAL_ADMINISTRATOR_ROLE && grant.companyId === null,
   );
 }
 
+/** Solo los administradores generales anteriores conservan el alcance global. */
+export function isGeneralAdministrator(actor: ActorContext): boolean {
+  return !actor.scopedAccess && hasGeneralAdministratorRole(actor);
+}
+
 export function permissionsFor(actor: ActorContext, companyId: string | null): string[] {
+  if (actor.scopedAccess) {
+    if (companyId === null || !actor.memberships.some((membership) => membership.companyId === companyId)) {
+      return [];
+    }
+  }
   const codes = new Set<string>();
   for (const grant of actor.grants) {
     const global = grant.roleCode === GENERAL_ADMINISTRATOR_ROLE && grant.companyId === null;
+    const directGlobal = grant.roleCode === 'direct_grant' && grant.companyId === null;
     const matchesCompany = companyId !== null && grant.companyId === companyId;
-    if (global || matchesCompany) {
+    if (global || directGlobal || matchesCompany) {
       for (const permission of grant.permissions) {
         codes.add(permission);
       }

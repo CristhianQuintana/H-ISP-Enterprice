@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-CRM ISP | Contratos</title>
+<style>
+:root{
+ --navy:#102b49;--navy2:#183f60;--blue:#147d9d;--cyan:#27a0b5;
+ --ink:#24394d;--muted:#78899a;--line:#e4ebf0;--bg:#f4f7fa;--white:#fff;
+ --green:#16866d;--amber:#b47a20;--red:#b95752;--shadow:0 10px 28px rgba(18,42,67,.07)
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:13px Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:244px;background:linear-gradient(165deg,#0a2039,#123a5a);color:#e8f0f7;display:flex;flex-direction:column;z-index:5}
+.brand{height:78px;display:flex;align-items:center;gap:12px;padding:17px 22px;border-bottom:1px solid #ffffff16}
+.brand-mark{width:39px;height:39px;border:2px solid #36a7bd;border-radius:13px;display:grid;place-items:center;color:#9ce4ec;font-weight:900;font-size:19px}
+.brand b{font-size:21px;letter-spacing:-.8px}.brand small{display:block;color:#c9a56c;font-size:8px;letter-spacing:2.5px;margin-top:2px}
+.nav{padding:18px 12px}.nav-label{font-size:9px;letter-spacing:1.3px;color:#89a2b8;font-weight:900;padding:12px 10px 7px}
+.nav a{display:flex;align-items:center;gap:11px;text-decoration:none;color:#d7e4ef;padding:11px 12px;border-radius:9px;margin:3px 0;font-size:11px}
+.nav a.active{background:#ffffff1b;box-shadow:inset 3px 0 #39b4c8;color:#fff}.nav a span:first-child{width:20px;text-align:center;font-size:15px}
+.nav-sub{margin:4px 0 8px 31px;border-left:1px solid #ffffff2c;padding-left:9px}
+.nav-sub a{padding:8px 9px;font-size:10px;color:#b8cbd9}.nav-sub a.active{background:#ffffff18;color:#fff;box-shadow:none}
+.side-foot{margin-top:auto;padding:16px 20px;border-top:1px solid #ffffff18;color:#91a9bd;font-size:9px;line-height:1.7}
+.main{margin-left:244px;min-width:0}.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:4}
+.crumb{font-size:10px;color:#93a1ad}.page-name{font-size:16px;font-weight:850;margin-top:3px;color:#1c354c}
+.user{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#126d91;color:white;font-weight:800}.user strong{font-size:10px;display:block}.user small{font-size:9px;color:#8b99a5}
+.content{padding:27px 30px 38px;max-width:1600px;margin:auto}
+.heading-row{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}
+.eyebrow{font-size:9px;letter-spacing:1.35px;text-transform:uppercase;color:#247f96;font-weight:900;margin-bottom:7px}
+h1{font-size:25px;letter-spacing:-.7px;margin:0;color:#18364f}.subtitle{font-size:11px;color:#84929e;margin-top:7px;line-height:1.5}
+.btn{border:1px solid #dce5eb;background:#fff;color:#435b6d;border-radius:9px;padding:10px 14px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:#a9cbd5;background:#f8fbfc}.btn.primary{background:linear-gradient(120deg,#143e5c,#147d98);border-color:#147d98;color:#fff;box-shadow:0 5px 13px #146f8b25}.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent}.btn.danger{color:#b95752;border-color:#efd8d7}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:19px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px 16px;box-shadow:0 3px 12px #193d5b06;min-height:91px}
+.stat-top{display:flex;justify-content:space-between;align-items:center}.stat-label{font-size:9px;color:#7e8e9b;font-weight:800}.stat-icon{width:29px;height:29px;border-radius:9px;background:#edf6f8;color:#217c94;display:grid;place-items:center;font-size:13px}
+.stat-value{font-size:23px;font-weight:850;letter-spacing:-.6px;color:#1b3b54;margin-top:7px}.stat-foot{font-size:9px;color:#96a2ac;margin-top:2px}
+.stat.warn .stat-icon{background:#fff5e8;color:#b47a20}.stat.good .stat-icon{background:#eaf7f1;color:#16866d}.stat.bad .stat-icon{background:#fff0ef;color:#b95752}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #173e6007;overflow:visible}
+.panel-head{padding:17px 18px 14px;border-bottom:1px solid #edf1f4;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.panel-title{font-size:12px;font-weight:850;color:#29465b}.panel-caption{font-size:9px;color:#8a98a4;margin-top:4px}
+.toolbar{padding:13px 17px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #edf1f4}
+.search{position:relative;flex:1;min-width:210px;max-width:380px}.search input{width:100%;height:36px;border:1px solid #dfe7ec;border-radius:8px;padding:0 12px 0 34px;background:#fbfdfe;font-size:10px;outline:none}.search:before{content:'⌕';position:absolute;left:12px;top:7px;color:#8194a2;font-size:18px}
+.toolbar select{height:36px;min-width:140px;border:1px solid #dfe7ec;border-radius:8px;padding:0 10px;background:#fff;color:#52697a;font-size:10px}
+.toolbar-spacer{flex:1}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:820px}
+th{text-align:left;padding:12px 15px;background:#fbfcfd;color:#82919d;font-size:8px;letter-spacing:.75px;text-transform:uppercase;font-weight:900;border-bottom:1px solid #edf1f4}
+td{padding:13px 15px;border-bottom:1px solid #f0f3f5;font-size:10px;color:#526779;vertical-align:middle}
+tbody tr:hover{background:#fbfdfe}tbody tr:last-child td{border-bottom:0}
+.contract-main{font-weight:850;color:#29475d;font-size:10px}.contract-sub{font-size:9px;color:#94a1ab;margin-top:4px}
+.type-pill{display:inline-flex;padding:5px 8px;border-radius:6px;background:#f0f5f8;color:#5b7486;font-size:8px;font-weight:800}
+.status{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:20px;font-size:8px;font-weight:850;white-space:nowrap}
+.status:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.status.active{background:#eaf7f1;color:#16866d}.status.off{background:#fff5e8;color:#ad7929}.status.low{background:#f1f3f5;color:#7c8994}
+.due{font-weight:800;color:#3e596c}.due.soon{color:#b47a20}.due.expired{color:#b95752}
+.row-actions{display:flex;align-items:center;gap:5px}.icon-btn{width:29px;height:29px;border:1px solid transparent;background:transparent;border-radius:7px;color:#718595;font-size:15px}.icon-btn:hover{background:#f1f6f8;border-color:#e1eaee}
+.empty{padding:45px 20px;text-align:center;color:#82919d;font-size:10px}.empty b{display:block;color:#3b596e;margin-bottom:6px;font-size:12px}
+.pagination{display:flex;justify-content:space-between;align-items:center;padding:12px 17px;border-top:1px solid #edf1f4;color:#8b99a5;font-size:9px}
+.page-buttons{display:flex;gap:5px}.page-buttons button{border:1px solid #e1e8ed;background:#fff;border-radius:6px;padding:5px 9px;color:#61798a;font-size:9px}
+.note{margin-top:14px;padding:11px 13px;border:1px solid #e5edf1;border-radius:10px;background:#fbfdfe;color:#82919d;font-size:9px;line-height:1.5}
+.backdrop{display:none;position:fixed;inset:0;background:#0c2035a6;z-index:20;align-items:center;justify-content:center;padding:18px}.backdrop.open{display:flex}
+.modal{width:min(720px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:17px;box-shadow:0 24px 70px #071b2d55}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 23px 16px;border-bottom:1px solid #edf1f4}
+.modal-head h2{font-size:16px;margin:0;color:#1e3c54}.modal-head p{font-size:10px;color:#8795a0;margin:6px 0 0}
+.modal-body{padding:20px 23px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 23px;border-top:1px solid #edf1f4}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}.field.full{grid-column:1/-1}
+.field label{display:block;font-size:9px;font-weight:850;color:#5d7180;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dce5eb;border-radius:8px;padding:10px 11px;background:#fbfdfe;font-size:10px;color:#334f63;outline:none}
+.field textarea{min-height:74px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#68aabd;box-shadow:0 0 0 3px #e8f4f7}
+.section-label{font-size:9px;font-weight:900;color:#247b91;letter-spacing:.8px;text-transform:uppercase;margin:18px 0 10px}
+.drawer-backdrop{display:none;position:fixed;inset:0;background:#10283c55;z-index:18}.drawer-backdrop.open{display:block}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(650px,94vw);background:#fff;z-index:19;box-shadow:-15px 0 45px #0a243d25;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}.drawer-head{padding:19px 22px;border-bottom:1px solid #edf1f4;display:flex;justify-content:space-between;align-items:flex-start}
+.drawer-head h2{margin:0;font-size:16px;color:#1d3b53}.drawer-head p{margin:6px 0 0;font-size:9px;color:#84939f}
+.drawer-content{padding:17px 22px;overflow:auto;flex:1}.drawer-foot{padding:13px 22px;border-top:1px solid #edf1f4;display:flex;justify-content:flex-end;gap:8px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.detail{padding:11px 12px;border:1px solid #e7edf1;border-radius:9px;background:#fcfdfe}.detail small{display:block;color:#91a0aa;font-size:8px;font-weight:800;margin-bottom:5px}.detail strong{font-size:10px;color:#365267}
+.detail.full{grid-column:1/-1}
+.related-card{border:1px solid #e5edf1;border-radius:10px;padding:12px;margin:8px 0;background:#fff}
+.related-title{font-size:10px;font-weight:850;color:#35546a}.related-sub{font-size:9px;color:#8a98a4;margin-top:4px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#173b57;color:#fff;padding:10px 15px;border-radius:9px;font-size:10px;opacity:0;pointer-events:none;transition:.2s;z-index:40;box-shadow:var(--shadow)}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:1050px){.sidebar{width:205px}.main{margin-left:205px}.content{padding:22px 20px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.sidebar{display:none}.main{margin-left:0}.topbar{padding:0 16px}.content{padding:18px 13px}.heading-row{display:block}.heading-row>.btn{margin-top:14px}.stats{gap:8px}.stat{padding:12px}.form-grid,.detail-grid{grid-template-columns:1fr}.field.full,.detail.full{grid-column:auto}.panel-head{align-items:flex-start}.toolbar-spacer{display:none}}
+
+.page-heading{align-items:flex-end;margin-bottom:23px}
+.page-heading-main{min-width:min(100%,520px)}
+.section-tabs{height:42px;background:transparent;border-bottom:1px solid #e4ebf0;display:flex;align-items:stretch;gap:0;padding:0;margin-top:12px;max-width:520px}
+.section-tab{display:flex;align-items:center;justify-content:center;padding:0 19px;min-width:140px;text-decoration:none;color:#718394;font-size:11px;font-weight:800;border-bottom:3px solid transparent;margin-bottom:-1px;transition:.16s}
+.section-tab:hover{color:#147d9d;background:#f9fcfd}
+.section-tab.active{color:#147d9d;border-bottom-color:#1591a9}
+.content{padding-top:26px}
+.heading-row{margin-bottom:24px}
+.eyebrow{display:inline-flex;align-items:center;gap:7px}
+.eyebrow:before{content:'';width:18px;height:2px;background:#25a0b5;border-radius:2px}
+h1{font-size:27px;letter-spacing:-.9px}
+.subtitle{max-width:680px;font-size:11px}
+.stats{gap:15px;margin-bottom:17px}
+.stat{position:relative;min-height:106px;padding:17px 18px;overflow:hidden}
+.stat:after{content:'';position:absolute;width:82px;height:82px;border-radius:50%;right:-26px;bottom:-38px;background:#edf5f8;opacity:.7}
+.stat-value{font-size:26px;margin-top:9px}
+.stat-foot{margin-top:4px}
+.stat-icon{width:33px;height:33px;font-size:14px;border-radius:10px}
+.overview-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:15px;margin:0 0 18px}
+.insight-panel{overflow:hidden}
+.subtle-tag{padding:5px 8px;border-radius:5px;background:#f1f6f8;color:#7b909e;font-size:8px;font-weight:900;letter-spacing:.8px}
+.maturity-body{padding:15px 18px 13px}
+.maturity-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.maturity-number{font-size:25px;letter-spacing:-.8px;font-weight:900;color:#1c4359;display:block}
+.maturity-label{font-size:9px;color:#8b9aa5}
+.maturity-legend{display:flex;gap:11px;flex-wrap:wrap}
+.maturity-legend span{font-size:8px;color:#81919c;display:flex;align-items:center;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}.dot.green{background:#218c78}.dot.amber{background:#d69b42}.dot.red{background:#c66b64}
+.maturity-row{margin:10px 0}
+.maturity-row-head{display:flex;justify-content:space-between;color:#6f8290;font-size:9px;margin-bottom:6px}
+.maturity-row-head b{color:#38566a}
+.bar-track{height:6px;border-radius:10px;background:#eef2f4;overflow:hidden}
+.bar-track i{height:100%;display:block;border-radius:10px}
+.maturity-foot,.company-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf1f4;margin-top:13px;padding-top:11px;font-size:8px;color:#8b99a3}
+.maturity-foot strong,.company-foot strong{font-size:9px;color:#b07b2d}
+.company-breakdown{padding:13px 17px 5px}
+.company-item{display:flex;align-items:center;gap:10px;margin:6px 0 13px}
+.company-symbol{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:900}
+.company-symbol.cotas{background:#eaf3f8;color:#226c8c}.company-symbol.isonet{background:#f0eef9;color:#7668a4}.company-symbol.megas{background:#fdf3e8;color:#b17c38}
+.company-info{flex:1;min-width:0}
+.company-name{font-size:9px;font-weight:850;color:#486174}
+.company-meta{font-size:8px;color:#95a2ac;margin-top:2px}
+.company-track{height:4px;background:#eff3f5;border-radius:8px;margin-top:6px;overflow:hidden}
+.company-track i{height:100%;display:block;border-radius:8px;background:linear-gradient(90deg,#167e9b,#61b7c5)}
+.company-item>b{font-size:9px;color:#526b7e}
+.company-foot{margin:3px 17px 0;padding-bottom:13px}
+.panel{box-shadow:0 5px 19px rgba(18,42,67,.045)}
+.panel-head{padding:17px 19px 15px}
+.toolbar{padding:14px 18px}
+th{padding:13px 15px}
+td{padding:15px}
+.contract-main{font-size:10px}
+.type-pill{padding:5px 9px}
+@media(max-width:1050px){.overview-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.page-heading{display:block}.page-heading .btn{margin-top:14px}.section-tabs{height:44px}.section-tab{min-width:0;padding:0 13px;font-size:10px}.overview-grid{grid-template-columns:1fr}.maturity-summary{align-items:flex-start;flex-direction:column}}
+
+/* Contratos: KPIs con mayor presencia visual y lectura inmediata */
+.heading-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.export-main{background:#fff;color:#35566c;border-color:#d8e5eb}
+.stats{gap:15px;margin-bottom:19px}
+.stat{position:relative;isolation:isolate;overflow:hidden;min-height:132px;padding:18px 19px 16px;border-radius:16px;border:1px solid #e4ebf0;box-shadow:0 7px 22px rgba(18,48,72,.055);transition:transform .2s,box-shadow .2s}
+.stat:hover{transform:translateY(-3px);box-shadow:0 13px 28px rgba(18,48,72,.10)}
+.stat:before{content:'';position:absolute;z-index:-1;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2a9ab1,#176b8a)}
+.stat:after{content:'';position:absolute;z-index:-1;width:130px;height:130px;border-radius:50%;right:-34px;bottom:-63px;background:radial-gradient(circle,#dff0f4 0%,#edf6f8 60%,transparent 62%);opacity:.9}
+.stat.good:before{background:linear-gradient(180deg,#46b99c,#13866e)}
+.stat.good:after{background:radial-gradient(circle,#d8f1e8 0%,#eef8f4 60%,transparent 62%)}
+.stat.warn:before{background:linear-gradient(180deg,#f0bd69,#c4862d)}
+.stat.warn:after{background:radial-gradient(circle,#faebd4 0%,#fff8ed 60%,transparent 62%)}
+.stat.bad:before{background:linear-gradient(180deg,#e18d86,#b95752)}
+.stat.bad:after{background:radial-gradient(circle,#f8e1df 0%,#fff4f3 60%,transparent 62%)}
+.stat-label{font-size:9px;letter-spacing:.65px;color:#728797}
+.stat-icon{width:37px;height:37px;border-radius:12px;font-size:16px;box-shadow:inset 0 0 0 1px #dcecf0}
+.stat.good .stat-icon{box-shadow:inset 0 0 0 1px #d5eee4}
+.stat.warn .stat-icon{box-shadow:inset 0 0 0 1px #f3e3c9}
+.stat.bad .stat-icon{box-shadow:inset 0 0 0 1px #f2dedd}
+.stat-value{font-size:31px;line-height:1;margin-top:14px;letter-spacing:-1px}
+.stat-foot{font-size:9px;margin-top:8px;color:#82939f;position:relative;z-index:1}
+.stat-trend{font-size:7px;color:#3b9a87;margin-right:5px}
+.stat.warn .stat-trend{color:#c58a36}.stat.bad .stat-trend{color:#c36b65}
+.stat-spark{position:absolute;right:16px;bottom:13px;height:25px;display:flex;align-items:end;gap:3px;opacity:.7}
+.stat-spark i{display:block;width:4px;border-radius:4px;background:#76b8c4;height:30%}
+.stat-spark i:nth-child(2){height:48%}.stat-spark i:nth-child(3){height:39%}.stat-spark i:nth-child(4){height:70%}.stat-spark i:nth-child(5){height:54%}.stat-spark i:nth-child(6){height:88%}.stat-spark i:nth-child(7){height:100%}
+.stat.good .stat-spark i{background:#62b69c}.stat.warn .stat-spark i{background:#d8a34e}.stat.bad .stat-spark i{background:#d48780}
+.overview-grid{gap:16px;margin-bottom:20px}
+.insight-panel{box-shadow:0 7px 22px rgba(18,48,72,.045)}
+.registry-tools{display:flex;align-items:center;gap:10px}.registry-count{font-size:9px;color:#83939f;background:#f4f7f9;border-radius:20px;padding:6px 9px}
+.toolbar{gap:8px}.column-picker{position:relative;margin-left:auto}
+.column-menu{display:none;position:absolute;right:0;top:43px;width:230px;max-height:370px;overflow:auto;padding:12px;background:#fff;border:1px solid #e1e9ee;border-radius:11px;box-shadow:0 15px 35px #183b5722;z-index:10}
+.column-menu.open{display:block}.column-menu-title{font-size:9px;font-weight:900;color:#38566b;padding:2px 3px 9px;border-bottom:1px solid #edf1f4;margin-bottom:7px}
+.column-menu label{display:flex;align-items:center;gap:8px;padding:7px 4px;font-size:9px;color:#536c7d;cursor:pointer}
+.column-menu input{accent-color:#147d9d;width:13px;height:13px}
+.column-reset{border:0;background:#f1f7f9;color:#247c93;border-radius:7px;padding:8px 9px;width:100%;font-size:9px;font-weight:800;margin-top:8px}
+.is-hidden{display:none!important}
+table{min-width:1050px}
+th{white-space:nowrap}
+.drawer{width:min(760px,96vw)}
+.drawer-head{padding:21px 24px;background:linear-gradient(110deg,#f7fbfc,#fff)}
+.drawer-content{padding:19px 24px}
+.summary-hero{padding:17px 18px;border-radius:13px;background:linear-gradient(120deg,#123a58,#176e88);color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+.summary-hero:after{content:'';position:absolute;width:150px;height:150px;border-radius:50%;right:-35px;top:-75px;background:#ffffff12}
+.summary-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
+.summary-hero .contract-ref{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.summary-hero .hero-sub{font-size:9px;color:#c5dce7;margin-top:5px}
+.summary-hero .hero-status{padding:6px 10px;border-radius:20px;background:#ffffff20;color:#fff;font-size:8px;font-weight:900}
+.summary-hero-bottom{display:flex;gap:25px;margin-top:17px;position:relative;z-index:1;flex-wrap:wrap}
+.summary-hero-bottom small{display:block;color:#b8d4df;font-size:8px;margin-bottom:4px}
+.summary-hero-bottom strong{font-size:11px;color:#fff}
+.detail-section-title{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:#277e93;font-weight:900;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.detail-section-title:after{content:'';height:1px;background:#e7eef2;flex:1}
+.detail-grid{gap:9px}
+.detail{padding:12px 13px;border-radius:10px;background:#fbfdfe}
+.detail small{font-size:8px;letter-spacing:.45px}
+.detail strong{font-size:10px;line-height:1.45}
+.detail.full{grid-column:1/-1}
+.summary-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}
+.summary-kpi{padding:11px;border:1px solid #e6edf1;border-radius:10px;background:#fff}
+.summary-kpi small{display:block;color:#8a9aa5;font-size:8px;margin-bottom:5px}
+.summary-kpi strong{font-size:12px;color:#294c62}
+.summary-timeline{border:1px solid #e5edf1;border-radius:11px;padding:13px 14px;background:#fff}
+.timeline-item{display:flex;gap:11px;position:relative;padding-bottom:14px}
+.timeline-item:last-child{padding-bottom:0}
+.timeline-rail{display:flex;flex-direction:column;align-items:center;width:13px;flex:none}
+.timeline-dot{width:10px;height:10px;border-radius:50%;background:#d7e3e9;border:2px solid #fff;box-shadow:0 0 0 1px #b9cbd4;z-index:1}
+.timeline-item.done .timeline-dot{background:#1a987b;box-shadow:0 0 0 1px #8acdbb}
+.timeline-line{width:1px;flex:1;background:#dfe8ed;min-height:20px}
+.timeline-copy{flex:1}.timeline-copy b{font-size:9px;color:#405e72;display:block}.timeline-copy small{font-size:8px;color:#8b9aa5;display:block;margin-top:3px}
+.analysis-callout{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 14px;border:1px solid #dcebf0;border-radius:11px;background:linear-gradient(110deg,#f0f8fa,#fbfdfe);margin-top:15px}
+.analysis-callout b{font-size:10px;color:#2b5269;display:block}.analysis-callout small{font-size:8px;color:#82939f;display:block;margin-top:4px}
+.analyze-btn{background:#eaf5f7;border-color:#d7e9ed;color:#176f87}
+.drawer-foot{gap:7px;flex-wrap:wrap}
+@media(max-width:720px){.heading-actions{width:100%;margin-top:14px}.heading-actions .btn{flex:1;justify-content:center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:125px;padding:14px}.stat-spark{display:none}.column-picker{margin-left:0}.column-menu{left:0;right:auto}.summary-kpis{grid-template-columns:1fr}.drawer-foot .btn{flex:1;justify-content:center}}
+
+
+.flow-link-field{position:relative}
+.flow-search-wrap{position:relative}
+.flow-search-wrap input{padding-left:36px;padding-right:34px}
+.flow-search-icon{position:absolute;left:13px;top:10px;color:#77909f;font-size:20px;z-index:1;line-height:1}
+.flow-search-clear{position:absolute;right:8px;top:6px;border:0;background:transparent;color:#8799a5;font-size:19px;cursor:pointer;width:25px;height:25px;border-radius:6px}
+.flow-search-clear:hover{background:#f0f5f7;color:#31566b}
+.flow-options{display:none;position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;background:#fff;border:1px solid #dce7ec;border-radius:11px;box-shadow:0 14px 34px rgba(20,48,68,.15);padding:6px;max-height:235px;overflow:auto}
+.flow-options.open{display:block}
+.flow-option{display:flex;align-items:center;gap:10px;width:100%;padding:10px 9px;border:0;border-radius:8px;background:#fff;text-align:left;cursor:pointer}
+.flow-option:hover{background:#f1f8fa}
+.flow-option-mark{width:29px;height:29px;display:grid;place-items:center;border-radius:8px;background:#eaf4f7;color:#167c96;font-weight:900}
+.flow-option-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.flow-option-copy strong{font-size:10px;color:#35556a}
+.flow-option-copy small{font-size:8px;color:#8798a3}
+.flow-option-status{font-size:8px;font-weight:900;padding:5px 7px;border-radius:20px}
+.flow-option-status.published{color:#16816b;background:#e9f6f1}
+.flow-option-status.draft{color:#a77932;background:#fbf3e5}
+.flow-no-results{padding:14px 10px;font-size:9px;line-height:1.5;color:#84949e}
+.flow-selection{display:flex;align-items:center;gap:10px;margin-top:9px;padding:11px 12px;border:1px solid #cfe6e8;border-radius:9px;background:linear-gradient(100deg,#f0f8f8,#f9fcfd)}
+.flow-selection.empty-selection{border-style:dashed;border-color:#d9e3e8;background:#fafcfd}
+.flow-selection-icon{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:8px;background:#e2f0f2;color:#337d8c;font-weight:900}
+.flow-selection-icon.selected{background:#e2f4ed;color:#18846d}
+.flow-selection>div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.flow-selection strong{font-size:10px;color:#36576b}
+.flow-selection small{font-size:8px;color:#81939e}
+.flow-linked-label,.linked-flow-state{font-size:7px;font-weight:900;letter-spacing:.6px;color:#18846d;background:#e5f4ee;padding:5px 7px;border-radius:20px;white-space:nowrap}
+.field-hint{display:block;font-size:8px;color:#8a9aa4;line-height:1.45;margin-top:7px}
+.linked-flow-summary{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #dce9ed;background:#f7fbfc;border-radius:10px}
+.linked-flow-icon{width:32px;height:32px;border-radius:9px;background:#e5f1f4;color:#167b94;display:grid;place-items:center;font-weight:900}
+.linked-flow-summary>div{display:flex;flex-direction:column;gap:4px;flex:1}
+.linked-flow-summary strong{font-size:10px;color:#35566b}
+.linked-flow-summary small{font-size:8px;color:#83949e}
+
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="sidebar">
+  <div class="brand"><div class="brand-mark">H</div><div><b>H-CRM</b><small>ISP MANAGEMENT</small></div></div>
+  <nav class="nav">
+   <div class="nav-label">GESTIÓN COMERCIAL Y CONTRACTUAL</div>
+   <a href="#" class="active"><span>▤</span>Contratos</a>
+   <div class="nav-sub"><a href="#" class="active">Contratos</a><a href="Diseno_Procesos_Contratos_H_ISP.html">Configuración de flujos</a></div>
+   <a href="#"><span>♧</span>Clientes</a><a href="#"><span>◈</span>Servicios y planes</a>
+   <div class="nav-label">OPERACIONES</div><a href="#"><span>⌘</span>Operaciones</a><a href="#"><span>◷</span>Soporte técnico</a>
+  </nav>
+  <div class="side-foot">COTAS PERÚ S.A.C.<br>Plataforma de gestión ISP</div>
+ </aside>
+ <main class="main">
+  <header class="topbar"><div><div class="crumb">H-ISP / Gestión comercial y contractual</div><div class="page-name">Contratos</div></div><div class="user"><div class="avatar">AG</div><div><strong>Administrador</strong><small>COTAS PERÚ S.A.C.</small></div></div></header>
+  <section class="content">
+   <div class="heading-row page-heading">
+    <div class="page-heading-main">
+     <div class="eyebrow">GESTIÓN CONTRACTUAL</div>
+     <h1>Contratos</h1>
+     <nav class="section-tabs" aria-label="Secciones de Contratos">
+      <a class="section-tab active" href="Contratos_H_ISP.html">Contratos</a>
+      <a class="section-tab" href="Diseno_Procesos_Contratos_H_ISP.html">Configuración de flujos</a>
+     </nav>
+    </div>
+    <div class="heading-actions">
+     <button class="btn export-main" id="exportBtn">⇩ Exportar datos</button>
+     <button class="btn primary" id="newContract">＋ Registrar contrato</button>
+    </div>
+   </div>
+   <div class="stats">
+    <div class="stat total"><div class="stat-top"><span class="stat-label">CONTRATOS REGISTRADOS</span><span class="stat-icon">▤</span></div><div class="stat-value" id="statTotal">6</div><div class="stat-foot"><span class="stat-trend">●</span> Total de registros del sistema</div><div class="stat-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stat good"><div class="stat-top"><span class="stat-label">ACTIVOS</span><span class="stat-icon">✓</span></div><div class="stat-value" id="statActive">4</div><div class="stat-foot"><span class="stat-trend">●</span> Contratos vigentes y habilitados</div><div class="stat-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stat warn"><div class="stat-top"><span class="stat-label">PRÓXIMOS A VENCER</span><span class="stat-icon">◷</span></div><div class="stat-value" id="statSoon">3</div><div class="stat-foot"><span class="stat-trend">●</span> Requieren seguimiento preventivo</div><div class="stat-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stat bad"><div class="stat-top"><span class="stat-label">DESACTIVADOS / BAJA</span><span class="stat-icon">−</span></div><div class="stat-value" id="statOff">2</div><div class="stat-foot"><span class="stat-trend">●</span> Registros fuera de operación</div><div class="stat-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+   </div>
+   <div class="overview-grid">
+    <section class="panel insight-panel">
+     <div class="panel-head"><div><div class="panel-title">Panorama de vigencias</div><div class="panel-caption">Distribución referencial de los contratos según su vencimiento</div></div><span class="subtle-tag">VIGENCIA</span></div>
+     <div class="maturity-body">
+      <div class="maturity-summary"><div><span class="maturity-number" id="maturityActive">4</span><span class="maturity-label">contratos activos</span></div><div class="maturity-legend"><span><i class="dot green"></i>Vigentes</span><span><i class="dot amber"></i>Por vencer</span><span><i class="dot red"></i>Vencidos</span></div></div>
+      <div class="maturity-row"><div class="maturity-row-head"><span>Más de 90 días</span><b>1</b></div><div class="bar-track"><i style="width:25%;background:#218c78"></i></div></div>
+      <div class="maturity-row"><div class="maturity-row-head"><span>Entre 46 y 90 días</span><b>0</b></div><div class="bar-track"><i style="width:0%;background:#65b5a0"></i></div></div>
+      <div class="maturity-row"><div class="maturity-row-head"><span>En los próximos 45 días</span><b>3</b></div><div class="bar-track"><i style="width:75%;background:#d69b42"></i></div></div>
+      <div class="maturity-foot"><span>Seguimiento recomendado</span><strong id="maturityAttention">3 contratos requieren atención</strong></div>
+     </div>
+    </section>
+    <section class="panel insight-panel">
+     <div class="panel-head"><div><div class="panel-title">Contratos por empresa</div><div class="panel-caption">Distribución de registros por empresa prestadora</div></div><span class="subtle-tag">EMPRESAS</span></div>
+     <div class="company-breakdown">
+      <div class="company-item"><div class="company-symbol cotas">C</div><div class="company-info"><div class="company-name">COTAS PERÚ S.A.C.</div><div class="company-meta">3 registros</div><div class="company-track"><i style="width:50%"></i></div></div><b>50%</b></div>
+      <div class="company-item"><div class="company-symbol isonet">I</div><div class="company-info"><div class="company-name">ISONET</div><div class="company-meta">2 registros</div><div class="company-track"><i style="width:33%"></i></div></div><b>33%</b></div>
+      <div class="company-item"><div class="company-symbol megas">M</div><div class="company-info"><div class="company-name">MEGAS</div><div class="company-meta">1 registro</div><div class="company-track"><i style="width:17%"></i></div></div><b>17%</b></div>
+     </div>
+     <div class="company-foot"><span>Consolidado de empresas</span><strong id="companyTotal">6 registros</strong></div>
+    </section>
+   </div>
+   <section class="panel">
+    <div class="panel-head"><div><div class="panel-title">Registro de contratos</div><div class="panel-caption">Listado general, información contractual y control de vigencia</div></div><div class="registry-tools"><span class="registry-count" id="registryCount">6 registros</span></div></div>
+    <div class="toolbar">
+     <div class="search"><input id="search" placeholder="Buscar por número, orden de servicio o empresa..."></div>
+     <select id="companyFilter"><option value="">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>ISONET</option><option>MEGAS</option></select>
+     <select id="statusFilter"><option value="">Todas las situaciones</option><option>ACTIVO</option><option>DESACTIVADO</option><option>BAJA</option></select>
+     <select id="typeFilter"><option value="">Todos los tipos</option><option>Contrato</option><option>Adenda</option><option>Orden de servicio</option></select>
+     <button class="btn ghost" id="clearFilters">Limpiar</button>
+     <div class="column-picker">
+      <button class="btn" id="columnToggle" aria-expanded="false">☷ Columnas <span class="chevron">⌄</span></button>
+      <div class="column-menu" id="columnMenu">
+       <div class="column-menu-title">Columnas visibles</div>
+       <label><input type="checkbox" data-column="company" checked> Empresa prestadora</label>
+       <label><input type="checkbox" data-column="type" checked> Tipo documental</label>
+       <label><input type="checkbox" data-column="counterparty"> Cliente / contraparte</label>
+       <label><input type="checkbox" data-column="object"> Objeto / servicio</label>
+       <label><input type="checkbox" data-column="os" checked> Orden de servicio</label>
+       <label><input type="checkbox" data-column="start" checked> Inicio de vigencia</label>
+       <label><input type="checkbox" data-column="end" checked> Vencimiento</label>
+       <label><input type="checkbox" data-column="owner"> Responsable interno</label>
+       <label><input type="checkbox" data-column="amount"> Importe referencial</label>
+       <label><input type="checkbox" data-column="status" checked> Situación</label>
+       <button class="column-reset" id="resetColumns">Restablecer columnas</button>
+      </div>
+     </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr>
+     <th data-col="number">N.º / Registro</th><th data-col="company">Empresa prestadora</th><th data-col="type">Tipo documental</th>
+     <th data-col="counterparty" class="is-hidden">Cliente / contraparte</th><th data-col="object" class="is-hidden">Objeto / servicio</th>
+     <th data-col="os">Orden de servicio</th><th data-col="start">Inicio de vigencia</th><th data-col="end">Vencimiento</th>
+     <th data-col="owner" class="is-hidden">Responsable interno</th><th data-col="amount" class="is-hidden">Importe referencial</th><th data-col="status">Situación</th><th data-col="actions">Acciones</th>
+    </tr></thead><tbody id="contractRows"></tbody></table></div>
+    <div class="pagination"><span id="recordCount">Mostrando 6 registros</span><div class="page-buttons"><button>‹</button><button>1</button><button>›</button></div></div>
+   </section>
+   <div class="note">La información documental de este módulo se administra como datos estructurados y referencias. Esta vista no incorpora almacenamiento de archivos contractuales.</div>
+  </section>
+ </main>
+</div>
+
+<div class="backdrop" id="formBackdrop">
+ <div class="modal">
+  <div class="modal-head"><div><h2 id="formTitle">Registrar contrato</h2><p>Registra los datos principales y controla su vigencia.</p></div><button class="btn" data-close-form>✕</button></div>
+  <div class="modal-body">
+   <div class="form-grid">
+    <div class="field"><label>Número de contrato / registro *</label><input id="fNumber" placeholder="Ej. CONT-2026-001"></div>
+    <div class="field"><label>Fecha de registro *</label><input id="fDate" type="date"></div>
+    <div class="field"><label>Empresa prestadora *</label><select id="fCompany"><option value="">Seleccionar empresa</option><option>COTAS PERÚ S.A.C.</option><option>ISONET</option><option>MEGAS</option></select></div>
+    <div class="field"><label>Tipo documental *</label><select id="fType"><option value="">Seleccionar tipo</option><option>Contrato</option><option>Adenda</option><option>Orden de servicio</option></select></div>
+    <div class="field"><label>Número de orden de servicio</label><input id="fOS" placeholder="Ej. OS-2026-014"></div>
+    <div class="field"><label>Situación *</label><select id="fStatus"><option>ACTIVO</option><option>DESACTIVADO</option><option>BAJA</option></select></div>
+    <div class="field"><label>Cliente / contraparte</label><input id="fCounterparty" placeholder="Nombre de cliente o contraparte"></div>
+    <div class="field"><label>Objeto / servicio contratado</label><input id="fObject" placeholder="Descripción breve del servicio"></div>
+    <div class="field"><label>Importe referencial</label><input id="fAmount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label>Moneda</label><select id="fCurrency"><option value="PEN">Soles (PEN)</option><option value="USD">Dólares (USD)</option></select></div>
+    <div class="field full"><label>Responsable interno</label><input id="fOwner" placeholder="Área o responsable de seguimiento"></div>
+    <div class="field"><label>Inicio de vigencia</label><input id="fStart" type="date"></div>
+    <div class="field"><label>Vencimiento</label><input id="fEnd" type="date"></div>
+    <div class="field full"><label>Documentos asociados (referencia / descripción)</label><textarea id="fDocs" placeholder="Describe o identifica los documentos relacionados. No se adjuntan archivos en este módulo."></textarea></div>
+    <div class="field full"><label>Observaciones internas</label><textarea id="fNotes" placeholder="Notas para el seguimiento administrativo del contrato."></textarea></div>
+    <div class="field full flow-link-field">
+     <label>Plantilla de flujo asociada *</label>
+     <div class="flow-search-wrap">
+      <span class="flow-search-icon">⌕</span>
+      <input id="flowSearchInput" type="search" autocomplete="off" placeholder="Buscar plantilla por nombre o tipo de flujo...">
+      <button type="button" class="flow-search-clear" id="clearFlowSelection" title="Quitar plantilla">×</button>
+      <div class="flow-options" id="flowOptions"></div>
+     </div>
+     <div class="flow-selection empty-selection" id="flowSelection">
+      <span class="flow-selection-icon">↗</span>
+      <div><strong>Ninguna plantilla vinculada</strong><small>Busca y selecciona el flujo que se utilizará para gestionar este contrato.</small></div>
+     </div>
+     <small class="field-hint">El contrato quedará relacionado con la plantilla seleccionada. El seguimiento de sus etapas se realizará desde el análisis del contrato.</small>
+    </div>
+   </div>
+   <div class="note">Los documentos se registran como referencias o datos estructurados. No se almacenan archivos en esta funcionalidad.</div>
+  </div>
+  <div class="modal-foot"><button class="btn" data-close-form>Cancelar</button><button class="btn primary" id="saveContract">Guardar contrato</button></div>
+ </div>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="detailDrawer">
+ <div class="drawer-head"><div><h2 id="detailTitle">Detalle del contrato</h2><p id="detailSubtitle">Información y control de vigencia</p></div><button class="btn" id="closeDrawer">✕</button></div>
+ <div class="drawer-content" id="detailContent"></div>
+ <div class="drawer-foot"><button class="btn" id="editFromDetail">✎ Modificar información</button><button class="btn analyze-btn" id="analyzeContract">◎ Analizar contrato</button><button class="btn primary" id="closeDetail">Cerrar</button></div>
+</aside>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let contracts=[
+{id:1,number:'CONT-2026-001',date:'2026-01-12',company:'COTAS PERÚ S.A.C.',type:'Contrato',os:'OS-2026-014',start:'2026-01-15',end:'2027-01-14',status:'ACTIVO',docs:'Contrato marco de prestación de servicios',counterparty:'Empresa demostrativa A',object:'Servicio de conectividad empresarial',amount:'1,850.00',currency:'PEN',owner:'Área comercial',notes:'Seguimiento de renovación y continuidad del servicio.',flowId:'flow-buy-standard',flowName:'Compra directa estándar',flowType:'Compra directa'},
+{id:2,number:'CONT-2026-002',date:'2026-02-03',company:'ISONET',type:'Contrato',os:'OS-2026-021',start:'2026-02-05',end:'2026-12-28',status:'ACTIVO',docs:'Contrato de servicio empresarial',counterparty:'Empresa demostrativa B',object:'Servicio de internet dedicado',amount:'2,400.00',currency:'PEN',owner:'Área comercial',notes:'Validar continuidad antes del vencimiento.',flowId:'flow-buy-simple',flowName:'Compra directa simplificada',flowType:'Compra directa'},
+{id:3,number:'AD-2026-004',date:'2026-03-10',company:'COTAS PERÚ S.A.C.',type:'Adenda',os:'OS-2026-014',start:'2026-03-10',end:'2027-01-14',status:'ACTIVO',docs:'Adenda de modificación de capacidad',counterparty:'Empresa demostrativa A',object:'Ampliación de capacidad del servicio',amount:'450.00',currency:'PEN',owner:'Administración',notes:'Adenda vinculada al contrato principal.',flowId:'flow-buy-standard',flowName:'Compra directa estándar',flowType:'Compra directa'},
+{id:4,number:'CONT-2025-032',date:'2025-05-18',company:'MEGAS',type:'Contrato',os:'OS-2025-098',start:'2025-05-20',end:'2026-05-19',status:'DESACTIVADO',docs:'Contrato de prestación de servicios',counterparty:'Empresa demostrativa C',object:'Servicio de conectividad',amount:'1,200.00',currency:'PEN',owner:'Área comercial',notes:'Registro histórico.',flowId:'flow-contract-corp',flowName:'Contratación corporativa',flowType:'Contrataciones'},
+{id:5,number:'OS-2026-055',date:'2026-06-02',company:'ISONET',type:'Orden de servicio',os:'OS-2026-055',start:'2026-06-05',end:'2027-06-04',status:'ACTIVO',docs:'Orden de servicio asociada',counterparty:'Empresa demostrativa D',object:'Instalación y habilitación de servicio',amount:'780.00',currency:'PEN',owner:'Operaciones',notes:'Orden asociada a la prestación del servicio.',flowId:'flow-buy-simple',flowName:'Compra directa simplificada',flowType:'Compra directa'},
+{id:6,number:'CONT-2024-019',date:'2024-02-01',company:'COTAS PERÚ S.A.C.',type:'Contrato',os:'OS-2024-033',start:'2024-02-05',end:'2025-02-04',status:'BAJA',docs:'Registro histórico del contrato',counterparty:'Empresa demostrativa E',object:'Servicio de conectividad',amount:'950.00',currency:'PEN',owner:'Administración',notes:'Registro dado de baja.',flowId:'flow-public-tender',flowName:'Licitación pública estándar',flowType:'Licitaciones'}
+];
+let editingId=null,selectedId=null;
+const FLOW_TEMPLATES=[
+ {id:'flow-buy-standard',name:'Compra directa estándar',type:'Compra directa',status:'Publicado',version:'v1'},
+ {id:'flow-buy-simple',name:'Compra directa simplificada',type:'Compra directa',status:'Borrador',version:'En trabajo'},
+ {id:'flow-contract-corp',name:'Contratación corporativa',type:'Contrataciones',status:'Publicado',version:'v1'},
+ {id:'flow-public-tender',name:'Licitación pública estándar',type:'Licitaciones',status:'Publicado',version:'v1'}
+];
+let selectedFlow=null;
+
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function fmt(d){if(!d)return '—';const [y,m,day]=d.split('-');return `${day}/${m}/${y}`}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function statusClass(s){return s==='ACTIVO'?'active':s==='DESACTIVADO'?'off':'low'}
+function dueInfo(d){if(!d)return {text:'Sin fecha',cls:''};const today=new Date();today.setHours(0,0,0,0);const end=new Date(d+'T00:00:00');const days=Math.ceil((end-today)/86400000);if(days<0)return {text:'Vencido',cls:'expired'};if(days<=45)return {text:`${days} días`,cls:'soon'};return {text:fmt(d),cls:''}}
+const defaultColumns={company:true,type:true,counterparty:false,object:false,os:true,start:true,end:true,owner:false,amount:false,status:true};
+let visibleColumns={...defaultColumns};
+function applyColumns(){
+ document.querySelectorAll('[data-col]').forEach(el=>{
+  const key=el.dataset.col;
+  if(key==='number'||key==='actions')return;
+  el.classList.toggle('is-hidden',!visibleColumns[key]);
+ });
+ document.querySelectorAll('[data-column]').forEach(ch=>ch.checked=!!visibleColumns[ch.dataset.column]);
+}
+function render(){
+ const q=$('search').value.toLowerCase(),co=$('companyFilter').value,st=$('statusFilter').value,ty=$('typeFilter').value;
+ const rows=contracts.filter(c=>(!q||[c.number,c.os,c.company,c.type,c.counterparty,c.object].join(' ').toLowerCase().includes(q))&&(!co||c.company===co)&&(!st||c.status===st)&&(!ty||c.type===ty));
+ $('contractRows').innerHTML=rows.length?rows.map(c=>{const due=dueInfo(c.end);return `<tr>
+ <td data-col="number"><div class="contract-main">${escapeHtml(c.number)}</div><div class="contract-sub">Registro: ${fmt(c.date)}</div></td>
+ <td data-col="company">${escapeHtml(c.company)}</td>
+ <td data-col="type"><span class="type-pill">${escapeHtml(c.type)}</span></td>
+ <td data-col="counterparty" class="${visibleColumns.counterparty?'':'is-hidden'}">${escapeHtml(c.counterparty||'—')}</td>
+ <td data-col="object" class="${visibleColumns.object?'':'is-hidden'}">${escapeHtml(c.object||'—')}</td>
+ <td data-col="os">${escapeHtml(c.os||'—')}</td>
+ <td data-col="start">${fmt(c.start)}</td>
+ <td data-col="end"><span class="due ${due.cls}">${due.text}</span></td>
+ <td data-col="owner" class="${visibleColumns.owner?'':'is-hidden'}">${escapeHtml(c.owner||'—')}</td>
+ <td data-col="amount" class="${visibleColumns.amount?'':'is-hidden'}">${c.amount?`${escapeHtml(c.currency||'PEN')} ${escapeHtml(c.amount)}`:'—'}</td>
+ <td data-col="status"><span class="status ${statusClass(c.status)}">${c.status}</span></td>
+ <td data-col="actions"><div class="row-actions"><button class="icon-btn" title="Ver resumen" data-view="${c.id}">↗</button><button class="icon-btn" title="Modificar" data-edit="${c.id}">✎</button></div></td></tr>`}).join(''):'<tr><td colspan="12"><div class="empty"><b>No se encontraron contratos</b>Modifica los filtros o registra un nuevo contrato.</div></td></tr>';
+ applyColumns();
+ $('recordCount').textContent=`Mostrando ${rows.length} de ${contracts.length} registros`;
+ $('registryCount').textContent=`${rows.length} ${rows.length===1?'registro':'registros'}`;
+ $('statTotal').textContent=contracts.length;
+ $('statActive').textContent=contracts.filter(c=>c.status==='ACTIVO').length;
+ $('statOff').textContent=contracts.filter(c=>c.status!=='ACTIVO').length;
+ $('statSoon').textContent=contracts.filter(c=>c.status==='ACTIVO'&&c.end&&dueInfo(c.end).cls==='soon').length;
+ $('maturityActive').textContent=contracts.filter(c=>c.status==='ACTIVO').length;
+ $('maturityAttention').textContent=`${contracts.filter(c=>c.status==='ACTIVO'&&c.end&&dueInfo(c.end).cls==='soon').length} contratos requieren atención`;
+ $('companyTotal').textContent=`${contracts.length} registros`;
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.view));
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(+b.dataset.edit));
+}
+function renderFlowOptions(query=''){
+ const q=query.trim().toLowerCase();
+ const matches=FLOW_TEMPLATES.filter(f=>!q||`${f.name} ${f.type}`.toLowerCase().includes(q));
+ $('flowOptions').innerHTML=matches.length?matches.map(f=>`<button type="button" class="flow-option" data-flow-id="${f.id}">
+  <span class="flow-option-mark">↗</span><span class="flow-option-copy"><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(f.type)} · ${escapeHtml(f.version)}</small></span>
+  <span class="flow-option-status ${f.status==='Publicado'?'published':'draft'}">${escapeHtml(f.status)}</span>
+ </button>`).join(''):'<div class="flow-no-results">No se encontraron plantillas. Verifica el nombre o crea primero el flujo en Configuración de flujos.</div>';
+ $('flowOptions').classList.add('open');
+ document.querySelectorAll('[data-flow-id]').forEach(btn=>btn.onclick=()=>selectFlow(btn.dataset.flowId));
+}
+function selectFlow(id){
+ const flow=FLOW_TEMPLATES.find(f=>f.id===id);if(!flow)return;
+ selectedFlow=flow;
+ $('flowSearchInput').value=flow.name;
+ $('flowOptions').classList.remove('open');
+ $('flowSelection').classList.remove('empty-selection');
+ $('flowSelection').innerHTML=`<span class="flow-selection-icon selected">✓</span><div><strong>${escapeHtml(flow.name)}</strong><small>${escapeHtml(flow.type)} · ${escapeHtml(flow.status)} · ${escapeHtml(flow.version)}</small></div><span class="flow-linked-label">VINCULADA</span>`;
+}
+function clearFlow(){
+ selectedFlow=null;$('flowSearchInput').value='';
+ $('flowSelection').classList.add('empty-selection');
+ $('flowSelection').innerHTML='<span class="flow-selection-icon">↗</span><div><strong>Ninguna plantilla vinculada</strong><small>Busca y selecciona el flujo que se utilizará para gestionar este contrato.</small></div>';
+ $('flowOptions').classList.remove('open');
+}
+$('flowSearchInput').addEventListener('focus',()=>renderFlowOptions($('flowSearchInput').value));
+$('flowSearchInput').addEventListener('input',()=>{selectedFlow=null;$('flowSelection').classList.add('empty-selection');$('flowSelection').innerHTML='<span class="flow-selection-icon">↗</span><div><strong>Selecciona una plantilla</strong><small>Elige un resultado de la lista para vincularlo al contrato.</small></div>';renderFlowOptions($('flowSearchInput').value)});
+$('clearFlowSelection').onclick=clearFlow;
+document.addEventListener('click',e=>{if(!e.target.closest('.flow-search-wrap'))$('flowOptions').classList.remove('open')});
+function openForm(id=null){
+ editingId=id;const c=id?contracts.find(x=>x.id===id):null;
+ $('formTitle').textContent=c?'Modificar contrato':'Registrar contrato';
+ $('fNumber').value=c?.number||'';$('fDate').value=c?.date||new Date().toISOString().slice(0,10);
+ $('fCompany').value=c?.company||'';$('fType').value=c?.type||'';$('fOS').value=c?.os||'';
+ $('fCounterparty').value=c?.counterparty||'';$('fObject').value=c?.object||'';
+ $('fAmount').value=c?.amount||'';$('fCurrency').value=c?.currency||'PEN';$('fOwner').value=c?.owner||'';
+ $('fStatus').value=c?.status||'ACTIVO';$('fStart').value=c?.start||'';$('fEnd').value=c?.end||'';$('fDocs').value=c?.docs||'';$('fNotes').value=c?.notes||'';
+ clearFlow();if(c?.flowId)selectFlow(c.flowId);
+ $('formBackdrop').classList.add('open');
+}
+function closeForm(){$('formBackdrop').classList.remove('open');editingId=null}
+$('newContract').onclick=()=>openForm();
+document.querySelectorAll('[data-close-form]').forEach(b=>b.onclick=closeForm);
+$('formBackdrop').onclick=e=>{if(e.target===$('formBackdrop'))closeForm()};
+$('saveContract').onclick=()=>{
+ const number=$('fNumber').value.trim(),date=$('fDate').value,company=$('fCompany').value,type=$('fType').value;
+ if(!number||!date||!company||!type){toast('Completa los campos obligatorios');return}
+ if(!selectedFlow){toast('Busca y vincula una plantilla de flujo al contrato');$('flowSearchInput').focus();return}
+ if($('fStart').value&&$('fEnd').value&&$('fEnd').value<$('fStart').value){toast('La fecha de vencimiento no puede ser anterior al inicio');return}
+ const obj={id:editingId||Math.max(0,...contracts.map(x=>x.id))+1,number,date,company,type,os:$('fOS').value.trim(),status:$('fStatus').value,start:$('fStart').value,end:$('fEnd').value,docs:$('fDocs').value.trim(),counterparty:$('fCounterparty').value.trim(),object:$('fObject').value.trim(),amount:$('fAmount').value,currency:$('fCurrency').value,owner:$('fOwner').value.trim(),notes:$('fNotes').value.trim(),flowId:selectedFlow.id,flowName:selectedFlow.name,flowType:selectedFlow.type};
+ if(editingId){contracts=contracts.map(c=>c.id===editingId?obj:c);toast('Información del contrato actualizada')}else{contracts.unshift(obj);toast('Contrato registrado')}
+ closeForm();render();
+};
+function openDetail(id){
+ const c=contracts.find(x=>x.id===id);if(!c)return;selectedId=id;
+ $('detailTitle').textContent='Resumen del contrato';
+ $('detailSubtitle').textContent=`${c.number} · ${c.company}`;
+ const due=dueInfo(c.end);
+ const amount=c.amount?`${c.currency||'PEN'} ${c.amount}`:'No registrado';
+ const timeline=[
+  {title:'Registro del contrato',date:fmt(c.date),done:true},
+  {title:'Inicio de vigencia',date:c.start?fmt(c.start):'Fecha no definida',done:!!c.start},
+  {title:'Seguimiento de vigencia',date:c.end?`Vencimiento: ${fmt(c.end)}`:'Sin fecha de vencimiento',done:c.status==='ACTIVO'},
+  {title:'Cierre / baja',date:c.status==='BAJA'?'Contrato dado de baja':c.status==='DESACTIVADO'?'Contrato desactivado':'Pendiente',done:c.status!=='ACTIVO'}
+ ];
+ $('detailContent').innerHTML=`
+  <div class="summary-hero">
+   <div class="summary-hero-top"><div><div class="contract-ref">${escapeHtml(c.number)}</div><div class="hero-sub">${escapeHtml(c.type)} · ${escapeHtml(c.company)}</div></div><span class="hero-status">${escapeHtml(c.status)}</span></div>
+   <div class="summary-hero-bottom">
+    <div><small>INICIO DE VIGENCIA</small><strong>${fmt(c.start)}</strong></div>
+    <div><small>VENCIMIENTO</small><strong>${fmt(c.end)}</strong></div>
+    <div><small>ESTADO DE VIGENCIA</small><strong>${escapeHtml(due.text)}</strong></div>
+   </div>
+  </div>
+  <div class="summary-kpis">
+   <div class="summary-kpi"><small>IMPORTE REFERENCIAL</small><strong>${escapeHtml(amount)}</strong></div>
+   <div class="summary-kpi"><small>ORDEN DE SERVICIO</small><strong>${escapeHtml(c.os||'No asociada')}</strong></div>
+   <div class="summary-kpi"><small>RESPONSABLE INTERNO</small><strong>${escapeHtml(c.owner||'No asignado')}</strong></div>
+  </div>
+  <div class="detail-section-title">Identificación y partes</div>
+  <div class="detail-grid">
+   <div class="detail"><small>NÚMERO DE REGISTRO</small><strong>${escapeHtml(c.number)}</strong></div>
+   <div class="detail"><small>FECHA DE REGISTRO</small><strong>${fmt(c.date)}</strong></div>
+   <div class="detail"><small>EMPRESA PRESTADORA</small><strong>${escapeHtml(c.company)}</strong></div>
+   <div class="detail"><small>CLIENTE / CONTRAPARTE</small><strong>${escapeHtml(c.counterparty||'No registrado')}</strong></div>
+   <div class="detail"><small>TIPO DOCUMENTAL</small><strong>${escapeHtml(c.type)}</strong></div>
+   <div class="detail"><small>ORDEN DE SERVICIO</small><strong>${escapeHtml(c.os||'No asociada')}</strong></div>
+   <div class="detail full"><small>OBJETO / SERVICIO CONTRATADO</small><strong>${escapeHtml(c.object||'No registrado')}</strong></div>
+  </div>
+  <div class="detail-section-title">Plantilla de flujo vinculada</div>
+  <div class="linked-flow-summary"><span class="linked-flow-icon">↗</span><div><strong>${escapeHtml(c.flowName||'Sin plantilla vinculada')}</strong><small>${escapeHtml(c.flowType||'No definido')} · Plantilla asociada al contrato</small></div><span class="linked-flow-state">${c.flowName?'VINCULADA':'PENDIENTE'}</span></div>
+  <div class="detail-section-title">Vigencia y seguimiento administrativo</div>
+  <div class="summary-timeline">
+   ${timeline.map((item,i)=>`<div class="timeline-item ${item.done?'done':''}"><div class="timeline-rail"><span class="timeline-dot"></span>${i<timeline.length-1?'<span class="timeline-line"></span>':''}</div><div class="timeline-copy"><b>${item.title}</b><small>${item.date}</small></div></div>`).join('')}
+  </div>
+  <div class="detail-section-title">Referencias y observaciones</div>
+  <div class="detail-grid">
+   <div class="detail full"><small>DOCUMENTOS ASOCIADOS · REFERENCIAS</small><strong>${escapeHtml(c.docs||'Sin referencias registradas')}</strong></div>
+   <div class="detail full"><small>OBSERVACIONES INTERNAS</small><strong>${escapeHtml(c.notes||'Sin observaciones registradas')}</strong></div>
+  </div>
+  <div class="analysis-callout"><div><b>Seguimiento del flujo contractual</b><small>Consulta el avance detallado de las etapas y sus responsables.</small></div><button class="btn analyze-btn" id="analyzeFromSummary">◎ Analizar contrato</button></div>
+  <div class="note">Resumen basado en los datos registrados. El análisis detallado de etapas, actividades y aprobaciones se incorporará en la vista de análisis contractual.</div>`;
+ $('drawerBackdrop').classList.add('open');$('detailDrawer').classList.add('open');
+ $('analyzeFromSummary').onclick=()=>toast('La vista de análisis detallado del flujo se definirá en la siguiente etapa.');
+}
+function closeDetail(){$('drawerBackdrop').classList.remove('open');$('detailDrawer').classList.remove('open')}
+$('closeDrawer').onclick=closeDetail;$('closeDetail').onclick=closeDetail;$('drawerBackdrop').onclick=closeDetail;
+$('editFromDetail').onclick=()=>{const id=selectedId;closeDetail();openForm(id)};
+['search','companyFilter','statusFilter','typeFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('clearFilters').onclick=()=>{$('search').value='';$('companyFilter').value='';$('statusFilter').value='';$('typeFilter').value='';render()};
+
+$('columnToggle').onclick=()=>{const menu=$('columnMenu');menu.classList.toggle('open');$('columnToggle').setAttribute('aria-expanded',menu.classList.contains('open')?'true':'false')};
+document.querySelectorAll('[data-column]').forEach(ch=>ch.addEventListener('change',()=>{visibleColumns[ch.dataset.column]=ch.checked;applyColumns()}));
+$('resetColumns').onclick=()=>{visibleColumns={...defaultColumns};applyColumns()};
+document.addEventListener('click',e=>{if(!$('columnMenu').contains(e.target)&&!$('columnToggle').contains(e.target))$('columnMenu').classList.remove('open')});
+
+$('exportBtn').onclick=()=>{
+ const headers=['Número','Fecha de registro','Empresa prestadora','Tipo documental','Cliente / contraparte','Objeto / servicio','Orden de servicio','Inicio de vigencia','Vencimiento','Responsable interno','Importe referencial','Moneda','Situación','Documentos asociados','Observaciones','Plantilla de flujo','Tipo de flujo'];
+ const lines=[headers,...contracts.map(c=>[c.number,c.date,c.company,c.type,c.counterparty,c.object,c.os,c.start,c.end,c.owner,c.amount,c.currency,c.status,c.docs,c.notes,c.flowName,c.flowType])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+ const blob=new Blob(['\ufeff'+lines],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='registro_contratos.csv';a.click();URL.revokeObjectURL(url);toast('Exportación CSV generada');
+};
+
+render();
+</script>
+</body>
+</html>

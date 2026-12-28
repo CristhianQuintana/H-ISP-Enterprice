@@ -1,0 +1,276 @@
+ua<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Facturación</title>
+<style>
+:root{--navy:#09233e;--navy2:#123e5d;--teal:#168f91;--teal2:#20a5a1;--bg:#f2f6f9;--ink:#183247;--muted:#788995;--line:#e3eaf0;--white:#fff;--shadow:0 8px 24px rgba(20,48,70,.055)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);font-size:14px}.app{display:flex;min-height:100vh}.sidebar{width:258px;background:linear-gradient(160deg,#071c35,#0a2948 65%,#061a31);color:#eaf3fa;padding:20px 12px;flex-shrink:0;position:relative;overflow:hidden}.sidebar:after{content:"";position:absolute;width:340px;height:180px;right:-180px;top:250px;transform:rotate(-30deg);background:linear-gradient(90deg,transparent,#0874b8,transparent);opacity:.35}.brand{height:78px;padding:0 12px 18px;border-bottom:1px solid #29435c;display:flex;align-items:center;font-size:27px;font-weight:750;letter-spacing:-1px}.brand small{display:block;font-size:9px;letter-spacing:4px;color:#d99a5a;margin-top:-2px}.brandmark{width:39px;height:39px;border:4px solid #1689c4;border-right-color:transparent;border-radius:50%;transform:rotate(-35deg);margin-right:10px}.navgroup{margin-top:23px;position:relative;z-index:1}.navtitle{font-size:12px;font-weight:800;margin:0 8px 10px;color:#e6f0f8}.navitem{padding:11px 13px;border-radius:8px;margin:3px 0;color:#d6e3ed}.navitem.active{background:#ffffff2b;color:white}.main{flex:1;min-width:0}.topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px}.crumb{font-size:11px;color:#82919b}.page-name{font-size:15px;font-weight:650;margin-top:2px}.user{display:flex;align-items:center;gap:11px;font-size:12px}.avatar{width:36px;height:36px;border-radius:50%;background:#126a9c;color:#fff;display:grid;place-items:center;font-weight:700}.content{padding:28px;max-width:1700px;margin:auto}.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#16888b;text-transform:uppercase;margin-bottom:7px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}.heading h1{font-size:27px;letter-spacing:-.7px;margin:0 0 7px;font-weight:750;color:#132f45}.heading p{margin:0;color:var(--muted);font-size:13px}.btn{border:1px solid var(--line);background:#fff;color:#29465a;padding:10px 15px;border-radius:9px;font-weight:650;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#11628c,#159b96);border:0;color:#fff;box-shadow:0 5px 12px #0b718322}.btn:disabled{opacity:.45;cursor:not-allowed}.section{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.section-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.section-head h3{margin:0 0 5px;font-size:16px;font-weight:750}.section-head p{margin:0;color:var(--muted);font-size:12px}.toolbar{display:flex;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line);align-items:center}.search{flex:1;min-width:180px;border:1px solid #dce5eb;border-radius:9px;padding:11px 13px;font:inherit;outline:none}.select{border:1px solid #dce5eb;border-radius:9px;padding:10px 12px;background:#fff;color:#456071;min-width:145px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th{background:#f8fafb;color:#617482;text-align:left;font-size:10px;letter-spacing:.6px;text-transform:uppercase;padding:13px 16px;font-weight:800;border-bottom:1px solid var(--line)}td{padding:14px 16px;border-bottom:1px solid #edf1f4;font-size:12px;color:#405768}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;padding:44px 20px 48px;color:#82919b}.empty-icon{width:44px;height:44px;border-radius:13px;background:#eef7f7;color:#168f91;display:grid;place-items:center;margin:0 auto 12px;font-size:20px}.empty strong{display:block;color:#3e5667;font-size:13px;margin-bottom:5px}.tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#edf7f4;color:#18836d;font-size:10px;font-weight:750}.tag.gray{background:#f1f4f6;color:#6d7d87}.hidden{display:none!important}.footer-note{font-size:11px;color:#8997a0;margin-top:15px}.back{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#436174;font-weight:700;padding:7px 0;margin-bottom:18px;cursor:pointer}.screen{animation:fadeUp .25s ease}@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+/* landing cards */
+.choice-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch;min-height:350px;transition:gap .3s}.choice{position:relative;overflow:hidden;min-height:350px;border-radius:18px;padding:30px;background:linear-gradient(140deg,#0b2b4a,#105477);color:white;cursor:pointer;box-shadow:0 12px 30px #0c2b4515;transition:flex .4s ease,transform .35s ease,filter .35s ease,box-shadow .35s ease;display:flex;flex-direction:column;justify-content:space-between}.choice:before{content:"";position:absolute;width:420px;height:420px;border:1px solid #ffffff20;border-radius:50%;right:-170px;top:-220px;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff06}.choice.receive{background:linear-gradient(140deg,#0d3c50,#147e80)}.choice:hover{transform:translateY(-5px) scale(1.012);box-shadow:0 20px 38px #0c2b4530;z-index:2}.choice-wrap:has(.choice.emission:hover) .choice.receive,.choice-wrap:has(.choice.receive:hover) .choice.emission{filter:saturate(.72);transform:scale(.975)}.choice-top,.choice-bottom,.choice-copy{position:relative;z-index:1}.choice-icon{width:56px;height:56px;border:1px solid #ffffff45;background:#ffffff16;border-radius:15px;display:grid;place-items:center;font-size:27px}.choice-label{font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#a9dbe8;margin-top:23px}.choice h2{font-size:31px;letter-spacing:-.8px;margin:8px 0 10px}.choice p{font-size:13px;line-height:1.7;color:#d6e5ed;max-width:490px;margin:0}.choice-features{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.choice-features span{font-size:11px;border:1px solid #ffffff35;background:#ffffff12;padding:8px 10px;border-radius:8px;color:#eef7fa}.choice-bottom{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff30;padding-top:17px;margin-top:30px;font-size:12px;color:#d9eaf0}.choice-arrow{font-size:23px;transition:transform .2s}.choice:hover .choice-arrow{transform:translateX(5px)}.choice-hint{color:#a9c4d1;font-size:11px;margin-top:17px}
+.type-label{font-size:10px;font-weight:800;color:#16888b;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.modal-backdrop{position:fixed;inset:0;background:#071a2c66;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modal-backdrop.open{display:flex}.modal{background:#fff;width:min(820px,100%);max-height:92vh;overflow:auto;border-radius:16px;box-shadow:0 24px 70px #061a2c55}.modal-head{padding:20px 23px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head h2{margin:0;font-size:19px}.close{border:0;background:#f2f5f7;border-radius:9px;width:34px;height:34px;font-size:18px;cursor:pointer}.modal-body{padding:22px 23px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-weight:750;font-size:12px;color:#304b5e}.field input,.field select,.field textarea{width:100%;border:1px solid #dce5eb;border-radius:9px;padding:11px 12px;font:inherit;color:#29465a;background:#fff}.field textarea{min-height:78px;resize:vertical}.modal-foot{padding:15px 23px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}.hint{font-size:11px;color:#84929c;line-height:1.45}
+@media(max-width:900px){.sidebar{width:210px}.content{padding:22px 18px}.toolbar{flex-wrap:wrap}.search{flex-basis:100%}}
+@media(max-width:650px){.sidebar{display:none}.choice-wrap{grid-template-columns:1fr}.choice{min-height:300px}.heading{flex-direction:column}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.topbar{padding:0 15px}.content{padding:20px 13px}.section-head{align-items:flex-start;flex-direction:column}}
+
+/* Formularios tributarios ampliados */
+.modal{width:min(1080px,100%);max-height:94vh;display:flex;flex-direction:column}
+.modal-head{position:sticky;top:0;background:#fff;z-index:3;padding:19px 26px}
+.modal-body{padding:20px 26px;overflow:auto}
+.modal-foot{position:sticky;bottom:0;background:#fff;z-index:3;padding:14px 26px}
+.form-section{border:1px solid #e4ebef;border-radius:12px;margin:0 0 15px;overflow:hidden}
+.form-section-head{display:flex;align-items:center;gap:11px;padding:13px 16px;background:#f8fafb;border-bottom:1px solid #e8eef2}
+.form-section-head .num{width:27px;height:27px;border-radius:8px;background:#e6f4f3;color:#138889;display:grid;place-items:center;font-size:11px;font-weight:800}
+.form-section-head strong{font-size:13px;font-weight:800;color:#19394e}
+.form-section-head small{display:block;color:#82919b;font-size:10px;margin-top:3px}
+.form-section-content{padding:16px}
+.form-grid{gap:13px 16px}
+.field label{font-weight:800;font-size:11px;color:#29475b}
+.field input,.field select,.field textarea{font-size:12px;padding:10px 11px;min-height:39px}
+.field textarea{min-height:65px}
+.field .hint{margin:0}
+.inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lookup{display:flex;gap:8px}
+.lookup input{flex:1;min-width:0}
+.lookup button{white-space:nowrap}
+.info-strip{background:#f0f7f8;border:1px solid #dceced;color:#416575;padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.5;margin-top:12px}
+.items-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.items-toolbar strong{font-size:12px}
+.items-table{min-width:760px}
+.items-table th{font-size:9px;padding:10px 9px}
+.items-table td{padding:7px 8px}
+.items-table input,.items-table select{width:100%;min-width:65px;border:1px solid #dce5eb;border-radius:6px;padding:8px 7px;font:inherit;font-size:11px}
+.items-table .desc{min-width:180px}
+.items-table .smallnum{min-width:70px}
+.items-scroll{overflow:auto;border:1px solid #e5ebef;border-radius:9px}
+.remove-row{border:0;background:#fff1f1;color:#bd5555;border-radius:6px;padding:6px 9px;cursor:pointer}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:13px}
+.total-box{border:1px solid #e4ebef;border-radius:10px;padding:12px}
+.total-box h4{font-size:11px;margin:0 0 9px;color:#587080}
+.total-line{display:flex;justify-content:space-between;padding:5px 0;font-size:11px;color:#71828d}
+.total-line.grand{border-top:1px solid #e4ebef;margin-top:5px;padding-top:10px;font-size:15px;font-weight:850;color:#17384e}
+.status-note{display:flex;gap:9px;align-items:flex-start;background:#f7f9fa;border-radius:9px;padding:10px 12px;font-size:11px;color:#6c7e89;line-height:1.5}
+.status-dot{width:8px;height:8px;background:#d7a33d;border-radius:50%;margin-top:4px;flex:none}
+.step-indicator{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.step-indicator span{font-size:9px;font-weight:800;letter-spacing:.5px;color:#70838e;background:#f1f5f7;padding:6px 9px;border-radius:20px}
+.step-indicator span.current{background:#e5f4f3;color:#128889}
+@media(max-width:700px){.modal-head,.modal-body{padding:16px}.form-grid,.totals{grid-template-columns:1fr}.field.full{grid-column:auto}.inline-fields{grid-template-columns:1fr}.modal-foot{padding:12px 16px}}
+
+
+/* Stepper horizontal inspirado en el flujo de registro de proveedores */
+.billing-stepper{
+ display:flex;align-items:flex-start;justify-content:space-between;
+ gap:8px;padding:18px 20px 20px;margin:-2px -2px 18px;
+ background:linear-gradient(180deg,#f7fbfb 0%,#f1f8f7 100%);
+ border:1px solid #e3efee;border-radius:12px;
+}
+.billing-step{display:flex;flex:0 1 190px;min-width:0;flex-direction:column;align-items:center;text-align:center;gap:7px}
+.step-circle{
+ width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+ background:#fff;border:2px solid #d9e3e5;color:#819099;
+ font-size:12px;font-weight:800;position:relative;z-index:1;
+ box-shadow:0 2px 5px rgba(19,53,68,.05);
+}
+.billing-step.active .step-circle{
+ background:linear-gradient(135deg,#126b7c,#159b91);border-color:#168b8b;
+ color:#fff;box-shadow:0 0 0 5px rgba(24,145,143,.12),0 4px 10px rgba(15,105,119,.18);
+}
+.step-caption{display:flex;flex-direction:column;gap:3px;min-width:0}
+.step-caption small{font-size:9px;letter-spacing:1px;font-weight:800;color:#96a5ab}
+.step-caption strong{font-size:11px;font-weight:750;color:#60727d;white-space:normal;line-height:1.25}
+.billing-step.active .step-caption small,.billing-step.active .step-caption strong{color:#147d80}
+.step-connector{height:2px;flex:1;min-width:16px;background:#dce7e7;margin-top:20px;position:relative}
+.step-connector:after{content:"";position:absolute;inset:0 auto 0 0;width:0;background:#159b91}
+@media(max-width:680px){
+ .billing-stepper{padding:14px 8px;gap:3px}
+ .billing-step{flex:1}
+ .step-circle{width:34px;height:34px;font-size:10px}
+ .step-connector{margin-top:16px;min-width:7px}
+ .step-caption small{font-size:8px}
+ .step-caption strong{font-size:9px}
+}
+
+
+/* Navegación real por etapas: solo se muestra el panel activo */
+.billing-step{border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit}
+.billing-step:focus-visible{outline:2px solid #159b91;outline-offset:5px;border-radius:8px}
+.billing-step.done .step-circle{background:#e5f4f1;border-color:#69b9aa;color:#148476}
+.billing-step.done .step-caption strong,.billing-step.done .step-caption small{color:#3e8b82}
+.wizard-panel{display:none;animation:stepIn .22s ease}
+.wizard-panel.active-panel{display:block}
+@keyframes stepIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.billing-stepper .step-connector{align-self:flex-start}
+.wizard-footer{display:flex;align-items:center;gap:9px}
+.wizard-spacer{flex:1}
+.wizard-footer .hidden{display:none!important}
+@media(max-width:680px){.wizard-footer{flex-wrap:wrap}.wizard-spacer{display:none}.wizard-footer .btn{flex:1}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><span class="brandmark"></span><div>ISONet<small>CORPORATION</small></div></div>
+ <div class="navgroup"><div class="navtitle">GENERAL</div><div class="navitem">⌂ &nbsp; Inicio</div><div class="navitem">▦ &nbsp; Dashboard</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN COMERCIAL</div><div class="navitem">♙ &nbsp; Clientes</div><div class="navitem">◇ &nbsp; Servicios y planes</div><div class="navitem">▤ &nbsp; Contratos</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="navitem">♙ &nbsp; Personal</div><div class="navitem">▣ &nbsp; Tareas y órdenes de trabajo</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN LOGÍSTICA</div><div class="navitem">⌂ &nbsp; Almacén e inventario</div></div>
+ <div class="navgroup"><div class="navtitle">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="navitem">♧ &nbsp; Proveedores</div><div class="navitem active">▤ &nbsp; Facturación</div><div class="navitem">▣ &nbsp; Cobranza</div></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><div class="crumb">H-ISP</div><div class="page-name">Facturación</div></div><div class="user"><span style="font-size:19px">♟</span><div class="avatar">AG</div><div><strong>desarrolladorcotas</strong><br><span style="color:#82919b">Administrador general</span></div></div></header>
+ <div class="content">
+  <section id="home" class="screen">
+   <div class="heading"><div><div class="eyebrow">Gestión administrativa y financiera</div><h1>Facturación</h1><p>Selecciona el tipo de comprobante que deseas administrar.</p></div></div>
+   <div class="choice-wrap">
+    <article class="choice emission" onclick="openSection('emision')">
+     <div class="choice-top"><div class="choice-icon">↗</div><div class="choice-label">Comprobantes de salida</div></div>
+     <div class="choice-copy"><h2>Emisión</h2><p>Gestiona las boletas emitidas por COTAS a sus clientes. Registra nuevos comprobantes, consulta el historial y revisa sus importes y estados.</p><div class="choice-features"><span>Registrar boleta</span><span>Ver comprobantes</span><span>Consultar estados</span></div></div>
+     <div class="choice-bottom"><span>Administración de boletas emitidas</span><span class="choice-arrow">→</span></div>
+    </article>
+    <article class="choice receive" onclick="openSection('recibir')">
+     <div class="choice-top"><div class="choice-icon">↙</div><div class="choice-label">Comprobantes de entrada</div></div>
+     <div class="choice-copy"><h2>Recibir</h2><p>Administra las boletas recibidas de proveedores. Registra comprobantes, consulta los documentos ingresados y controla su información.</p><div class="choice-features"><span>Registrar boleta recibida</span><span>Ver comprobantes</span><span>Consultar estados</span></div></div>
+     <div class="choice-bottom"><span>Administración de boletas recibidas</span><span class="choice-arrow">→</span></div>
+    </article>
+   </div>
+   <div class="footer-note">Selecciona un bloque para ingresar a su apartado. Emisión y recepción mantienen registros y formularios independientes.</div>
+  </section>
+
+  <section id="emision" class="screen hidden">
+   <button class="back" onclick="goHome()">← Volver a Facturación</button>
+   <div class="heading"><div><div class="eyebrow">Facturación · Comprobantes de salida</div><h1>Emisión de boletas</h1><p>Registra, consulta y administra las boletas emitidas a los clientes.</p></div><button class="btn primary" onclick="openModal('emision')">＋ Registrar nueva boleta</button></div>
+   <div class="section">
+    <div class="section-head"><div><h3>Boletas emitidas</h3><p>Historial completo de comprobantes emitidos por la empresa.</p></div><span class="tag">0 registros</span></div>
+    <div class="toolbar"><input class="search" placeholder="Buscar por número, cliente o documento..."><select class="select"><option>Todos los estados</option><option>Emitida</option><option>Pendiente</option><option>Anulada</option></select><select class="select"><option>Todos los periodos</option><option>Este mes</option><option>Mes anterior</option></select><button class="btn">Limpiar filtros</button></div>
+    <div class="table-wrap"><table><thead><tr><th>N.º de boleta</th><th>Fecha de emisión</th><th>Cliente</th><th>Documento</th><th>Empresa</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="8"><div class="empty"><div class="empty-icon">▤</div><strong>Aún no hay boletas emitidas</strong>Registra la primera boleta para comenzar a construir el historial.</div></td></tr></tbody></table></div>
+   </div>
+  </section>
+
+  <section id="recibir" class="screen hidden">
+   <button class="back" onclick="goHome()">← Volver a Facturación</button>
+   <div class="heading"><div><div class="eyebrow">Facturación · Comprobantes de entrada</div><h1>Boletas recibidas</h1><p>Registra y consulta las boletas recibidas de proveedores y otras entidades.</p></div><button class="btn primary" onclick="openModal('recibir')">＋ Registrar boleta recibida</button></div>
+   <div class="section">
+    <div class="section-head"><div><h3>Registro de boletas recibidas</h3><p>Historial de comprobantes ingresados a la empresa.</p></div><span class="tag">0 registros</span></div>
+    <div class="toolbar"><input class="search" placeholder="Buscar por número, proveedor o RUC..."><select class="select"><option>Todos los estados</option><option>Registrada</option><option>Observada</option><option>Pagada</option></select><select class="select"><option>Todos los periodos</option><option>Este mes</option><option>Mes anterior</option></select><button class="btn">Limpiar filtros</button></div>
+    <div class="table-wrap"><table><thead><tr><th>N.º de boleta</th><th>Fecha de recepción</th><th>Proveedor</th><th>RUC</th><th>Concepto</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="8"><div class="empty"><div class="empty-icon">▤</div><strong>Aún no hay boletas recibidas</strong>Registra una boleta de proveedor para iniciar el control de comprobantes recibidos.</div></td></tr></tbody></table></div>
+   </div>
+  </section>
+  <div class="footer-note">Prototipo visual interactivo · Los registros son ilustrativos; todavía no está conectado al backend ni a SUNAT.</div>
+ </div>
+</main>
+</div>
+<div class="modal-backdrop" id="modal">
+ <div class="modal">
+  <div class="modal-head"><div><div class="type-label" id="modal-type">EMISIÓN</div><h2 id="modal-title">Registrar nueva boleta</h2></div><button class="close" onclick="closeModal()">×</button></div>
+  <div class="modal-body">
+   <div class="billing-stepper" aria-label="Etapas del comprobante">
+    <button type="button" class="billing-step active" data-step="0" onclick="goToStep(0)"><span class="step-circle">01</span><span class="step-caption"><small>PASO 01</small><strong>Comprobante</strong></span></button>
+    <span class="step-connector"></span>
+    <button type="button" class="billing-step" data-step="1" onclick="goToStep(1)"><span class="step-circle">02</span><span class="step-caption"><small>PASO 02</small><strong>Cliente / proveedor</strong></span></button>
+    <span class="step-connector"></span>
+    <button type="button" class="billing-step" data-step="2" onclick="goToStep(2)"><span class="step-circle">03</span><span class="step-caption"><small>PASO 03</small><strong>Detalle</strong></span></button>
+    <span class="step-connector"></span>
+    <button type="button" class="billing-step" data-step="3" onclick="goToStep(3)"><span class="step-circle">04</span><span class="step-caption"><small>PASO 04</small><strong>Totales y validación</strong></span></button>
+   </div>
+   <div class="form-section wizard-panel" data-panel="0">
+    <div class="form-section-head"><span class="num">01</span><div><strong>Datos del comprobante</strong><small>Identificación tributaria y datos de emisión o recepción.</small></div></div>
+    <div class="form-section-content">
+     <div class="form-grid">
+      <div class="field"><label>Empresa responsable *</label><select><option>COTAS PERÚ S.A.C.</option><option>Otra empresa</option></select></div>
+      <div class="field"><label>Tipo de comprobante *</label><select><option>Boleta de venta electrónica</option><option>Factura electrónica</option><option>Nota de crédito</option><option>Nota de débito</option></select></div>
+      <div class="field"><label>Serie *</label><input placeholder="Ej. B001"></div>
+      <div class="field"><label>Correlativo *</label><input placeholder="Se asigna según serie autorizada"></div>
+      <div class="field"><label id="date-label">Fecha de emisión *</label><input type="date"></div>
+      <div class="field"><label>Fecha de vencimiento</label><input type="date"></div>
+      <div class="field"><label>Moneda *</label><select><option>PEN · Sol peruano</option><option>USD · Dólar estadounidense</option></select></div>
+      <div class="field"><label>Tipo de operación *</label><select><option>Venta interna</option><option>Exportación</option><option>Operación gratuita</option></select></div>
+     </div>
+     <div class="info-strip" id="doc-info">La serie y el correlativo deben respetar la numeración electrónica configurada para la empresa emisora. La integración con SUNAT se realizará desde el backend.</div>
+    </div>
+   </div>
+
+   <div class="form-section wizard-panel" data-panel="1">
+    <div class="form-section-head"><span class="num">02</span><div><strong id="party-section-title">Datos del cliente</strong><small>Identificación y datos necesarios para el comprobante electrónico.</small></div></div>
+    <div class="form-section-content">
+     <div class="form-grid">
+      <div class="field"><label id="party-label">Buscar cliente *</label><div class="lookup"><input id="party-input" placeholder="Buscar por nombre, DNI o código"><button class="btn" type="button">Buscar</button></div><p class="hint">Selecciona un registro existente para completar sus datos.</p></div>
+      <div class="field"><label>Tipo de documento *</label><select><option>DNI</option><option>RUC</option><option>CE</option><option>Pasaporte</option><option>Sin documento</option></select></div>
+      <div class="field"><label id="doc-label">Número de documento *</label><input placeholder="Número de documento"></div>
+      <div class="field"><label>Nombre / razón social *</label><input placeholder="Se completa al seleccionar el registro"></div>
+      <div class="field"><label>Correo electrónico</label><input type="email" placeholder="correo@dominio.com"></div>
+      <div class="field"><label>Teléfono</label><input placeholder="Número de contacto"></div>
+      <div class="field full"><label>Dirección fiscal / domicilio</label><input placeholder="Dirección registrada del cliente o proveedor"></div>
+     </div>
+    </div>
+   </div>
+
+   <div class="form-section wizard-panel" data-panel="2">
+    <div class="form-section-head"><span class="num">03</span><div><strong>Detalle de bienes o servicios</strong><small>Agrega los conceptos, cantidades, precios unitarios e impuestos del comprobante.</small></div></div>
+    <div class="form-section-content">
+     <div class="items-toolbar"><strong>Ítems del comprobante</strong><button class="btn" type="button" onclick="addItem()">＋ Agregar ítem</button></div>
+     <div class="items-scroll"><table class="items-table"><thead><tr><th>Descripción *</th><th>Unidad</th><th>Cantidad *</th><th>Valor unitario *</th><th>Tipo IGV</th><th>IGV</th><th>Importe</th><th></th></tr></thead><tbody id="items-body"><tr><td><input class="desc" placeholder="Servicio / producto"></td><td><select><option>NIU</option><option>ZZ</option><option>ZZ</option></select></td><td><input class="smallnum" type="number" value="1" min="0" step="0.01"></td><td><input class="smallnum" type="number" placeholder="0.00" min="0" step="0.01"></td><td><select><option>Gravado 18%</option><option>Exonerado</option><option>Inafecto</option></select></td><td>—</td><td>—</td><td><button class="remove-row" type="button" onclick="removeItem(this)">×</button></td></tr></tbody></table></div>
+     <p class="hint" style="margin-top:8px">El cálculo de bases imponibles, IGV y total deberá realizarse automáticamente según las reglas tributarias vigentes y los códigos de afectación SUNAT.</p>
+    </div>
+   </div>
+
+   <div class="form-section wizard-panel" data-panel="3">
+    <div class="form-section-head"><span class="num">04</span><div><strong>Totales, pago y documentos</strong><small>Resumen económico y datos complementarios.</small></div></div>
+    <div class="form-section-content">
+     <div class="form-grid">
+      <div class="field"><label>Forma de pago *</label><select><option>Contado</option><option>Crédito</option></select></div>
+      <div class="field"><label>Medio de pago</label><select><option>Transferencia bancaria</option><option>Efectivo</option><option>Depósito</option><option>Tarjeta</option><option>Otro</option></select></div>
+      <div class="field"><label>Condición / plazo de pago</label><input placeholder="Ej. 30 días"></div>
+      <div class="field"><label>Referencia de pago</label><input placeholder="Operación o constancia"></div>
+      <div class="field full"><label>Observaciones del comprobante</label><textarea placeholder="Glosa u observaciones adicionales"></textarea></div>
+      <div class="field full"><label id="attachment-label">Adjuntar sustento (opcional)</label><input type="file" accept=".pdf,.xml,.jpg,.jpeg,.png" multiple><p class="hint">Formatos admitidos: PDF, XML, JPG y PNG.</p></div>
+     </div>
+     <div class="totals">
+      <div class="total-box"><h4>Resumen tributario</h4><div class="total-line"><span>Op. gravadas</span><strong>S/ 0.00</strong></div><div class="total-line"><span>Op. exoneradas</span><strong>S/ 0.00</strong></div><div class="total-line"><span>Op. inafectas</span><strong>S/ 0.00</strong></div><div class="total-line"><span>IGV</span><strong>S/ 0.00</strong></div><div class="total-line"><span>Descuentos / otros cargos</span><strong>S/ 0.00</strong></div><div class="total-line grand"><span>Total del comprobante</span><span>S/ 0.00</span></div></div>
+      <div class="total-box"><h4>Estado y validación</h4><div class="field"><label>Estado interno del registro *</label><select><option>Pendiente de validación</option><option>Validado</option><option>Observado</option></select></div><div class="status-note" style="margin-top:12px"><span class="status-dot"></span><span id="sunat-note">Al emitir, el backend enviará el comprobante al proveedor de facturación electrónica / SUNAT y guardará la respuesta, código de aceptación, XML y CDR. No marcar como aceptado hasta recibir confirmación.</span></div></div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="modal-foot wizard-footer">
+   <button class="btn" onclick="closeModal()">Cancelar</button>
+   <span class="wizard-spacer"></span>
+   <button class="btn" id="prev-step" type="button" onclick="prevStep()">← Anterior</button>
+   <button class="btn" id="save-draft" type="button" onclick="saveDemo()">Guardar borrador</button>
+   <button class="btn primary" id="next-step" type="button" onclick="nextStep()">Siguiente →</button>
+   <button class="btn primary hidden" id="submit-doc" type="button" onclick="saveDemo()">Validar y emitir</button>
+  </div>
+ </div>
+</div>
+<script>
+let activeSection='emision';
+let currentStep=0;
+function openSection(which){activeSection=which;document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(which).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function goHome(){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById('home').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function openModal(which){activeSection=which;resetWizard();let rec=which==='recibir';document.getElementById('modal').classList.add('open');document.getElementById('modal-type').textContent=rec?'RECEPCIÓN':'EMISIÓN';document.getElementById('modal-title').textContent=rec?'Registrar boleta recibida':'Registrar nueva boleta';document.getElementById('party-label').textContent=rec?'Buscar proveedor *':'Buscar cliente *';document.getElementById('party-section-title').textContent=rec?'Datos del proveedor':'Datos del cliente';document.getElementById('party-input').placeholder=rec?'Buscar proveedor por razón social o RUC':'Buscar cliente por nombre, DNI o código';document.getElementById('doc-label').textContent=rec?'RUC del proveedor *':'Número de documento *';document.getElementById('date-label').textContent=rec?'Fecha de recepción *':'Fecha de emisión *';document.getElementById('attachment-label').textContent=rec?'Adjuntar comprobante recibido (PDF / XML) *':'Adjuntar sustento (opcional)';document.getElementById('doc-info').textContent=rec?'Registra los datos tal como aparecen en el comprobante recibido. Adjunta el PDF y, si está disponible, el XML para facilitar la validación tributaria.':'La serie y el correlativo deben respetar la numeración electrónica configurada para la empresa emisora. La integración con SUNAT se realizará desde el backend.';document.getElementById('sunat-note').textContent=rec?'El sistema podrá validar los datos del comprobante recibido y almacenar XML, PDF y constancia de consulta. El estado de recepción no equivale a una aceptación de SUNAT.':'Al emitir, el backend enviará el comprobante al proveedor de facturación electrónica / SUNAT y guardará la respuesta, código de aceptación, XML y CDR. No marcar como aceptado hasta recibir confirmación.';document.getElementById('submit-doc').textContent=rec?'Guardar comprobante recibido':'Validar y emitir';}
+
+function resetWizard(){currentStep=0;renderWizard()}
+function renderWizard(){
+ const panels=[...document.querySelectorAll('.wizard-panel')];
+ const steps=[...document.querySelectorAll('.billing-step')];
+ panels.forEach((panel,i)=>panel.classList.toggle('active-panel',i===currentStep));
+ steps.forEach((step,i)=>{step.classList.toggle('active',i===currentStep);step.classList.toggle('done',i<currentStep);});
+ document.getElementById('prev-step').disabled=currentStep===0;
+ document.getElementById('next-step').classList.toggle('hidden',currentStep===3);
+ document.getElementById('save-draft').classList.toggle('hidden',currentStep!==3);
+ document.getElementById('submit-doc').classList.toggle('hidden',currentStep!==3);
+ const modalBody=document.querySelector('.modal-body');
+ if(modalBody)modalBody.scrollTo({top:0,behavior:'smooth'});
+}
+function goToStep(step){if(step<0||step>3)return;currentStep=step;renderWizard()}
+function nextStep(){if(currentStep<3){currentStep++;renderWizard()}}
+function prevStep(){if(currentStep>0){currentStep--;renderWizard()}}
+
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function addItem(){const row=document.createElement('tr');row.innerHTML='<td><input class="desc" placeholder="Servicio / producto"></td><td><select><option>NIU</option><option>ZZ</option></select></td><td><input class="smallnum" type="number" value="1" min="0" step="0.01"></td><td><input class="smallnum" type="number" placeholder="0.00" min="0" step="0.01"></td><td><select><option>Gravado 18%</option><option>Exonerado</option><option>Inafecto</option></select></td><td>—</td><td>—</td><td><button class="remove-row" type="button" onclick="removeItem(this)">×</button></td>';document.getElementById('items-body').appendChild(row)}
+function removeItem(btn){const body=document.getElementById('items-body');if(body.rows.length>1)btn.closest('tr').remove()}
+function saveDemo(){alert('Prototipo visual: la validación tributaria, emisión electrónica y guardado requieren conexión con el backend y la API de facturación/SUNAT.');closeModal()}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script>
+</body></html>

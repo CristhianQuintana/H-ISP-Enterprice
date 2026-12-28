@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H-ISP · Registrar cliente</title>
+<style>
+:root{--navy:#102b43;--blue:#126b98;--blue2:#0b5e89;--ink:#1b3042;--muted:#718191;--line:#e2e9ef;--bg:#f2f6f9;--soft:#edf5f9;--green:#187a60;--amber:#a66b17;--shadow:0 12px 34px rgba(16,43,67,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.shell{display:flex;min-height:100vh}.sidebar{width:260px;flex:none;background:linear-gradient(155deg,#0b2039,#071a30 70%,#0b2945);color:#eaf2f8;padding:18px 10px;position:relative;overflow:hidden}.sidebar:after{content:"";position:absolute;width:260px;height:300px;right:-150px;top:180px;background:linear-gradient(135deg,transparent,#0876a8 45%,transparent 70%);transform:rotate(25deg);opacity:.45;pointer-events:none}.brand{padding:0 10px 20px;border-bottom:1px solid #ffffff20;font-size:17px;font-weight:750}.brand small{display:block;font-size:11px;font-weight:450;margin-top:4px;color:#c7d4df}.navgroup{font-size:9px;letter-spacing:.08em;color:#b8c9d8;font-weight:800;margin:22px 8px 8px}.navitem{padding:9px 12px;border-radius:8px;margin:3px 4px;color:#e4edf5;font-size:12px}.navitem.active{background:#ffffff28;box-shadow:inset 0 0 0 1px #ffffff16}.main{min-width:0;flex:1}.topbar{height:58px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.crumb{font-size:11px;color:var(--muted)}.crumb b{display:block;color:var(--ink);font-size:14px;font-weight:650}.user{display:flex;align-items:center;gap:10px;font-size:12px}.avatar{width:34px;height:34px;border-radius:50%;background:var(--blue);color:white;display:grid;place-items:center;font-weight:750}.content{max-width:1500px;margin:24px auto;padding:0 24px 42px}.back{color:var(--blue);font-size:12px;text-decoration:none;font-weight:650}.pagehead{display:flex;justify-content:space-between;align-items:flex-end;margin:10px 0 18px}.pagehead h1{font-size:26px;letter-spacing:-.04em;margin:0 0 4px}.pagehead p{color:var(--muted);margin:0;font-size:13px}.draft{font-size:11px;color:#617789;background:white;border:1px solid var(--line);border-radius:99px;padding:7px 11px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.formtop{padding:19px 22px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.formtop h2{font-size:15px;margin:0}.formtop span{font-size:11px;color:var(--muted)}
+.formbody{padding:20px 22px}.section{margin-bottom:22px}.section:last-child{margin-bottom:0}.sectionhead{display:flex;align-items:center;gap:10px;margin-bottom:13px}.step{width:25px;height:25px;border-radius:8px;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-size:11px;font-weight:800}.sectionhead h3{margin:0;font-size:13px;font-weight:750}.sectionhead p{margin:2px 0 0;color:var(--muted);font-size:11px}.sectionline{height:1px;background:var(--line);flex:1;margin-left:5px}
+.typegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.typeoption{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 15px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:.18s;background:white}.typeoption:hover{border-color:#a8c5d6;transform:translateY(-1px)}.typeoption.selected{border:1.5px solid var(--blue);background:linear-gradient(120deg,#f0f7fb,#fff);box-shadow:0 0 0 3px #126b9810}.typeoption input{position:absolute;opacity:0}.typeicon{width:39px;height:39px;border-radius:10px;background:#eaf3f8;color:var(--blue);display:grid;place-items:center;font-size:18px}.typeoption strong{display:block;font-size:13px}.typeoption small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.tick{margin-left:auto;color:var(--blue);font-size:16px;opacity:0}.selected .tick{opacity:1}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px 15px}.field{grid-column:span 6;min-width:0}.field.span-3{grid-column:span 3}.field.span-4{grid-column:span 4}.field.span-5{grid-column:span 5}.field.span-7{grid-column:span 7}.field.span-8{grid-column:span 8}.field.full{grid-column:1/-1}.field label{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:650;color:#43586a;margin-bottom:6px}.optional{font-size:10px;color:#94a1ad;font-weight:450}.control{width:100%;height:39px;border:1px solid #dce4ea;border-radius:8px;background:#fff;padding:0 11px;color:var(--ink);font:inherit;font-size:12px;outline:none;transition:.16s}.control:focus{border-color:var(--blue);box-shadow:0 0 0 3px #126b9815}.control::placeholder{color:#a1acb6}.hint{font-size:10px;color:var(--muted);margin-top:5px}.error{font-size:10px;color:#b42318;margin-top:5px;display:none}.field.invalid .control{border-color:#d92d20;background:#fffafa}.field.invalid .error{display:block}.lookup{display:flex;gap:8px;align-items:end}.lookup .field{flex:1}.btn{height:39px;border-radius:8px;padding:0 15px;border:1px solid transparent;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.16s;white-space:nowrap}.btn.primary{background:var(--blue);color:white;box-shadow:0 4px 10px #126b9824}.btn.primary:hover{background:var(--blue2);transform:translateY(-1px)}.btn.secondary{background:white;color:var(--blue);border-color:#b9cfdd}.btn.secondary:hover{background:var(--soft)}.btn.ghost{background:transparent;color:#53697b}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.lookupstatus{display:none;margin-top:10px;padding:10px 12px;border-radius:9px;font-size:11px}.lookupstatus.show{display:flex;align-items:center;gap:8px}.lookupstatus.info{background:#f1f7fb;color:#3f657e}.lookupstatus.success{background:#edf8f2;color:#176749}.lookupstatus.warn{background:#fff7e8;color:#8a5b13}
+.notice{border:1px solid #d9e8f1;background:#f5f9fc;border-radius:10px;padding:11px 13px;color:#526a7b;font-size:11px;display:flex;gap:9px;margin-top:12px}.notice b{color:#2b4d64}
+.maprow{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.mapbox{min-height:170px;border:1px dashed #cbd8e1;border-radius:11px;background:linear-gradient(135deg,#f4f8fa,#eaf2f6);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:#6c8090}.mapbox:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#d8e4eb 1px,transparent 1px),linear-gradient(90deg,#d8e4eb 1px,transparent 1px);background-size:28px 28px;opacity:.55}.mapcontent{position:relative;z-index:1;max-width:240px;padding:14px}.pin{font-size:24px;color:var(--blue)}.mapcontent strong{display:block;color:#3d566a;font-size:12px;margin:5px 0}.mapcontent small{font-size:10px}.photo{border:1px dashed #cbd8e1;border-radius:11px;min-height:170px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#fafcfd}.photo input{display:none}.photo label{cursor:pointer;text-align:center;padding:15px;color:#536c7e}.photo .photoicon{font-size:25px;color:var(--blue)}.photo strong{display:block;font-size:12px;margin:6px 0}.photo small{font-size:10px;color:var(--muted)}.photo img{max-width:100%;max-height:190px;object-fit:cover}
+.footer{position:sticky;bottom:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:13px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}.footnote{font-size:10px;color:var(--muted)}.actions{display:flex;gap:9px}
+.hidden{display:none!important}.corporate-note{background:#f4f8fc;border:1px solid #dce8f0;border-radius:9px;padding:10px 12px;font-size:11px;color:#536b7d;margin-bottom:14px}.corp-only{display:none}.corporate .corp-only{display:block}.corporate .domestic-only{display:none}
+@media(max-width:1050px){.sidebar{width:220px}.content{padding:0 16px 30px}.field.span-3,.field.span-4{grid-column:span 6}.maprow{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.sidebar{display:none}.content{margin:15px auto;padding:0 12px 24px}.topbar{padding:0 14px}.pagehead{align-items:flex-start;gap:10px;flex-direction:column}.draft{display:none}.formtop,.formbody{padding:16px}.typegrid{grid-template-columns:1fr}.field,.field.span-3,.field.span-4,.field.span-5,.field.span-7,.field.span-8{grid-column:1/-1}.lookup{display:block}.lookup .btn{width:100%;margin-top:8px}.maprow{grid-template-columns:1fr}.footer{padding:12px 15px;align-items:stretch;flex-direction:column}.actions{width:100%}.actions .btn{flex:1}}
+
+.workflow{background:linear-gradient(115deg,#0d2a43 0%,#124d70 58%,#176b8e 100%);border-radius:16px;color:white;padding:23px 26px 18px;margin:16px 0 17px;position:relative;overflow:hidden;box-shadow:0 12px 28px rgba(13,42,67,.13)}
+.workflow:before{content:"";position:absolute;width:390px;height:390px;border:1px solid #ffffff16;border-radius:50%;right:-105px;top:-260px;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff05}
+.workflow-intro{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.eyebrow{font-size:9px;letter-spacing:.16em;font-weight:850;color:#9fd6e8}
+.workflow-intro h2{font-size:21px;letter-spacing:-.035em;margin:5px 0 3px;font-weight:750}
+.workflow-intro p{font-size:11px;color:#d0e1eb;margin:0}
+.workflow-mark{display:flex;align-items:center;gap:9px;color:#d5e7ef;font-size:10px;line-height:1.35}
+.workflow-mark>span{width:38px;height:38px;border-radius:11px;border:1px solid #ffffff35;background:#ffffff12;display:grid;place-items:center;font-size:20px;font-weight:800}
+.progress{display:flex;align-items:center;gap:10px;margin-top:21px;position:relative;z-index:1}
+.progress-step{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#b9cfdb;font-size:10px}
+.progress-step span{width:23px;height:23px;border-radius:50%;border:1px solid #ffffff55;display:grid;place-items:center;font-size:9px;font-weight:800}
+.progress-step.current{color:white}.progress-step.current span{background:#fff;color:#125476;border-color:white}
+.progress i{height:1px;background:#ffffff45;flex:1;min-width:15px}
+.card{border-radius:15px;box-shadow:0 8px 26px rgba(20,48,68,.055)}
+.formtop{padding:18px 23px;background:linear-gradient(180deg,#fff,#fbfdfe)}
+.formtop h2{font-size:14px;letter-spacing:-.01em}
+.formtop p{font-size:10px;color:#82909c;margin:3px 0 0}
+.formtop>span{font-size:10px;color:#7c8c99}
+.formbody{padding:22px 24px}
+.section{padding:0 0 21px;margin:0 0 21px;border-bottom:1px solid #edf1f4}
+.section:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.sectionhead{margin-bottom:15px}
+.step{width:29px;height:29px;border-radius:9px;background:#eaf3f8;color:#14688f;box-shadow:inset 0 0 0 1px #dceaf2;font-size:10px}
+.sectionhead h3{font-size:13px;letter-spacing:-.01em}
+.sectionhead p{font-size:10px;color:#8794a0}
+.typeoption{padding:16px;border-radius:13px;box-shadow:0 2px 7px #102b4308}
+.typeoption.selected{box-shadow:0 0 0 3px #126b980d,0 5px 14px #102b430a}
+.typeicon{width:43px;height:43px;border-radius:12px;background:linear-gradient(145deg,#eaf4f9,#f5f9fb);font-size:19px}
+.typeoption strong{font-size:12px}
+.typeoption small{font-size:10px}
+.control{height:41px;border-radius:9px;background:#fcfdfe;font-size:11px}
+.control:focus{background:white}
+.field label{font-size:10px;color:#40576a;margin-bottom:7px}
+.notice{border-color:#e0eaf0;background:#f7fafc;border-radius:10px}
+.mapbox,.photo{border-radius:13px;min-height:180px}
+.mapbox{background:linear-gradient(145deg,#f6fafc,#edf4f8)}
+.photo{background:linear-gradient(145deg,#fbfdfe,#f5f9fb)}
+.footer{padding:14px 23px;background:#fbfdfe}
+.btn{border-radius:9px}
+.btn.primary{background:linear-gradient(135deg,#146f9c,#0e5e88)}
+@media(max-width:720px){.workflow{padding:18px}.workflow-mark{display:none}.progress{gap:6px}.progress-step{font-size:0}.progress-step span{font-size:9px}.progress i{min-width:8px}.formbody{padding:17px}.formtop{padding:16px}}
+
+
+.progress{display:block;margin-top:20px;position:relative;z-index:1}
+.progress-track{height:7px;border-radius:99px;background:#ffffff30;overflow:hidden;box-shadow:inset 0 1px 2px #09223855}
+.progress-fill{display:block;width:0%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#72d5bd,#b5f2dc);box-shadow:0 0 13px #82e5c788;transition:width .48s cubic-bezier(.2,.8,.2,1);position:relative}
+.progress-fill:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,#ffffff88 48%,transparent 75%);transform:translateX(-100%);animation:progressShimmer 2.2s linear infinite}
+@keyframes progressShimmer{to{transform:translateX(100%)}}
+.progress-meta{display:flex;justify-content:space-between;gap:12px;margin-top:9px;color:#d1e5ee;font-size:10px}
+.progress-meta strong{color:#fff;font-weight:750;letter-spacing:.02em}
+.btn.primary:disabled{background:#a8bac5;box-shadow:none;color:#f5f8fa;opacity:1;cursor:not-allowed}
+.field.complete .control{border-color:#8fc9b6;background:#fbfefc}
+.field.complete label:after{content:"✓";color:#188264;font-weight:800;margin-left:5px}
+@media(prefers-reduced-motion:reduce){.progress-fill,.btn,.control{transition:none!important}.progress-fill:after{animation:none}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand">H-ISP<small>COTAS PERÚ S.A.C.</small></div>
+ <div class="navgroup">GENERAL</div><div class="navitem">⌂ &nbsp; Inicio</div><div class="navitem">▦ &nbsp; Dashboard</div>
+ <div class="navgroup">GESTIÓN COMERCIAL</div><div class="navitem active">♧ &nbsp; Clientes</div><div class="navitem">◇ &nbsp; Servicios y planes</div><div class="navitem">▤ &nbsp; Contratos</div>
+ <div class="navgroup">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="navitem">♙ &nbsp; Personal</div><div class="navitem">▧ &nbsp; Tareas y órdenes de trabajo</div>
+ <div class="navgroup">GESTIÓN LOGÍSTICA</div><div class="navitem">⌂ &nbsp; Almacén e inventario　›</div>
+ <div class="navgroup">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="navitem">♧ &nbsp; Proveedores</div><div class="navitem">▤ &nbsp; Facturación</div><div class="navitem">▱ &nbsp; Cobranza</div>
+ <div class="navgroup">CONSULTAS Y CONTROL</div><div class="navitem">▥ &nbsp; Reportes</div><div class="navitem">♧ &nbsp; Centro de actividad</div>
+</aside>
+<main class="main">
+ <header class="topbar"><div class="crumb">H-ISP<b>Clientes</b></div><div class="user"><span>♧</span><span class="avatar">AG</span><span>desarrolladorcotas<br><small style="color:#7b8995">Administrador general</small></span></div></header>
+ <div class="content">
+  <a class="back" href="#">← Volver al directorio</a>
+  <div class="pagehead"><div><h1>Registrar cliente</h1><p>Completa la ficha comercial y de servicio. Los datos se guardarán en la empresa seleccionada.</p></div><span class="draft">NUEVO REGISTRO</span></div>
+  <div class="workflow">
+   <div class="workflow-intro"><div><span class="eyebrow">ALTA COMERCIAL</span><h2>Información del cliente</h2><p>Registra los datos de identificación, contacto y ubicación en un único flujo.</p></div><div class="workflow-mark"><span>H</span><small>H-ISP<br>Gestión comercial</small></div></div>
+   <div class="progress" aria-label="Progreso del registro">
+    <div class="progress-track"><span class="progress-fill" id="progressFill"></span></div>
+    <div class="progress-meta"><strong id="progressPercent">0% completado</strong><span id="progressCount">0 de 0 campos obligatorios</span></div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="formtop"><div><h2>Ficha de cliente</h2><p>Completa cada sección para preparar el registro.</p></div><span><b style="color:#187a60">●</b> Campos obligatorios *</span></div>
+   <div class="formbody">
+    <section class="section">
+     <div class="sectionhead"><span class="step">01</span><div><h3>Tipo de cliente</h3><p>Selecciona el tipo para adaptar la identificación y los datos requeridos.</p></div><div class="sectionline"></div></div>
+     <div class="typegrid">
+      <label class="typeoption selected" id="domOpt"><input type="radio" name="type" value="domestic" checked><span class="typeicon">⌂</span><span><strong>Cliente doméstico</strong><small>Persona natural · Validación de identidad con RENIEC</small></span><span class="tick">✓</span></label>
+      <label class="typeoption" id="corpOpt"><input type="radio" name="type" value="corporate"><span class="typeicon">▦</span><span><strong>Cliente corporativo</strong><small>Empresa u organización · Validación de RUC con SUNAT</small></span><span class="tick">✓</span></label>
+     </div>
+    </section>
+    <section class="section">
+     <div class="sectionhead"><span class="step">02</span><div><h3>Identificación y consulta</h3><p>Consulta los datos oficiales y revisa la información antes de continuar.</p></div><div class="sectionline"></div></div>
+     <div class="grid">
+      <div class="field span-5"><label>Empresa responsable *</label><select class="control"><option>COTAS PERÚ S.A.C.</option><option>Seleccionar empresa autorizada</option></select></div>
+      <div class="field span-4"><label id="docTypeLabel">Tipo de documento *</label><select class="control" id="docType"><option value="DNI">DNI</option><option value="CE">Carné de extranjería</option></select></div>
+      <div class="field span-5"><label id="docNumberLabel">Número de DNI *</label><input class="control" id="docNumber" inputmode="numeric" maxlength="8" placeholder="Ingresa los 8 dígitos" oninput="validateDoc()"><div class="error" id="docError">Ingresa un documento válido.</div></div>
+      <div class="field span-3"><label>&nbsp;</label><button class="btn secondary" style="width:100%" id="lookup" onclick="lookupData()">⌕ &nbsp; Consultar RENIEC</button></div>
+      <div class="field full" id="lookupStatus"><div class="lookupstatus info" id="statusBox"></div></div>
+     </div>
+     <div class="notice" id="privacy"><span>ⓘ</span><span>La consulta a RENIEC/SUNAT debe ejecutarse desde el backend. El navegador no debe exponer tokens ni credenciales del proveedor. Los datos devueltos deben poder revisarse y corregirse antes de guardar.</span></div>
+    </section>
+    <section class="section">
+     <div class="sectionhead"><span class="step">03</span><div><h3 id="personalTitle">Datos personales</h3><p id="personalDesc">Información de identificación y contacto del titular.</p></div><div class="sectionline"></div></div>
+     <div class="grid">
+      <div class="field span-6 domestic-only"><label>Nombres *</label><input class="control" placeholder="Nombres"></div>
+      <div class="field span-3 domestic-only"><label>Apellido paterno *</label><input class="control" placeholder="Apellido paterno"></div>
+      <div class="field span-3 domestic-only"><label>Apellido materno</label><input class="control" placeholder="Apellido materno"></div>
+      <div class="field span-8 corp-only"><label>Razón social *</label><input class="control" placeholder="Razón social registrada en SUNAT"></div>
+      <div class="field span-4 corp-only"><label>Nombre comercial <span class="optional">Opcional</span></label><input class="control" placeholder="Nombre comercial"></div>
+      <div class="field span-4 corp-only"><label>Condición SUNAT</label><input class="control" placeholder="Se completará al consultar" disabled></div>
+      <div class="field span-4 corp-only"><label>Estado SUNAT</label><input class="control" placeholder="Se completará al consultar" disabled></div>
+      <div class="field span-4 domestic-only"><label>Fecha de nacimiento <span class="optional">Opcional</span></label><input class="control" type="date"></div>
+      <div class="field span-4 domestic-only"><label>Sexo <span class="optional">Opcional</span></label><select class="control"><option>No indicado</option><option>Femenino</option><option>Masculino</option><option>Prefiere no indicar</option></select></div>
+      <div class="field span-4 corp-only"><label>Representante legal <span class="optional">Si corresponde</span></label><input class="control" placeholder="Nombre del representante"></div>
+      <div class="field span-4 corp-only"><label>Documento del representante <span class="optional">Opcional</span></label><input class="control" placeholder="DNI / CE"></div>
+     </div>
+    </section>
+    <section class="section">
+     <div class="sectionhead"><span class="step">04</span><div><h3>Contacto y facturación</h3><p>Canales de contacto y dirección fiscal o de facturación.</p></div><div class="sectionline"></div></div>
+     <div class="grid">
+      <div class="field span-6"><label>Correo electrónico *</label><input class="control" type="email" placeholder="cliente@correo.com"></div>
+      <div class="field span-3"><label>Teléfono principal *</label><input class="control" inputmode="numeric" maxlength="9" placeholder="9 dígitos"><div class="hint">Solo números · 9 dígitos para móvil peruano.</div></div>
+      <div class="field span-3"><label>Teléfono alternativo <span class="optional">Opcional</span></label><input class="control" inputmode="numeric" maxlength="9" placeholder="9 dígitos"></div>
+      <div class="field span-6"><label>Dirección de facturación</label><input class="control" placeholder="Av., Jr., calle, número, interior"></div>
+      <div class="field span-3"><label>Departamento / región</label><input class="control" placeholder="Ej. Junín"></div>
+      <div class="field span-3"><label>Provincia</label><input class="control" placeholder="Ej. Huancayo"></div>
+      <div class="field span-3"><label>Distrito</label><input class="control" placeholder="Ej. El Tambo"></div>
+      <div class="field span-3"><label>Zona / sector <span class="optional">Opcional</span></label><input class="control" placeholder="Zona"></div>
+      <div class="field span-6"><label>Referencia de dirección <span class="optional">Opcional</span></label><input class="control" placeholder="Referencia para ubicar el domicilio"></div>
+     </div>
+    </section>
+    <section class="section">
+     <div class="sectionhead"><span class="step">05</span><div><h3>Ubicación e instalación</h3><p>Registra dónde se prestará el servicio y adjunta una fotografía de referencia.</p></div><div class="sectionline"></div></div>
+     <div class="grid">
+      <div class="field span-8"><label>Dirección de instalación</label><input class="control" placeholder="Dirección exacta donde se instalará el servicio"></div>
+      <div class="field span-4"><label>Referencia de instalación</label><input class="control" placeholder="Referencia"></div>
+     </div>
+     <div class="maprow" style="margin-top:13px">
+      <div class="mapbox"><div class="mapcontent"><div class="pin">⌖</div><strong>Ubicación del cliente</strong><small>La integración con Google Maps se habilitará cuando se configure el proveedor. Podrás buscar una dirección y marcar el punto exacto.</small><div style="margin-top:10px"><button class="btn secondary" type="button" onclick="alert('La búsqueda de mapa se habilitará al configurar el proveedor de mapas.')">Buscar en el mapa</button></div></div></div>
+      <label class="photo" for="homePhoto"><span id="photoPrompt"><span class="photoicon">▧</span><strong>Fotografía de la vivienda</strong><small>Opcional · JPG, PNG o WEBP<br>Vista previa antes de guardar</small><br><span class="btn secondary" style="display:inline-flex;align-items:center;margin-top:12px">Seleccionar imagen</span></span><img id="photoPreview" class="hidden" alt="Vista previa de vivienda"></label><input id="homePhoto" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewPhoto(event)">
+     </div>
+     <div class="grid" style="margin-top:13px">
+      <div class="field span-3"><label>Latitud <span class="optional">Automática al marcar</span></label><input class="control" placeholder="-12.0651"></div>
+      <div class="field span-3"><label>Longitud <span class="optional">Automática al marcar</span></label><input class="control" placeholder="-75.2049"></div>
+      <div class="field span-6"><label>Observaciones <span class="optional">Opcional</span></label><input class="control" placeholder="Indicaciones adicionales para instalación"></div>
+     </div>
+    </section>
+    <section class="section">
+     <div class="sectionhead"><span class="step">06</span><div><h3>Revisión y registro</h3><p>Confirma los datos antes de crear la ficha del cliente.</p></div><div class="sectionline"></div></div>
+     <div class="notice"><span>✓</span><span><b>Antes de guardar:</b> verifica la empresa responsable, el tipo de cliente, el documento consultado y la dirección de instalación. El código del cliente se asignará automáticamente al guardar. El código único del cliente será generado automáticamente por el sistema al confirmar el registro; no se solicita ni se edita en este formulario.</span></div>
+    </section>
+   </div>
+   <div class="footer"><div class="footnote">Los datos se registrarán en la empresa seleccionada y quedarán sujetos a los permisos de tu cuenta.</div><div class="actions"><button class="btn ghost" type="button">Cancelar</button><button class="btn primary" id="saveClient" type="button" disabled onclick="saveDemo()">Completa los campos obligatorios</button></div></div>
+  </div>
+ </div>
+</main>
+</div>
+<script>
+const typeInputs=document.querySelectorAll('input[name="type"]');
+const docType=document.getElementById('docType'),docNumber=document.getElementById('docNumber'),lookup=document.getElementById('lookup');
+const saveButton=document.getElementById('saveClient');
+function setType(type){
+ document.body.classList.toggle('corporate',type==='corporate');
+ document.getElementById('domOpt').classList.toggle('selected',type==='domestic');
+ document.getElementById('corpOpt').classList.toggle('selected',type==='corporate');
+ document.getElementById('personalTitle').textContent=type==='corporate'?'Datos de la empresa':'Datos personales';
+ document.getElementById('personalDesc').textContent=type==='corporate'?'Razón social y datos de representación de la organización.':'Información de identificación y contacto del titular.';
+ if(type==='corporate'){docType.innerHTML='<option value="RUC">RUC</option>';document.getElementById('docTypeLabel').textContent='Tipo de documento *';document.getElementById('docNumberLabel').textContent='Número de RUC *';docNumber.maxLength=11;docNumber.placeholder='Ingresa los 11 dígitos';lookup.textContent='⌕  Consultar SUNAT';}
+ else{docType.innerHTML='<option value="DNI">DNI</option><option value="CE">Carné de extranjería</option>';document.getElementById('docTypeLabel').textContent='Tipo de documento *';document.getElementById('docNumberLabel').textContent='Número de documento *';docNumber.maxLength=docType.value==='DNI'?8:12;docNumber.placeholder='Ingresa el número de documento';lookup.textContent='⌕  Consultar RENIEC';}
+ docNumber.value='';document.getElementById('statusBox').className='lookupstatus info';document.getElementById('statusBox').textContent='';document.getElementById('lookupStatus').style.display='none';
+ refreshProgress();
+}
+typeInputs.forEach(x=>x.addEventListener('change',()=>setType(x.value)));
+docType.addEventListener('change',()=>{docNumber.maxLength=docType.value==='DNI'?8:12;docNumber.placeholder=docType.value==='DNI'?'Ingresa los 8 dígitos':'Ingresa el número de documento';refreshProgress();});
+function validateDoc(){const corp=document.body.classList.contains('corporate');const v=docNumber.value.replace(/\D/g,'');docNumber.value=v;const required=corp?11:(docType.value==='DNI'?8:6);const valid=v.length===required;document.getElementById('docError').textContent=`El documento debe contener ${required} dígitos numéricos.`;document.getElementById('docNumber').parentElement.classList.toggle('invalid',v.length>0&&!valid);refreshProgress();return valid;}
+function lookupData(){const corp=document.body.classList.contains('corporate');const box=document.getElementById('statusBox');const valid=validateDoc();document.getElementById('lookupStatus').style.display='block';box.className='lookupstatus show '+(valid?'info':'warn');box.textContent=valid?`Simulación de consulta ${corp?'SUNAT':'RENIEC'}: la integración real debe realizarse mediante el backend. No se han consultado datos oficiales.`:'Revisa el número de documento antes de consultar.';}
+function previewPhoto(e){const file=e.target.files[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){alert('Formato no permitido. Usa JPG, PNG o WEBP.');e.target.value='';return;}const url=URL.createObjectURL(file);const img=document.getElementById('photoPreview');img.src=url;img.classList.remove('hidden');document.getElementById('photoPrompt').classList.add('hidden');}
+
+// Los campos obligatorios se identifican por el asterisco visible en su etiqueta.
+// Los campos ocultos del tipo de cliente contrario no participan en el cálculo.
+function getRequiredFields(){
+ return [...document.querySelectorAll('.field')].flatMap(field=>{
+  if(field.closest('.corp-only')&&!document.body.classList.contains('corporate'))return [];
+  if(field.closest('.domestic-only')&&document.body.classList.contains('corporate'))return [];
+  const label=field.querySelector('label');
+  if(!label||!label.textContent.includes('*'))return [];
+  const control=field.querySelector('input:not([type="file"]),select,textarea');
+  if(!control||control.disabled)return [];
+  return [{field,control}];
+ });
+}
+function fieldIsValid(control){
+ const value=(control.value||'').trim();
+ if(!value)return false;
+ if(control.id==='docNumber')return validateDocQuiet();
+ if(control.type==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+ if(control.inputMode==='numeric'&&control.maxLength===9)return /^\d{9}$/.test(value);
+ return true;
+}
+function validateDocQuiet(){const corporate=document.body.classList.contains('corporate');const digits=docNumber.value.replace(/\D/g,'');const expected=corporate?11:(docType.value==='DNI'?8:6);return digits.length===expected;}
+function refreshProgress(){
+ const fields=getRequiredFields();
+ const complete=fields.filter(({control})=>fieldIsValid(control)).length;
+ const total=fields.length;
+ const percent=total?Math.round(complete/total*100):0;
+ document.getElementById('progressFill').style.width=percent+'%';
+ document.getElementById('progressPercent').textContent=percent+'% completado';
+ document.getElementById('progressCount').textContent=`${complete} de ${total} campos obligatorios`;
+ fields.forEach(({field,control})=>field.classList.toggle('complete',fieldIsValid(control)));
+ const ready=total>0&&complete===total;
+ saveButton.disabled=!ready;
+ saveButton.textContent=ready?'Registrar cliente →':'Completa los campos obligatorios';
+}
+function saveDemo(){if(saveButton.disabled)return;alert('Maqueta interactiva: todos los campos obligatorios están completos. El registro real se conectará al backend H-ISP.');}
+document.querySelectorAll('.field input,.field select,.field textarea').forEach(control=>{
+ control.addEventListener('input',refreshProgress);
+ control.addEventListener('change',refreshProgress);
+});
+typeInputs.forEach(input=>input.addEventListener('change',refreshProgress));
+refreshProgress();
+</script>
+</body></html>

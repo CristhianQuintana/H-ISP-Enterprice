@@ -1,0 +1,98 @@
+.hisp-pay { color:#193247; }
+.hisp-pay .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:18px; }
+.hisp-pay .metric, .hisp-pay .panel { background:#fff; border:1px solid #e3eaf0; border-radius:12px; box-shadow:0 3px 12px #17344c08; }
+.hisp-pay .metric { padding:16px 18px; position:relative; }
+.hisp-pay .metric label { color:#718293; font-size:11px; }
+.hisp-pay .metric strong { display:block; font-size:22px; margin:9px 0 4px; color:#17344b; }
+.hisp-pay .metric small { color:#8796a3; font-size:10px; }
+.hisp-pay .metric:before { content:""; position:absolute; left:0; top:15px; bottom:15px; width:3px; background:#1684ad; border-radius:0 3px 3px 0; }
+.hisp-pay .metric.green:before { background:#17936a; }
+.hisp-pay .metric.gold:before { background:#c18a30; }
+.hisp-pay .metric.purple:before { background:#6478ad; }
+.hisp-pay .panel { padding:17px; margin-bottom:16px; }
+.hisp-pay .toolbar { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+.hisp-pay .search { flex:1; min-width:230px; }
+.hisp-pay .search input, .hisp-pay .toolbar select, .hisp-pay .period select, .hisp-pay .field input, .hisp-pay .field select, .hisp-pay .field textarea { border:1px solid #dce4ea; border-radius:7px; padding:9px 10px; background:#fff; color:#334b5d; width:100%; }
+.hisp-pay .toolbar select { min-width:135px; width:auto; }
+.hisp-pay .btn { border:1px solid #e3eaf0; background:#fff; color:#29465d; border-radius:7px; padding:9px 13px; font-weight:650; cursor:pointer; }
+.hisp-pay .btn.primary { background:#137ba8; border-color:#137ba8; color:#fff; }
+.hisp-pay .btn.small { padding:7px 10px; font-size:11px; }
+.hisp-pay .columns-wrap { position:relative; }
+.hisp-pay .columns-menu { position:absolute; right:0; top:42px; z-index:8; width:210px; background:#fff; border:1px solid #e3eaf0; border-radius:10px; padding:10px; box-shadow:0 12px 30px #183b5520; }
+.hisp-pay .columns-menu label { display:flex; gap:8px; align-items:center; padding:6px; font-size:11px; }
+.hisp-pay .period { display:flex; align-items:center; gap:8px; margin:16px 0 12px; flex-wrap:wrap; }
+.hisp-pay .period span, .hisp-pay .hint { color:#718293; font-size:11px; }
+.hisp-pay .chips { display:flex; gap:7px; flex-wrap:wrap; }
+.hisp-pay .chip { border:1px solid #e3eaf0; border-radius:20px; padding:6px 10px; color:#6e8190; font-size:10px; background:#fff; cursor:pointer; }
+.hisp-pay .chip.active { background:#eaf5f9; color:#126b91; border-color:#cce5ef; }
+.hisp-pay .tablewrap { overflow:auto; margin-top:12px; }
+.hisp-pay table { width:100%; border-collapse:collapse; min-width:900px; }
+.hisp-pay th { text-align:left; background:#f7f9fb; color:#7c8b97; font-size:9px; letter-spacing:.5px; padding:12px 10px; border-bottom:1px solid #e3eaf0; }
+.hisp-pay td { padding:13px 10px; border-bottom:1px solid #edf1f4; font-size:11px; }
+.hisp-pay .person { font-weight:750; color:#234258; }
+.hisp-pay .muted { color:#82919d; font-size:10px; margin-top:3px; }
+.hisp-pay .money { font-weight:750; font-variant-numeric:tabular-nums; }
+.hisp-pay .net { color:#126b91; }
+.hisp-pay .status { display:inline-block; border-radius:20px; padding:5px 9px; font-size:10px; font-weight:700; }
+.hisp-pay .status.paid { background:#e8f6ef; color:#16845c; }
+.hisp-pay .status.pending { background:#fff5e5; color:#a56a13; }
+.hisp-pay .status.draft, .hisp-pay .status.void { background:#eef1f5; color:#657687; }
+.hisp-pay .actions { display:flex; gap:5px; }
+.hisp-pay .iconbtn { border:1px solid #e3eaf0; background:#fff; border-radius:6px; padding:6px 8px; color:#547084; cursor:pointer; }
+.hisp-pay .empty { padding:25px; text-align:center; color:#718293; }
+.hisp-pay .pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 2px 2px; border-top:1px solid #edf1f4; margin-top:5px; flex-wrap:wrap; }
+.hisp-pay .page-info, .hisp-pay .page-controls { font-size:10px; color:#718293; }
+.hisp-pay .page-controls { display:flex; align-items:center; gap:7px; }
+.hisp-pay .page-controls button:disabled { opacity:.4; cursor:not-allowed; }
+.hisp-pay .page-number { min-width:40px; text-align:center; font-weight:750; color:#24445c; }
+.hisp-pay .alert { color:#8d3d48; font-size:12px; }
+.hisp-pay .field-error { color:#8d3d48; font-size:10px; font-weight:650; }
+.hisp-pay .modalback { position:fixed; inset:0; background:#081b2d75; display:flex; align-items:center; justify-content:center; padding:20px; z-index:40; }
+.hisp-pay .modal { background:#fff; border-radius:13px; width:min(980px,100%); max-height:92vh; overflow:auto; box-shadow:0 20px 60px #0003; }
+.hisp-pay .detail-modal { width:min(1120px,100%); }
+.hisp-pay .modalhead, .hisp-pay .modalfoot { padding:16px 20px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.hisp-pay .modalhead { border-bottom:1px solid #e3eaf0; }
+.hisp-pay .modalfoot { border-top:1px solid #e3eaf0; justify-content:flex-end; }
+.hisp-pay .modalbody { padding:20px; }
+.hisp-pay .close { border:0; background:transparent; font-size:22px; color:#718293; cursor:pointer; }
+.hisp-pay .formgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.hisp-pay .field { display:flex; flex-direction:column; gap:5px; font-size:10px; font-weight:750; color:#536b7d; }
+.hisp-pay .field.w2 { grid-column:span 2; }
+.hisp-pay .field.w4 { grid-column:span 4; }
+.hisp-pay .two, .hisp-pay .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+.hisp-pay .lineitems { min-width:0; }
+.hisp-pay .lineitems input { width:100%; padding:7px; border:1px solid #e3eaf0; border-radius:5px; }
+.hisp-pay .sectiontitle { font-weight:800; font-size:13px; margin-bottom:4px; }
+.hisp-pay .notice { background:#f0f7fa; border:1px solid #dcecf2; padding:10px 12px; border-radius:7px; color:#567386; font-size:10px; margin:12px 0; }
+.hisp-pay .totals { display:flex; gap:18px; flex-wrap:wrap; margin:14px 0; font-size:12px; }
+.hisp-pay .check { display:flex; gap:8px; align-items:center; margin:10px 0; font-size:12px; }
+.hisp-pay .export-options { display:grid; gap:12px; }
+.hisp-pay .export-option { width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:17px; border:1px solid #e0e8ee; border-radius:10px; background:#fff; color:#203b50; cursor:pointer; }
+.hisp-pay .export-option b { display:block; font-size:13px; margin-bottom:5px; }
+.hisp-pay .export-option small { display:block; color:#718293; font-size:11px; line-height:1.45; }
+.hisp-pay .export-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:9px; background:#eaf5fa; color:#147ba6; font-weight:800; }
+.hisp-pay .export-icon.gold { background:#fff5df; color:#a87518; }
+.hisp-pay .export-arrow { margin-left:auto; color:#147ba6; font-size:19px; }
+.hisp-pay .liquidation-head { display:flex; justify-content:space-between; align-items:center; padding-bottom:15px; border-bottom:2px solid #193b56; margin-bottom:16px; }
+.hisp-pay .liquidation-head h2 { font-size:20px; margin:5px 0; color:#18364d; }
+.hisp-pay .doc-number { font-size:11px; font-weight:800; color:#557084; background:#f0f5f8; padding:9px 12px; border-radius:6px; }
+.hisp-pay .detail-card { padding:16px; margin:0; box-shadow:none; }
+.hisp-pay .detail-pairs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; margin-top:14px; }
+.hisp-pay .detail-pairs > div { display:flex; flex-direction:column; gap:5px; }
+.hisp-pay .detail-pairs label { font-size:10px; color:#7b8d99; }
+.hisp-pay .detail-pairs b { font-size:11px; color:#29465a; }
+.hisp-pay .detail-pairs .wide { grid-column:1/-1; }
+.hisp-pay .summaryline { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #edf1f4; }
+.hisp-pay .summaryline.total { font-size:15px; font-weight:800; border:0; padding-top:14px; }
+.hisp-pay .detail-table { min-width:0; margin-top:10px; }
+.hisp-pay .detail-note { font-size:11px; color:#526a7c; line-height:1.6; }
+.hisp-pay .signatures { display:grid; grid-template-columns:1fr 1fr; gap:50px; text-align:center; margin:35px 20px 8px; }
+.hisp-pay .signatures span { color:#8b9aa5; }
+.hisp-pay .cash-list { display:grid; gap:6px; margin:8px 0 14px; }
+.hisp-pay .cash-preview { margin-top:16px; border:1px solid #e3eaf0; border-radius:10px; padding:14px; }
+.hisp-pay .cash-preview table { min-width:0; }
+@media (max-width:1050px) { .hisp-pay .metrics, .hisp-pay .two, .hisp-pay .detail-grid { grid-template-columns:1fr 1fr; } }
+@media (max-width:760px) {
+  .hisp-pay .metrics, .hisp-pay .two, .hisp-pay .detail-grid, .hisp-pay .formgrid, .hisp-pay .detail-pairs, .hisp-pay .signatures { grid-template-columns:1fr; }
+  .hisp-pay .field.w2, .hisp-pay .field.w4 { grid-column:span 1; }
+}

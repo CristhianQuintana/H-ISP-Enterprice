@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H-ISP · Gestión de nodos</title>
+<style>
+:root{--navy:#102c45;--navy2:#173d59;--teal:#15969a;--teal2:#e7f5f3;--ink:#20384b;--muted:#7c8b96;--line:#e4eaee;--bg:#f2f6f8;--white:#fff;--green:#16856b;--amber:#bd8425;--red:#c15d68;--shadow:0 12px 34px rgba(19,49,70,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.app{display:flex;min-height:100vh}.sidebar{width:244px;flex:none;background:linear-gradient(155deg,#0b2039,#102c4a 60%,#0c2038);color:#eaf2f7;padding:22px 14px;position:relative;overflow:hidden}.brand{font-size:25px;font-weight:800;letter-spacing:-1px;padding:4px 10px 26px;border-bottom:1px solid #ffffff20}.brand small{display:block;font-size:9px;letter-spacing:3px;color:#72b8c5}.navgroup{margin-top:22px}.navgroup h4{font-size:11px;letter-spacing:1px;color:#8fa7b8;margin:0 10px 9px}.navitem{padding:11px 12px;border-radius:9px;color:#d9e5ed;margin:3px 0;font-size:13px}.navitem.active{background:#ffffff20;color:#fff;box-shadow:inset 3px 0 #36c0c0}.main{flex:1;min-width:0}.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}.crumb{font-size:11px;color:var(--muted)}.topbar strong{display:block;font-size:15px}.user{display:flex;align-items:center;gap:10px;font-size:12px}.avatar{width:34px;height:34px;border-radius:50%;background:#126b91;color:white;display:grid;place-items:center;font-weight:800}
+.content{padding:26px 30px 40px;max-width:1700px;margin:auto}.pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--teal);font-weight:800;text-transform:uppercase}.pagehead h1{font-size:29px;letter-spacing:-.8px;margin:5px 0 4px;color:#17334b}.pagehead p{margin:0;color:var(--muted);font-size:13px}.actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 15px;color:#365165;font-weight:700;cursor:pointer;font-size:12px}.btn.primary{background:linear-gradient(120deg,#123c59,#148d91);color:#fff;border:0;box-shadow:0 7px 18px #117d8425}.btn:hover{transform:translateY(-1px)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.metric{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 17px;box-shadow:0 4px 15px #183c5205;position:relative;overflow:hidden}.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--teal))}.metric .label{font-size:11px;color:var(--muted);font-weight:650}.metric .value{font-size:25px;font-weight:800;letter-spacing:-.7px;margin:3px 0;color:#17364e}.metric .hint{font-size:10px;color:#91a0a8}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:visible}.toolbar{padding:17px 18px;border-bottom:1px solid var(--line)}.toolbar-top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:13px}.toolbar h2{font-size:16px;margin:0}.toolbar .sub{font-size:11px;color:var(--muted);margin-top:3px}.filters{display:grid;grid-template-columns:minmax(250px,1.5fr) repeat(3,minmax(140px,.55fr)) auto;gap:9px}.control{height:41px;border:1px solid #dfe7eb;border-radius:9px;background:#fff;padding:0 12px;color:#496070;outline:none;width:100%;font:inherit;font-size:12px}.control:focus{border-color:#47aeb0;box-shadow:0 0 0 3px #dff3f0}.search{position:relative}.search span{position:absolute;left:13px;top:11px;color:#8b9aa4}.search input{padding-left:35px}
+.viewrow{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#fbfcfd;border-bottom:1px solid var(--line);gap:12px}.resultcount{font-size:11px;color:var(--muted)}.resultcount b{color:#27475d}.viewtoggle{display:flex;padding:3px;background:#edf2f4;border-radius:9px;gap:2px}.viewtoggle button{border:0;background:transparent;padding:7px 12px;border-radius:7px;color:#70818c;font-weight:700;font-size:11px;cursor:pointer}.viewtoggle button.active{background:white;color:#147d84;box-shadow:0 1px 4px #183c521c}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:950px}thead th{text-align:left;padding:12px 15px;background:#f8fafb;color:#82919b;font-size:9px;letter-spacing:.8px;text-transform:uppercase;font-weight:800;border-bottom:1px solid var(--line);white-space:nowrap}tbody td{padding:13px 15px;border-bottom:1px solid #edf1f3;font-size:12px;color:#526675;vertical-align:middle}tbody tr:hover{background:#f8fbfc}tbody tr:last-child td{border-bottom:0}.nodecell{display:flex;align-items:center;gap:11px;min-width:210px}.node-thumb{width:48px;height:42px;border-radius:8px;overflow:hidden;flex:none;background:#e7f1f3}.node-name{font-weight:800;color:#203d53}.node-code{font-size:10px;color:#91a0a8;margin-top:2px}.location{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}.status{font-size:10px;font-weight:750;padding:5px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px}.status.ok{background:#e9f6f1;color:#168267}.status.warn{background:#fff5e3;color:#a8761e}.status.off{background:#fceef0;color:#b4515e}.more{border:1px solid var(--line);border-radius:8px;background:white;padding:6px 9px;color:#5d7180;cursor:pointer}
+.cards{padding:17px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.nodecard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;transition:.18s;cursor:pointer}.nodecard:hover{transform:translateY(-3px);box-shadow:0 12px 26px #183c5214;border-color:#b9d9d8}.photo{height:148px;position:relative;background:#dce9ed;overflow:hidden}.photo svg{width:100%;height:100%;display:block}.photo .tag{position:absolute;left:12px;top:11px;background:#ffffffed;border:1px solid #ffffffb5;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:800;color:#34556a}.photo .status{position:absolute;right:11px;top:11px}.cardbody{padding:13px 14px 14px}.cardhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.cardhead h3{margin:0;font-size:14px;color:#203c52}.cardhead small{display:block;font-size:10px;color:#8a9aa4;margin-top:3px}.nodecolor{width:9px;height:28px;border-radius:8px;flex:none}.address{display:flex;gap:7px;color:#6e808b;font-size:11px;margin:12px 0;padding:9px 10px;background:#f7fafb;border-radius:8px}.cardmeta{display:grid;grid-template-columns:1fr 1fr;gap:8px}.meta label{display:block;color:#9aa6ad;font-size:9px;text-transform:uppercase;letter-spacing:.5px}.meta b{display:block;font-size:11px;color:#415b6d;margin-top:2px}.cardfoot{border-top:1px solid #edf1f3;margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;align-items:center}.cardfoot span{font-size:10px;color:#84939d}.link{font-size:11px;color:#14868a;font-weight:800}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-top:1px solid var(--line);font-size:11px;color:#84939d}.pages{display:flex;gap:5px}.pages button{width:29px;height:29px;border:1px solid var(--line);background:#fff;border-radius:7px;color:#71818c;cursor:pointer}.pages button.active{background:#e8f5f3;border-color:#c9e7e2;color:#147d84;font-weight:800}
+.empty{padding:55px 20px;text-align:center;color:#87959e}.empty b{display:block;color:#3c596d;margin-bottom:4px}
+.modalback{position:fixed;inset:0;background:#0b203b70;backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modalback.show{display:flex}.modal{width:min(680px,100%);background:white;border-radius:18px;box-shadow:0 25px 80px #0a1f3b45;overflow:hidden}.modalhead{padding:20px 23px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.modalhead h2{margin:0;font-size:19px}.modalbody{padding:20px 23px;display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;font-size:11px;font-weight:750;color:#526979;margin-bottom:6px}.field.full{grid-column:1/-1}.modalfoot{padding:14px 23px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+/* Refinamiento de tabla y ficha lateral */
+.metric .value small{font-size:12px;font-weight:700;color:#82919b;letter-spacing:0}.mini-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px 0 7px}.mini-dot.green{background:#16856b}.mini-dot.amber{background:#d29a32}.mini-dot.red{background:#c15d68}
+table{min-width:900px}thead th{padding:14px 17px;background:linear-gradient(180deg,#f8fafb,#f3f7f8);font-size:9px}tbody td{padding:16px 17px;font-size:12px;border-bottom:1px solid #edf1f3}tbody tr{cursor:pointer;transition:background .16s,box-shadow .16s}tbody tr:hover{background:#f3faf9;box-shadow:inset 3px 0 #15969a}tbody tr.selected{background:#eaf6f4;box-shadow:inset 3px 0 #15969a}.nodecell{gap:0;min-width:175px}.nodecell .node-thumb{display:none}.node-name{font-size:13px;letter-spacing:-.1px}.node-code{font-size:10px;letter-spacing:.4px}.location{font-size:11px;white-space:nowrap}.type-pill{display:inline-flex;padding:5px 9px;border-radius:7px;background:#f0f5f7;color:#526c7b;font-size:10px;font-weight:750}.company-name{font-size:11px;color:#637985}.status{min-width:75px;justify-content:center}.more{width:31px;height:31px;font-size:15px;border-radius:9px}.more:hover{border-color:#a8d4d0;color:#13858a;background:#f0faf8}
+.drawer-backdrop{position:fixed;inset:0;background:rgba(9,27,44,.34);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s;z-index:20}.drawer-backdrop.show{opacity:1;visibility:visible}.node-drawer{position:fixed;z-index:21;right:0;top:0;height:100vh;width:min(540px,94vw);background:#f8fbfc;box-shadow:-24px 0 70px rgba(9,35,54,.2);transform:translateX(105%);transition:transform .38s cubic-bezier(.22,.8,.25,1);display:flex;flex-direction:column}.node-drawer.show{transform:translateX(0)}.drawer-top{height:76px;flex:none;background:#fff;border-bottom:1px solid var(--line);padding:15px 22px;display:flex;justify-content:space-between;align-items:center}.drawer-kicker{font-size:11px;color:#718693;font-weight:800;letter-spacing:1px;margin-top:3px}.drawer-close{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#587080;cursor:pointer;font-size:16px}.drawer-scroll{overflow:auto;padding:18px 20px 24px;flex:1}.drawer-hero{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 5px 20px #173b5208}.drawer-visual{height:145px;background:#dce9ed}.drawer-visual svg{width:100%;height:100%;display:block}.drawer-titleline{padding:15px 17px;display:flex;justify-content:space-between;align-items:center;gap:12px}.drawer-titleline h2{font-size:20px;letter-spacing:-.5px;margin:0;color:#18374e}.drawer-titleline p{margin:3px 0 0;color:#81919a;font-size:11px}.drawer-section{margin-top:14px;padding:17px;background:#fff;border:1px solid var(--line);border-radius:14px}.section-heading{display:flex;align-items:center;gap:10px;margin-bottom:14px}.section-heading>span{width:31px;height:31px;border-radius:9px;background:#e8f5f3;color:#14868a;display:grid;place-items:center;font-size:10px;font-weight:850}.section-heading h3{margin:0;font-size:13px;color:#24445a}.section-heading p{margin:2px 0 0;font-size:10px;color:#91a0a8}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.detail-item{padding:11px 12px;background:#f7fafb;border:1px solid #edf1f3;border-radius:9px;min-width:0}.detail-item label{display:block;font-size:9px;color:#91a0a8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}.detail-item b{display:block;font-size:11px;color:#3b5669;overflow-wrap:anywhere}.detail-item.wide{margin-top:8px}.location-card{display:flex;align-items:center;gap:11px;padding:12px;background:#f4f9fa;border:1px solid #e8f0f1;border-radius:10px}.location-pin{width:35px;height:35px;display:grid;place-items:center;background:#e0f2ef;color:#12868a;border-radius:10px;font-size:19px}.location-card b{display:block;font-size:12px;color:#38556a}.location-card small{display:block;color:#8b9aa3;font-size:10px;margin-top:3px}.economic-card{padding:14px;border-radius:11px;background:linear-gradient(120deg,#edf8f6,#f3f8fb);border:1px solid #dcefeb}.economic-card small,.economic-card span{display:block;color:#81939c;font-size:10px}.economic-card strong{display:block;color:#167c7f;font-size:20px;margin:5px 0}.drawer-note{font-size:10px;color:#8b9aa3;line-height:1.55;padding:12px 3px}.drawer-footer{flex:none;padding:13px 20px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+\n@media(max-width:1100px){.sidebar{width:205px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:1fr 1fr 1fr}.search{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.sidebar{display:none}.content{padding:18px 13px}.topbar{padding:0 15px}.pagehead{flex-direction:column}.actions{width:100%}.actions .btn{flex:1}.metrics{gap:8px}.metric{padding:12px}.metric .value{font-size:21px}.filters{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}.cards{grid-template-columns:1fr;padding:12px}.toolbar-top{align-items:flex-start;flex-direction:column}.viewrow{align-items:flex-start;flex-direction:column}.modalbody{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style></head>
+<body>
+<div class="app">
+<aside class="sidebar"><div class="brand">ISONet<small>CORPORATION</small></div>
+<div class="navgroup"><h4>GENERAL</h4><div class="navitem">⌂　Inicio</div><div class="navitem">▦　Dashboard</div></div>
+<div class="navgroup"><h4>GESTIÓN COMERCIAL</h4><div class="navitem">♙　Clientes</div><div class="navitem">◇　Servicios y planes</div><div class="navitem">▤　Contratos</div></div>
+<div class="navgroup"><h4>OPERACIONES</h4><div class="navitem">♙　Personal</div><div class="navitem">▣　Tareas y órdenes</div></div>
+<div class="navgroup"><h4>GESTIÓN LOGÍSTICA</h4><div class="navitem">⌂　Almacén e inventario</div></div>
+<div class="navgroup"><h4>OPERACIÓN DE RED</h4><div class="navitem">⌖　Monitoreo de nodos</div><div class="navitem active">▦　Nodos</div></div>
+<div class="navgroup"><h4>GESTIÓN ADMINISTRATIVA</h4><div class="navitem">▧　Proveedores</div><div class="navitem">▤　Facturación</div><div class="navitem">▱　Cobranza</div></div>
+</aside>
+<main class="main"><header class="topbar"><div><div class="crumb">H-ISP / Operación de red</div><strong>Nodos</strong></div><div class="user"><span>♧</span><div class="avatar">AG</div><div><b>desarrolladorcotas</b><br><span style="color:#91a0a8">Administrador general</span></div></div></header>
+<div class="content">
+<div class="pagehead"><div><div class="eyebrow">OPERACIÓN DE RED · INFRAESTRUCTURA</div><h1>Nodos</h1><p>Directorio y administración de los puntos de infraestructura de red.</p></div><div class="actions"><button class="btn">↓ Exportar</button><button class="btn primary" id="openModal">＋ Registrar nodo</button></div></div>
+<section class="metrics">
+<div class="metric" style="--accent:#168d94"><div class="label">Infraestructura registrada</div><div class="value">10 <small>nodos</small></div><div class="hint">9 localidades · 2 empresas</div></div>
+<div class="metric" style="--accent:#1c9b79"><div class="label">Distribución por tipo</div><div class="value">2 / 4 / 4</div><div class="hint">Principal · Distribución · Acceso</div></div>
+<div class="metric" style="--accent:#d29b38"><div class="label">Estado de operación</div><div class="value">8 <small>de 10</small></div><div class="hint"><i class="mini-dot green"></i> 8 operativos <i class="mini-dot amber"></i> 1 alerta <i class="mini-dot red"></i> 1 inactivo</div></div>
+<div class="metric" style="--accent:#8998a5"><div class="label">Gestión de predios</div><div class="value">10 <small>fichas</small></div><div class="hint">Responsables y acuerdos asociados</div></div>
+</section>
+<section class="panel">
+<div class="toolbar"><div class="toolbar-top"><div><h2>Directorio de nodos</h2><div class="sub">Consulta, busca y administra los nodos registrados en la infraestructura.</div></div></div>
+<div class="filters">
+<div class="search"><span>⌕</span><input class="control" id="search" placeholder="Buscar por código, nombre, responsable o ubicación..."></div>
+<select class="control" id="statusFilter"><option value="">Todos los estados</option><option>Operativo</option><option>Alerta</option><option>Inactivo</option></select>
+<select class="control" id="typeFilter"><option value="">Todos los tipos</option><option>Principal</option><option>Distribución</option><option>Acceso</option></select>
+<select class="control" id="companyFilter"><option value="">Todas las empresas</option><option>ISONet</option><option>COTAS PERÚ S.A.C.</option></select>
+</div></div>
+<div class="viewrow"><div class="resultcount">Mostrando <b id="count">10 nodos</b></div><div class="viewtoggle"><button id="tableBtn" class="active">▤ Tabla</button><button id="cardBtn">▦ Bloques</button></div></div>
+<div id="tableView" class="tablewrap"><table><thead><tr><th>Nodo</th><th>Ubicación</th><th>Tipo</th><th>Responsable / predio</th><th>Acuerdo</th><th>Empresa</th><th>Estado</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div id="cardView" class="cards" style="display:none"></div>
+<div class="pagination"><span id="pageInfo">Mostrando 1–10 de 10 nodos</span><div class="pages"><button>‹</button><button class="active">1</button><button>›</button></div></div>
+</section>
+</div></main></div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="node-drawer" id="nodeDrawer" aria-hidden="true">
+  <div class="drawer-top">
+    <div><div class="eyebrow">FICHA DE INFRAESTRUCTURA</div><div class="drawer-kicker" id="drawerCode">NOD-001</div></div>
+    <button class="drawer-close" id="drawerClose" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="drawer-scroll">
+    <div class="drawer-hero">
+      <div class="drawer-visual" id="drawerVisual"></div>
+      <div class="drawer-titleline"><div><h2 id="drawerName">Concepción</h2><p id="drawerPlace">Concepción · Junín</p></div><span id="drawerStatus" class="status ok">Operativo</span></div>
+    </div>
+    <section class="drawer-section">
+      <div class="section-heading"><span>01</span><div><h3>Identificación del nodo</h3><p>Clasificación y pertenencia organizacional.</p></div></div>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Código</label><b id="dCode">NOD-001</b></div>
+        <div class="detail-item"><label>Tipo de nodo</label><b id="dType">Distribución</b></div>
+        <div class="detail-item"><label>Empresa responsable</label><b id="dCompany">ISONet</b></div>
+        <div class="detail-item"><label>Estado operativo</label><b id="dStatus">Operativo</b></div>
+      </div>
+    </section>
+    <section class="drawer-section">
+      <div class="section-heading"><span>02</span><div><h3>Ubicación</h3><p>Referencia geográfica registrada.</p></div></div>
+      <div class="location-card"><div class="location-pin">⌖</div><div><b id="dPlace">Concepción · Junín</b><small id="dCoords">Lat. -11.917 · Long. -75.314</small></div></div>
+    </section>
+    <section class="drawer-section">
+      <div class="section-heading"><span>03</span><div><h3>Responsable y predio</h3><p>Información del titular o responsable del espacio.</p></div></div>
+      <div class="detail-item wide"><label>Arrendador / responsable</label><b id="dOwner">Clemer Hernan Vasquez Guerra</b></div>
+      <div class="detail-item wide"><label>Condición del acuerdo</label><b id="dAgreement">Alquiler mensual</b></div>
+    </section>
+    <section class="drawer-section">
+      <div class="section-heading"><span>04</span><div><h3>Condición económica</h3><p>Resumen de las condiciones registradas.</p></div></div>
+      <div class="economic-card"><small>Concepto / importe registrado</small><strong id="dFee">S/ 120 / mes</strong><span id="dAgreementNote">Condición referencial del acuerdo del predio.</span></div>
+    </section>
+    <div class="drawer-note">Los datos mostrados corresponden al prototipo de demostración. La ficha definitiva se alimentará desde la base de datos de H-ISP.</div>
+  </div>
+  <div class="drawer-footer"><button class="btn" id="drawerCloseBottom">Cerrar ficha</button><button class="btn primary" id="drawerEdit">Editar nodo</button></div>
+</aside>
+\n<div class="modalback" id="modal"><div class="modal"><div class="modalhead"><div><div class="eyebrow">NUEVO REGISTRO</div><h2>Registrar nodo</h2></div><button class="btn" id="closeModal">✕</button></div><div class="modalbody">
+<div class="field"><label>Nombre del nodo *</label><input class="control" placeholder="Ej. Nodo Concepción"></div><div class="field"><label>Código *</label><input class="control" placeholder="NOD-011"></div>
+<div class="field"><label>Tipo de nodo</label><select class="control"><option>Distribución</option><option>Principal</option><option>Acceso</option></select></div><div class="field"><label>Empresa</label><select class="control"><option> COTAS PERÚ S.A.C.</option><option>ISONet</option></select></div>
+<div class="field full"><label>Dirección / referencia</label><input class="control" placeholder="Dirección, localidad o referencia"></div><div class="field"><label>Latitud</label><input class="control" placeholder="-12.XXXXXX"></div><div class="field"><label>Longitud</label><input class="control" placeholder="-75.XXXXXX"></div><div class="field"><label>Responsable / arrendador</label><input class="control" placeholder="Nombre del responsable"></div><div class="field"><label>Estado</label><select class="control"><option>Operativo</option><option>Alerta</option><option>Inactivo</option></select></div><div class="field full"><label>Fotografía del nodo</label><input class="control" type="file" accept="image/*"></div></div><div class="modalfoot"><button class="btn" id="cancelModal">Cancelar</button><button class="btn primary" id="saveDemo">Guardar nodo</button></div></div></div>
+<script>
+const nodes=[
+{code:'NOD-001',name:'Concepción',place:'Concepción · Junín',type:'Distribución',owner:'Clemer Hernan Vasquez Guerra',agreement:'Alquiler mensual',company:'ISONet',status:'Operativo',color:'#238c9b',lat:'-11.917',lng:'-75.314',fee:'S/ 120 / mes',image:0},
+{code:'NOD-002',name:'Sicaya',place:'Sicaya · Huancayo',type:'Acceso',owner:'Edwin William Ramirez Landeo',agreement:'Alquiler + energía',company:'ISONet',status:'Operativo',color:'#16977c',lat:'-12.032',lng:'-75.287',fee:'Luz según acuerdo',image:1},
+{code:'NOD-003',name:'Huánuco',place:'Huánuco · Huánuco',type:'Principal',owner:'Lidia Mauricio Soto',agreement:'Pago adelantado',company:'COTAS PERÚ S.A.C.',status:'Operativo',color:'#8767c7',lat:'-9.930',lng:'-76.242',fee:'S/ 270 / mes',image:2},
+{code:'NOD-004',name:'Saños Chico',place:'Saños Chico · Huancayo',type:'Acceso',owner:'Toribio Rodrigo Elias',agreement:'Alquiler por internet',company:'COTAS PERÚ S.A.C.',status:'Alerta',color:'#d29a32',lat:'-12.006',lng:'-75.218',fee:'S/ 80 + servicio',image:3},
+{code:'NOD-005',name:'Hualahoyo',place:'Hualahoyo · Huancayo',type:'Distribución',owner:'Nancy Arevalo Carbajal',agreement:'Alquiler + energía',company:'ISONet',status:'Operativo',color:'#159b72',lat:'-11.990',lng:'-75.205',fee:'S/ 40 de energía',image:4},
+{code:'NOD-006',name:'Hualahoyo',place:'Hualahoyo · Huancayo',type:'Acceso',owner:'Lila',agreement:'Alquiler + energía',company:'ISONet',status:'Operativo',color:'#c15d79',lat:'-11.984',lng:'-75.198',fee:'S/ 60 de energía',image:5},
+{code:'NOD-007',name:'Tarma',place:'Av. Malecón Gálvez · Tarma',type:'Distribución',owner:'Eufracina Esther Escalera',agreement:'Alquiler + energía',company:'COTAS PERÚ S.A.C.',status:'Operativo',color:'#387fc0',lat:'-11.419',lng:'-75.690',fee:'S/ 30 de energía',image:6},
+{code:'NOD-008',name:'Pilcomayo',place:'Jr. Coronel Parra · Pilcomayo',type:'Acceso',owner:"Wily's Gustavo Dorregaray",agreement:'Alquiler adelantado',company:'COTAS PERÚ S.A.C.',status:'Operativo',color:'#bd7a43',lat:'-12.047',lng:'-75.250',fee:'S/ 100 + energía',image:7},
+{code:'NOD-009',name:'Huancavelica',place:'Santa Ana · Huancavelica',type:'Distribución',owner:'Epifanía Molina Torres',agreement:'Alquiler adelantado',company:'ISONet',status:'Inactivo',color:'#687c91',lat:'-12.786',lng:'-74.976',fee:'S/ 200 + energía',image:8},
+{code:'NOD-010',name:'Parque Industrial',place:'Av. Tahuantinsuyo · Huancayo',type:'Principal',owner:'Yeltsin Erika Ayma Díaz',agreement:'Alquiler + garantía',company:'COTAS PERÚ S.A.C.',status:'Operativo',color:'#1595a5',lat:'-12.071',lng:'-75.211',fee:'S/ 200 / mes',image:9}
+];
+function towerSvg(n){const sky=[['#d7eceb','#8bb9b9'],['#dce8ef','#8daec1'],['#e5e8f1','#9b9ac1'],['#f0e8d9','#b5a47d'],['#d8ebe5','#86b8a6']][n.image%5];return `<svg viewBox="0 0 420 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g${n.image}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="420" height="180" fill="url(#g${n.image})"/><circle cx="330" cy="42" r="23" fill="#fff" opacity=".42"/><path d="M0 145 Q85 112 160 143 T320 130 T420 140 V180 H0Z" fill="#668e87" opacity=".5"/><path d="M0 158 Q90 139 180 158 T420 150 V180 H0Z" fill="#486f6b" opacity=".45"/><g stroke="#294d61" stroke-width="4" fill="none" stroke-linecap="round"><path d="M210 35 L175 165 M210 35 L245 165 M175 165 L245 165 M187 118 H233 M194 91 H226 M201 64 H219 M183 135 L237 91 M237 135 L183 91"/><path d="M210 35 V18 M199 24 H221"/></g><path d="M198 35 H222 L217 45 H203Z" fill="#f7faf8" opacity=".85"/><g fill="#fff" opacity=".55"><rect x="36" y="125" width="38" height="28" rx="3"/><rect x="83" y="116" width="52" height="37" rx="3"/><rect x="286" y="120" width="47" height="33" rx="3"/></g><text x="18" y="25" font-size="10" fill="#25475b" font-weight="700" opacity=".75">INFRAESTRUCTURA · ${n.code}</text></svg>`}
+function statusClass(s){return s==='Operativo'?'ok':s==='Alerta'?'warn':'off'}
+function filtered(){let q=document.getElementById('search').value.toLowerCase(),s=document.getElementById('statusFilter').value,t=document.getElementById('typeFilter').value,c=document.getElementById('companyFilter').value;return nodes.filter(n=>(!q||[n.code,n.name,n.owner,n.place].join(' ').toLowerCase().includes(q))&&(!s||n.status===s)&&(!t||n.type===t)&&(!c||n.company===c))}
+function render(){let data=filtered();document.getElementById('count').textContent=data.length+' nodos';document.getElementById('tbody').innerHTML=data.map(n=>`<tr data-code="${n.code}" onclick="detail('${n.code}')"><td><div class="nodecell"><div><div class="node-name">${n.name}</div><div class="node-code">${n.code}</div></div></div></td><td><span class="location"><i class="dot" style="background:${n.color}"></i>${n.place}</span></td><td><span class="type-pill">${n.type}</span></td><td>${n.owner}</td><td>${n.agreement}</td><td><span class="company-name">${n.company}</span></td><td><span class="status ${statusClass(n.status)}">${n.status}</span></td><td><button class="more" aria-label="Ver ficha" onclick="event.stopPropagation();detail('${n.code}')">↗</button></td></tr>`).join('');document.getElementById('cardView').innerHTML=data.map(n=>`<article class="nodecard" onclick="detail('${n.code}')"><div class="photo">${towerSvg(n)}<span class="tag">${n.code}</span><span class="status ${statusClass(n.status)}">${n.status}</span></div><div class="cardbody"><div class="cardhead"><div><h3>${n.name}</h3><small>${n.type} · ${n.company}</small></div><i class="nodecolor" style="background:${n.color}"></i></div><div class="address">⌖ <span>${n.place}</span></div><div class="cardmeta"><div class="meta"><label>Responsable</label><b>${n.owner}</b></div><div class="meta"><label>Acuerdo</label><b>${n.agreement}</b></div></div><div class="cardfoot"><span>${n.fee}</span><b class="link">Ver ficha →</b></div></div></article>`).join('');document.getElementById('pageInfo').textContent=`Mostrando ${data.length?1:0}–${data.length} de ${data.length} nodos`;}
+['search','statusFilter','typeFilter','companyFilter'].forEach(id=>document.getElementById(id).addEventListener(id==='search'?'input':'change',render));
+document.getElementById('tableBtn').onclick=()=>{document.getElementById('tableView').style.display='block';document.getElementById('cardView').style.display='none';document.getElementById('tableBtn').classList.add('active');document.getElementById('cardBtn').classList.remove('active')};
+document.getElementById('cardBtn').onclick=()=>{document.getElementById('tableView').style.display='none';document.getElementById('cardView').style.display='grid';document.getElementById('cardBtn').classList.add('active');document.getElementById('tableBtn').classList.remove('active')};
+function detail(code){
+ let n=nodes.find(x=>x.code===code); if(!n)return;
+ document.querySelectorAll('#tbody tr').forEach(r=>r.classList.toggle('selected',r.dataset.code===code));
+ document.getElementById('drawerCode').textContent=n.code;
+ document.getElementById('drawerName').textContent=n.name;
+ document.getElementById('drawerPlace').textContent=n.place;
+ document.getElementById('drawerVisual').innerHTML=towerSvg(n);
+ const st=document.getElementById('drawerStatus');st.className='status '+statusClass(n.status);st.textContent=n.status;
+ document.getElementById('dCode').textContent=n.code;
+ document.getElementById('dType').textContent=n.type;
+ document.getElementById('dCompany').textContent=n.company;
+ document.getElementById('dStatus').textContent=n.status;
+ document.getElementById('dPlace').textContent=n.place;
+ document.getElementById('dCoords').textContent=`Lat. ${n.lat} · Long. ${n.lng}`;
+ document.getElementById('dOwner').textContent=n.owner;
+ document.getElementById('dAgreement').textContent=n.agreement;
+ document.getElementById('dFee').textContent=n.fee;
+ document.getElementById('dAgreementNote').textContent='Importe o condición económica de referencia consignada en el registro demostrativo.';
+ document.getElementById('nodeDrawer').classList.add('show');
+ document.getElementById('drawerBackdrop').classList.add('show');
+ document.getElementById('nodeDrawer').setAttribute('aria-hidden','false');
+ document.body.style.overflow='hidden';
+}
+function closeDrawer(){
+ document.getElementById('nodeDrawer').classList.remove('show');
+ document.getElementById('drawerBackdrop').classList.remove('show');
+ document.getElementById('nodeDrawer').setAttribute('aria-hidden','true');
+ document.body.style.overflow='';
+ document.querySelectorAll('#tbody tr').forEach(r=>r.classList.remove('selected'));
+}
+document.getElementById('drawerClose').onclick=closeDrawer;
+document.getElementById('drawerCloseBottom').onclick=closeDrawer;
+document.getElementById('drawerBackdrop').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+document.getElementById('drawerEdit').onclick=()=>alert('La edición se habilitará al conectar el módulo con el backend.');
+const modal=document.getElementById('modal');document.getElementById('openModal').onclick=()=>modal.classList.add('show');['closeModal','cancelModal'].forEach(id=>document.getElementById(id).onclick=()=>modal.classList.remove('show'));document.getElementById('saveDemo').onclick=()=>{alert('Prototipo visual: el registro se conectará al backend en la implementación.');modal.classList.remove('show')};
+render();
+</script></body></html>

@@ -18,6 +18,10 @@ export function ActivateAccountPage() {
       setError('Las contraseñas no coinciden.')
       return
     }
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{12,128}$/.test(password)) {
+      setError('La contraseña debe tener entre 12 y 128 caracteres e incluir al menos una letra y un número.')
+      return
+    }
     setPending(true)
     setError(null)
     try {

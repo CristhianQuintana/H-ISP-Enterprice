@@ -14,7 +14,23 @@ import { ProfilePage } from '../../features/account/ProfilePage.tsx'
 import { ActivateAccountPage } from '../../features/auth/ActivateAccountPage.tsx'
 import { LoginPage } from '../../features/auth/LoginPage.tsx'
 import { HomePage } from '../../features/home/HomePage.tsx'
-import { CustomersPage, PendingModulePage } from '../../features/operations/OperationsPages.tsx'
+import { CustomersPage } from '../../features/commercial/customers-page.tsx'
+import { SuppliersPage } from '../../features/commercial/suppliers-page.tsx'
+import { BillingPage } from '../../features/finance/billing-page.tsx'
+import { CollectionsPage } from '../../features/finance/collections-page.tsx'
+import { ContractsPage } from '../../features/operations/contracts-page.tsx'
+import { ContractFollowUpPage } from '../../features/contracts/contract-follow-up-page.tsx'
+import { ProcessExpedientePage } from '../../features/contracts/process-expediente-page.tsx'
+import { PendingModulePage } from '../../features/operations/OperationsPages.tsx'
+import { ServicesPlansPage } from '../../features/operations/services-plans-page.tsx'
+import { OperationsDashboardPage } from '../../features/operations/operations-dashboard-page.tsx'
+import { TaskRegisterPage } from '../../features/operations/task-register-page.tsx'
+import { TasksPage } from '../../features/operations/tasks-page.tsx'
+import { TechnicalFollowUpPage } from '../../features/operations/technical-follow-up-page.tsx'
+import { WarehousePage } from '../../features/warehouse/warehouse-page.tsx'
+import { NetworkMonitorPage } from '../../features/infrastructure/network-monitor-page.tsx'
+import { NetworkNodeFormPage } from '../../features/infrastructure/network-node-form-page.tsx'
+import { NetworkNodesPage } from '../../features/infrastructure/network-nodes-page.tsx'
 import { PlatformStatusPage } from '../../features/platform-status/index.ts'
 import { SessionProvider, useSession } from '../../features/session/session.tsx'
 import { Workspace } from '../../features/shell/Workspace.tsx'
@@ -32,6 +48,13 @@ export function AppRouter() {
             <Route path="/perfil" element={<ProfilePage />} />
             <Route path="/dashboard" element={<Permit permission="dashboard.view"><DashboardPage /></Permit>} />
             <Route path="/clientes" element={<Permit permission="customers.view"><CustomersPage /></Permit>} />
+            <Route path="/proveedores" element={<Permit anyOf={['suppliers.view', 'company_service_records.view', 'company_service_records.manage', 'services.view', 'services.manage']}><SuppliersPage /></Permit>} />
+            <Route path="/registro-servicios" element={<Navigate to="/proveedores?seccion=servicios" replace />} />
+            <Route path="/almacen/*" element={<Permit permission="warehouse.view"><WarehousePage /></Permit>} />
+            <Route path="/infraestructura" element={<Permit permission="network_nodes.view"><NetworkMonitorPage /></Permit>} />
+            <Route path="/infraestructura/nodos" element={<Permit permission="network_nodes.view"><NetworkNodesPage /></Permit>} />
+            <Route path="/infraestructura/nodos/nuevo" element={<Permit permission="network_nodes.manage"><NetworkNodeFormPage /></Permit>} />
+            <Route path="/infraestructura/nodos/:id/editar" element={<Permit permission="network_nodes.manage"><NetworkNodeFormPage /></Permit>} />
             <Route path="/empresas" element={<Permit permission="companies.view"><CompaniesPage /></Permit>} />
             <Route path="/usuarios" element={<Permit permission="users.view"><UsersPage /></Permit>} />
             <Route path="/usuarios-moviles" element={<Permit permission="users.mobile.view"><MobileAccessPage /></Permit>} />
@@ -40,6 +63,20 @@ export function AppRouter() {
             <Route path="/configuracion" element={<Permit permission="settings.view"><SettingsPage /></Permit>} />
             <Route path="/actividad" element={<Permit permission="notifications.view"><ActivityCenterPage /></Permit>} />
             <Route path="/estado" element={<Permit permission="platform.health"><Workspace title="Estado de la plataforma"><PlatformStatusPage /></Workspace></Permit>} />
+            <Route path="/modulos/servicios" element={<Permit anyOf={['services.view', 'services.manage', 'suppliers.view', 'company_service_records.view', 'company_service_records.manage']}><ServicesPlansPage /></Permit>} />
+            <Route path="/modulos/catalogo-planes" element={<Navigate to="/modulos/servicios" replace />} />
+            <Route path="/modulos/servicios-contratados" element={<Navigate to="/proveedores?seccion=servicios" replace />} />
+            <Route path="/modulos/contratos" element={<Permit permission="contracts.view"><ContractsPage /></Permit>} />
+            <Route path="/modulos/contratos/seguimiento" element={<Permit permission="contracts.view"><ContractsPage /></Permit>} />
+            <Route path="/modulos/contratos/flujos" element={<Permit permission="contracts.view"><ContractsPage /></Permit>} />
+            <Route path="/modulos/contratos/procesos/:processId/expediente" element={<Permit permission="contracts.view"><ProcessExpedientePage /></Permit>} />
+            <Route path="/modulos/contratos/:contractId/seguimiento" element={<Permit permission="contracts.view"><ContractFollowUpPage /></Permit>} />
+            <Route path="/modulos/ordenes" element={<Permit permission="work_orders.view"><OperationsDashboardPage /></Permit>} />
+            <Route path="/modulos/ordenes/tareas" element={<Permit permission="work_orders.view"><TasksPage /></Permit>} />
+            <Route path="/modulos/ordenes/tareas/nueva" element={<Permit permission="work_orders.manage"><TaskRegisterPage /></Permit>} />
+            <Route path="/modulos/ordenes/seguimiento" element={<Permit permission="work_orders.view"><TechnicalFollowUpPage /></Permit>} />
+            <Route path="/modulos/facturacion" element={<Permit permission="billing.view"><BillingPage /></Permit>} />
+            <Route path="/modulos/cobranza" element={<Permit permission="collections.view"><CollectionsPage /></Permit>} />
             <Route path="/modulos/:code" element={<PendingModulePage />} />
           </Route>
         </Routes>
@@ -59,9 +96,11 @@ function RequireSession() {
   return <Outlet />
 }
 
-function Permit({ permission, children }: { permission: string; children: ReactNode }) {
+function Permit({ permission, anyOf, children }: { permission?: string; anyOf?: readonly string[]; children: ReactNode }) {
   const { load } = useSession()
-  if (load.phase !== 'ready' || !load.session.permissions.includes(permission)) {
+  const required = anyOf ?? (permission ? [permission] : [])
+  const allowed = load.phase === 'ready' && required.some((code) => load.session.permissions.includes(code))
+  if (!allowed) {
     return (
       <Workspace title="Acceso denegado">
         <p className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">No tiene permiso para esta opción.</p>

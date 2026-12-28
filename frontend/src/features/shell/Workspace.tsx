@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { apiClient } from '../../app/configuration/api.ts'
+import { accountName, activeRoleName } from '../session/account-label.ts'
 import { useSession, type SessionState } from '../session/session.tsx'
+import { NotificationBell } from '../notifications/NotificationBell.tsx'
 import { NavIcon } from './nav-icons.tsx'
 import { visibleNavigation } from './navigation.ts'
 
@@ -11,46 +14,62 @@ export function Workspace({ title, children }: { title: string; children: ReactN
   const session = load.phase === 'ready' ? load.session : null
   const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [notesOpen, setNotesOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [knownPath, setKnownPath] = useState(location.pathname)
   const accountRef = useRef<HTMLDivElement>(null)
-  const notesRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const node = navRef.current
+    if (!node) return
+    const stored = sessionStorage.getItem('hisp-nav-scroll')
+    if (stored) node.scrollTop = Number(stored)
+    const onScroll = () => sessionStorage.setItem('hisp-nav-scroll', String(node.scrollTop))
+    node.addEventListener('scroll', onScroll, { passive: true })
+    return () => node.removeEventListener('scroll', onScroll)
+  }, [])
   if (knownPath !== location.pathname) {
     setKnownPath(location.pathname)
     setMenuOpen(false)
     setAccountOpen(false)
-    setNotesOpen(false)
   }
 
   useEffect(() => {
     if (!session) {
       return
     }
-    let timer = window.setTimeout(() => {
+    // El backend valida la política institucional; el cliente solo mejora la UX.
+    let idleTimer: number | undefined
+    const forceExit = () => {
       void signOut().finally(() => navigate('/login', { replace: true }))
-    }, session.idleTimeoutMs)
-    const reset = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        void signOut().finally(() => navigate('/login', { replace: true }))
-      }, session.idleTimeoutMs)
     }
+    const armIdle = () => {
+      if (session.sessionPolicy !== 'IDLE_TIMEOUT') return
+      if (idleTimer) window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(forceExit, session.idleTimeoutMs)
+    }
+    armIdle()
     let lastSync = 0
-    const onActivity = () => {
-      reset()
+    const syncSession = () => {
       const now = Date.now()
-      if (now - lastSync > 20_000) {
-        lastSync = now
-        void refresh()
-      }
+      if (now - lastSync <= 20_000) return
+      lastSync = now
+      void refresh().catch(forceExit)
     }
+    const onActivity = () => {
+      armIdle()
+      syncSession()
+    }
+    // En duración absoluta, la actividad no reinicia el contador; solo se sincroniza con el backend.
+    const absolutePoll = session.sessionPolicy === 'ABSOLUTE_TIMEOUT'
+      ? window.setInterval(syncSession, 30_000)
+      : undefined
     window.addEventListener('pointerdown', onActivity)
     window.addEventListener('keydown', onActivity)
     return () => {
-      window.clearTimeout(timer)
+      if (idleTimer) window.clearTimeout(idleTimer)
+      if (absolutePoll) window.clearInterval(absolutePoll)
       window.removeEventListener('pointerdown', onActivity)
       window.removeEventListener('keydown', onActivity)
     }
@@ -61,12 +80,10 @@ export function Workspace({ title, children }: { title: string; children: ReactN
       const target = event.target
       if (!(target instanceof Node)) return
       if (accountRef.current && !accountRef.current.contains(target)) setAccountOpen(false)
-      if (notesRef.current && !notesRef.current.contains(target)) setNotesOpen(false)
     }
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       setAccountOpen(false)
-      setNotesOpen(false)
       if (!signingOut) setConfirmOpen(false)
     }
     window.addEventListener('pointerdown', onPointer)
@@ -103,13 +120,9 @@ export function Workspace({ title, children }: { title: string; children: ReactN
       ) : null}
       <aside className={`${menuOpen ? 'flex' : 'hidden'} brand-waves-sidebar fixed inset-y-0 left-0 z-40 w-72 flex-col text-white md:static md:flex md:shrink-0`}>
         <div className="shrink-0 border-b border-white/15 px-4 py-4">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-semibold">H-ISP</p>
-            <span className="h-2 w-2 rounded-full bg-accent" />
-          </div>
-          <p className="mt-1 text-xs text-tech-soft">COTAS PERÚ S.A.C.</p>
+          <img src="/brand/isonet-corporation.png" alt="ISONet Corporation" className="h-auto w-full max-w-[60px]" />
         </div>
-        <nav aria-label="Principal" className="scroll-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+        <nav ref={navRef} aria-label="Principal" className="scroll-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           <div className="flex flex-col gap-4">
             {groups.map((group) => (
               <div key={group} className="flex flex-col gap-1 border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
@@ -118,16 +131,18 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                   .filter((item) => item.group === group)
                   .map((item) =>
                     item.children ? (
-                      <details key={item.label} open={item.children.some((child) => child.to === location.pathname)}>
-                        <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-3 py-2 text-sm leading-5 text-tech-soft hover:bg-white/10 hover:text-white">
+                      <details key={item.label} className="group" {...(item.children.some((child) => location.pathname === child.to || location.pathname.startsWith(`${child.to}/`)) ? { open: true } : {})}>
+                        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm leading-5 hover:bg-white/10 hover:text-white ${item.children.some((child) => location.pathname === child.to || location.pathname.startsWith(`${child.to}/`)) ? 'text-white' : 'text-tech-soft'}`}>
                           <NavIcon name={item.icon} />
-                          <span>{item.label}</span>
+                          <span className="min-w-0 flex-1">{item.label}</span>
+                          <span aria-hidden="true" className="text-xs transition group-open:rotate-90">›</span>
                         </summary>
                         <div className="mt-1 flex flex-col gap-1 pl-7">
                           {item.children.map((child) => (
                             <NavLink
                               key={child.to}
                               to={child.to}
+                              end
                               onClick={() => setMenuOpen(false)}
                               className={({ isActive }) =>
                                 `rounded-lg px-3 py-2 text-sm leading-5 ${isActive ? 'bg-white/20 text-white' : 'text-tech-soft hover:bg-white/10 hover:text-white'}`
@@ -169,26 +184,7 @@ export function Workspace({ title, children }: { title: string; children: ReactN
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative" ref={notesRef}>
-              <button
-                type="button"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-navy hover:bg-canvas"
-                aria-label="Notificaciones"
-                aria-expanded={notesOpen}
-                onClick={() => {
-                  setNotesOpen((open) => !open)
-                  setAccountOpen(false)
-                }}
-              >
-                <BellIcon />
-              </button>
-              {notesOpen ? (
-                <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DCE2E8] bg-white p-4 shadow-md">
-                  <p className="text-sm font-semibold text-navy">Notificaciones</p>
-                  <p className="mt-3 text-sm leading-6 text-muted">No tiene notificaciones personales pendientes.</p>
-                </div>
-              ) : null}
-            </div>
+            <NotificationBell />
             <div className="relative" ref={accountRef}>
               <button
                 type="button"
@@ -197,15 +193,12 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                 aria-expanded={accountOpen}
                 onClick={() => {
                   setAccountOpen((open) => !open)
-                  setNotesOpen(false)
                 }}
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-tech text-sm font-semibold text-white" aria-hidden="true">
-                  {initials(session)}
-                </span>
+                <AccountMark session={session} />
                 <span className="hidden text-right sm:block">
-                  <span className="block text-sm font-semibold text-navy">{session.user.firstName} {session.user.lastName}</span>
-                  <span className="block text-xs text-muted">{session.user.email}</span>
+                  <span className="block max-w-40 truncate text-sm font-semibold text-navy">{accountName(session)}</span>
+                  <span className="block max-w-40 truncate text-xs text-muted">{activeRoleName(session)}</span>
                 </span>
               </button>
               {accountOpen ? (
@@ -213,6 +206,11 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                   <Link role="menuitem" className="block px-4 py-2 text-sm text-navy hover:bg-canvas" to="/perfil" onClick={() => setAccountOpen(false)}>
                     Perfil
                   </Link>
+                  {session?.permissions.includes('settings.view') ? (
+                    <Link role="menuitem" className="block px-4 py-2 text-sm text-navy hover:bg-canvas" to="/configuracion" onClick={() => setAccountOpen(false)}>
+                      Configuración
+                    </Link>
+                  ) : null}
                   <button
                     type="button"
                     role="menuitem"
@@ -267,16 +265,33 @@ export function Workspace({ title, children }: { title: string; children: ReactN
   )
 }
 
+function AccountMark({ session }: { session: SessionState }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!session.user.photoUpdatedAt) {
+      setUrl(null)
+      return
+    }
+    let active = true
+    let objectUrl = ''
+    void apiClient.getBlob('/api/v1/account/photo').then((blob) => {
+      objectUrl = URL.createObjectURL(blob)
+      if (active) setUrl(objectUrl)
+    }).catch(() => {
+      if (active) setUrl(null)
+    })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [session.user.photoUpdatedAt])
+  if (url) return <img src={url} alt="" className="h-10 w-10 rounded-full object-cover" />
+  return <span className="flex h-10 w-10 items-center justify-center rounded-full bg-tech text-sm font-semibold text-white" aria-hidden="true">{initials(session)}</span>
+}
+
 function initials(session: SessionState): string {
   const first = session.user.firstName.trim().charAt(0)
   const last = session.user.lastName.trim().charAt(0)
   return `${first}${last}`.toUpperCase()
 }
 
-function BellIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" d="M6 16h12l-1.2-2.1V10a4.8 4.8 0 0 0-9.6 0v3.9zM10 16a2 2 0 0 0 4 0" />
-    </svg>
-  )
-}

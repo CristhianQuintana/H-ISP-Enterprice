@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H-ISP | Auditoría</title>
+<style>
+:root{--navy:#0b2945;--navy2:#123f60;--blue:#126b91;--cyan:#1685a5;--ink:#18384d;--muted:#71838f;--line:#e1e9ee;--bg:#f1f6f8;--green:#16836a;--amber:#a86b18;--red:#b64c56}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px Inter,"Segoe UI",Arial,sans-serif}.app{display:grid;grid-template-columns:258px 1fr;min-height:100vh}.side{background:linear-gradient(155deg,#061c34,#071a31 65%,#092540);color:#eaf3f7;padding:0 8px;position:relative;overflow:hidden}.side:after{content:"";position:absolute;top:330px;left:-80px;width:440px;height:2px;background:linear-gradient(90deg,transparent,#0878a9,transparent);transform:rotate(-31deg)}.brand{height:91px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;padding:14px 17px;position:relative;z-index:1}.brand b{font-size:32px;letter-spacing:-1.5px}.brand small{display:block;color:#d58c4d;font-size:9px;letter-spacing:3px}.nav{position:relative;z-index:1;padding-top:12px}.nt{font-size:11px;font-weight:800;padding:15px 12px 7px}.ni{height:39px;padding:0 12px;display:flex;align-items:center;gap:11px;border-radius:8px;color:#dce8ef}.ni.active{background:#ffffff28}.ni i{font-style:normal;width:17px;text-align:center}.sep{height:1px;background:#ffffff20;margin:8px 5px}.main{min-width:0}.top{height:61px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px}.crumb{font-size:10px;color:var(--muted)}.top strong{font-size:15px}.account{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;background:#12658f;color:#fff;display:grid;place-items:center;font-weight:800}.account small{display:block;color:var(--muted);font-size:10px}.content{padding:24px;max-width:1700px;margin:auto}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:19px}.eyebrow{color:var(--blue);font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}.head h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}.head p{margin:0;color:var(--muted);font-size:12px;max-width:720px;line-height:1.5}.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 13px;color:var(--ink);font-size:11px;font-weight:750;cursor:pointer}.btn.primary{background:linear-gradient(110deg,#105b83,#147fa0);color:white;border:0;box-shadow:0 6px 15px #126b9126}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}.metric{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 17px;min-height:112px;box-shadow:0 7px 22px #102b4510;position:relative;overflow:hidden}.metric:after{content:"";position:absolute;right:-32px;top:-44px;width:105px;height:105px;border-radius:50%;background:#edf5f8}.metric-head{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.metric label{font-size:11px;color:#687c88;font-weight:700}.mi{width:32px;height:32px;border-radius:10px;background:#eaf4f7;color:#126b91;display:grid;place-items:center;font-size:16px}.metric strong{display:block;font-size:26px;margin-top:6px;position:relative;z-index:1}.metric small{color:#84929a;font-size:10px;position:relative;z-index:1}.metric.warn .mi{background:#fbf3e8;color:var(--amber)}.metric.danger .mi{background:#fff0f0;color:var(--red)}.metric.good .mi{background:#eaf6f1;color:var(--green)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 7px 22px #102b4510;margin-bottom:16px}.panel-head{padding:17px 19px 13px;display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h2{font-size:15px;margin:0 0 4px}.panel-head p{font-size:10px;color:var(--muted);margin:0}.range{display:flex;gap:6px;background:#f4f8fa;border:1px solid #e5ecef;padding:3px;border-radius:9px}.range button{border:0;background:transparent;padding:7px 10px;border-radius:7px;color:#617681;font-size:10px;cursor:pointer}.range button.active{background:#12334e;color:#fff}.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 18px 18px}.cat{border:1px solid #e5ecef;border-radius:11px;padding:12px 13px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:.15s;background:#fff;text-align:left;color:inherit}.cat:hover,.cat.selected{border-color:#8bbaca;background:#f3f9fb;box-shadow:0 4px 13px #126b9110}.cat-icon{width:35px;height:35px;border-radius:10px;background:#edf5f8;color:#176b8d;display:grid;place-items:center;font-size:16px;flex:none}.cat strong{font-size:17px;display:block}.cat small{font-size:10px;color:#788993;display:block;margin-top:2px}
+.filters{padding:0 18px 15px;display:grid;grid-template-columns:minmax(220px,1fr) 160px 160px 160px auto;gap:8px}.search{position:relative}.search span{position:absolute;left:12px;top:10px;color:#84939b}.control{height:38px;border:1px solid #d9e2e7;border-radius:9px;background:#fff;padding:0 11px;width:100%;font:inherit;color:var(--ink);outline:none}.search .control{padding-left:34px}.control:focus{border-color:#2586a8;box-shadow:0 0 0 3px #1685a51a}.table-wrap{overflow:auto;border-top:1px solid #edf1f3}table{width:100%;border-collapse:collapse;min-width:1050px}th{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:#82919a;background:#f8fafb;text-align:left;padding:12px 13px;white-space:nowrap}td{padding:13px;border-top:1px solid #edf1f3;font-size:11px;vertical-align:middle}tbody tr{cursor:pointer}tbody tr:hover{background:#f8fbfc}.event-title{font-weight:750;color:#25465a}.event-code{font-size:9px;color:#8b989f;margin-top:4px}.actor{display:flex;align-items:center;gap:8px;white-space:nowrap}.actor .avatar{width:29px;height:29px;font-size:9px}.tag{display:inline-flex;align-items:center;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:750;white-space:nowrap}.tag.success{background:#eaf6f1;color:#16836a}.tag.info{background:#edf5fa;color:#176b91}.tag.warn{background:#fbf3e8;color:#a86b18}.tag.critical{background:#fff0f0;color:#b64c56}.tag.neutral{background:#f0f3f5;color:#72828b}.footer{display:flex;justify-content:space-between;padding:12px 18px;color:#84929a;font-size:10px}.pagination{display:flex;gap:5px}.pagination button{width:29px;height:28px;border:1px solid var(--line);border-radius:7px;background:white;color:#536b79}.pagination .on{background:#12334e;color:white}
+.lower{display:grid;grid-template-columns:1.25fr .75fr;gap:15px}.timeline{padding:0 19px 17px}.tl-item{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:11px 0;border-top:1px solid #edf1f3;align-items:start}.tl-icon{width:27px;height:27px;border-radius:9px;background:#edf5f8;color:#176b8d;display:grid;place-items:center}.tl-item strong{font-size:11px}.tl-item p{margin:4px 0 0;font-size:10px;color:#7b8b94}.tl-item time{font-size:9px;color:#89969d;white-space:nowrap}.integrity{padding:18px}.integrity-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f3;font-size:11px}.integrity-row:last-child{border:0}.integrity-row span{color:#7d8c95}.drawer-bg{position:fixed;inset:0;background:#071b2c55;backdrop-filter:blur(5px);z-index:10;opacity:0;pointer-events:none;transition:.2s}.drawer-bg.open{opacity:1;pointer-events:auto}.drawer{position:fixed;right:0;top:0;height:100vh;width:min(500px,94vw);background:white;z-index:11;transform:translateX(102%);transition:.25s;box-shadow:-15px 0 45px #061b2e30;display:flex;flex-direction:column}.drawer.open{transform:translateX(0)}.drawer-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.drawer-head h3{margin:0 0 4px;font-size:16px}.drawer-head p{margin:0;color:var(--muted);font-size:10px}.drawer-body{padding:20px 22px;overflow:auto}.event-banner{padding:17px;border-radius:13px;background:linear-gradient(115deg,#0d3858,#147b98);color:white;margin-bottom:18px}.event-banner small{color:#d1e7ef}.event-banner h3{font-size:16px;margin:7px 0}.event-banner p{font-size:10px;color:#d7e8ef;margin:0}.detail-sec{margin:18px 0}.detail-sec h4{font-size:10px;color:#809099;letter-spacing:.08em;text-transform:uppercase;margin:0 0 11px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.detail-grid span{display:block;font-size:9px;color:#8a979e;margin-bottom:4px}.detail-grid strong{font-size:11px}.diff{background:#f6f9fa;border:1px solid #e6edf0;border-radius:10px;padding:12px;font:10px/1.6 ui-monospace,monospace;white-space:pre-wrap;color:#4f6674}.drawer-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+@media(max-width:1150px){.categories{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr 1fr 1fr}.filters .search{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:850px){.app{grid-template-columns:70px 1fr}.side{padding:0 6px}.brand{justify-content:center;padding:8px}.brand b,.brand small,.nt,.ni span,.sep{display:none}.ni{justify-content:center;padding:0}.lower{grid-template-columns:1fr}.content{padding:18px 14px}}
+@media(max-width:600px){.app{grid-template-columns:1fr}.side{display:none}.top{padding:0 13px}.content{padding:15px 10px}.head{display:block}.head .btn{margin-top:12px}.metrics{gap:8px}.metric{padding:12px;min-height:100px}.metric strong{font-size:22px}.categories{grid-template-columns:1fr 1fr;padding:0 10px 12px}.filters{grid-template-columns:1fr 1fr;padding:0 10px 12px}.filters .search{grid-column:1/-1}.panel-head{padding:14px 12px}.range button{padding:6px}.detail-grid{grid-template-columns:1fr 1fr}}
+
+.column-menu{display:none;margin:0 18px 14px auto;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 28px #102b4518;max-width:620px}
+.column-menu.open{display:block}.column-menu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.column-menu-head strong{font-size:11px}
+.column-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.column-options label{display:flex;align-items:center;gap:7px;font-size:10px;color:#526b79;cursor:pointer}.column-options input{accent-color:#126b91}
+.filters{grid-template-columns:minmax(220px,1fr) 155px 155px 155px auto}
+.table-wrap{overflow:auto;max-height:590px;scrollbar-color:#b9cbd4 #f4f7f8;scrollbar-width:thin}
+table{min-width:1900px}th{position:sticky;top:0;z-index:2}td{white-space:nowrap}td:first-child{white-space:normal;min-width:180px}
+.event-code{font-variant-numeric:tabular-nums}
+@media(max-width:1150px){.column-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.column-options{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.filters #columnsBtn{grid-column:1/-1}}
+
+
+/* Refinamiento visual de indicadores */
+.metrics{gap:15px;margin-bottom:20px}
+.metric{
+  min-height:132px;padding:19px 20px 17px;border:1px solid #e0e9ed;
+  border-radius:17px;background:linear-gradient(145deg,#fff 0%,#fff 70%,#f5fafc 100%);
+  box-shadow:0 8px 24px rgba(12,43,66,.065);transition:transform .18s ease,box-shadow .18s ease;
+}
+.metric:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(12,43,66,.11)}
+.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#126b91,#56a8bd);border-radius:17px 0 0 17px}
+.metric:after{content:"";position:absolute;right:-28px;top:-53px;width:145px;height:145px;border-radius:42% 58% 55% 45%;background:linear-gradient(140deg,#eaf4f7,#f6fafb);transform:rotate(18deg);opacity:.95}
+.metric-head{align-items:center}
+.metric label{font-size:11px;font-weight:750;letter-spacing:.01em;color:#526b79}
+.metric .mi{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e8f3f7,#f4f9fb);color:#126b91;box-shadow:inset 0 0 0 1px #dcebf0;font-size:19px}
+.metric strong{font-size:33px;line-height:1.05;margin-top:13px;letter-spacing:-1.1px;color:#173b52}
+.metric small{display:block;margin-top:6px;font-size:10px;color:#7b8b94}
+.metric.good:before{background:linear-gradient(180deg,#16836a,#72c3a7)}
+.metric.good .mi{background:linear-gradient(145deg,#e4f4ed,#f2faf6);color:#16836a;box-shadow:inset 0 0 0 1px #d8eee4}
+.metric.good strong{color:#167b65}
+.metric.warn:before{background:linear-gradient(180deg,#bd812d,#e7bd71)}
+.metric.warn .mi{background:linear-gradient(145deg,#fbf0df,#fff9ef);color:#a86b18;box-shadow:inset 0 0 0 1px #f2e5d0}
+.metric.warn strong{color:#9a651d}
+.metric.danger:before{background:linear-gradient(180deg,#bd5961,#e8a2a5)}
+.metric.danger .mi{background:linear-gradient(145deg,#fbe9ea,#fff5f5);color:#b64c56;box-shadow:inset 0 0 0 1px #f2dfe0}
+.metric.danger strong{color:#a94750}
+
+/* Selector de columnas flotante: superpuesto, sin empujar la tabla */
+.panel{overflow:visible;position:relative}
+.filter-area{position:relative;padding-bottom:0;z-index:5}
+.filters{position:relative;z-index:2}
+.column-menu{
+  display:none;position:absolute;top:48px;right:18px;z-index:30;
+  width:min(680px,calc(100% - 36px));max-width:680px;margin:0;
+  padding:16px 17px 17px;border:1px solid #dce7ec;border-radius:15px;
+  background:rgba(255,255,255,.985);box-shadow:0 18px 48px rgba(7,34,55,.19);
+  backdrop-filter:blur(12px);animation:columnPop .16s ease-out;
+}
+.column-menu.open{display:block}
+@keyframes columnPop{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.column-menu:before{content:"";position:absolute;right:30px;top:-7px;width:12px;height:12px;background:#fff;border-left:1px solid #dce7ec;border-top:1px solid #dce7ec;transform:rotate(45deg)}
+.column-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #edf1f3}
+.column-menu-head strong{font-size:12px;color:#18384d}
+.column-menu-head .btn{padding:7px 10px;font-size:10px}
+.column-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}
+.column-options label{
+  display:flex;align-items:center;gap:9px;min-height:35px;padding:6px 8px;
+  border-radius:8px;font-size:10px;color:#536b79;cursor:pointer;transition:background .15s;
+}
+.column-options label:hover{background:#f1f7f9;color:#174b67}
+.column-options input{width:15px;height:15px;margin:0;accent-color:#126b91;flex:none}
+#columnsBtn{white-space:nowrap;box-shadow:0 2px 6px #102b4508}
+#columnsBtn:hover{border-color:#9dbdc9;background:#f7fbfc}
+.table-wrap{position:relative;z-index:1}
+@media(max-width:1150px){
+ .metrics{gap:11px}.metric{min-height:120px;padding:16px}
+ .metric strong{font-size:29px}.column-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metric{min-height:112px;padding:13px;border-radius:13px}
+ .metric strong{font-size:26px;margin-top:10px}.metric .mi{width:35px;height:35px}
+ .column-menu{right:10px;top:48px;width:calc(100% - 20px);padding:12px}
+ .column-options{grid-template-columns:1fr 1fr;gap:2px}
+ .column-options label{font-size:9px;padding:5px}
+}
+
+
+/* KPI cards — rediseño ejecutivo */
+.metrics{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;margin:0 0 22px;
+}
+.metric{
+  min-height:164px;position:relative;isolation:isolate;overflow:hidden;
+  padding:19px 20px 16px;border:1px solid #dfe8ed;border-radius:18px;
+  background:#fff;box-shadow:0 8px 22px rgba(14,42,62,.055);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.metric:hover{
+  transform:translateY(-4px);box-shadow:0 16px 32px rgba(14,42,62,.12);
+  border-color:#c8dbe3;
+}
+.metric:before{
+  content:"";position:absolute;z-index:-1;left:0;top:0;right:0;height:5px;
+  background:linear-gradient(90deg,#0e5278,#35a0b5);
+}
+.metric:after{
+  content:"";position:absolute;z-index:-1;right:-37px;top:-58px;
+  width:175px;height:175px;border-radius:50%;
+  background:radial-gradient(circle at 35% 65%,rgba(26,126,158,.12),rgba(26,126,158,.025) 62%,transparent 64%);
+}
+.metric-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  position:relative;z-index:1;
+}
+.metric label{
+  color:#637783;font-size:11px;font-weight:750;letter-spacing:.025em;
+}
+.metric .mi{
+  width:43px;height:43px;border-radius:14px;display:grid;place-items:center;
+  color:#176b8e;background:linear-gradient(145deg,#eaf4f8,#f7fbfc);
+  border:1px solid #deebf0;box-shadow:0 4px 10px rgba(17,81,111,.06);
+  font-size:19px;
+}
+.metric strong{
+  display:block;position:relative;z-index:1;margin-top:13px;
+  color:#17394e;font-size:38px;line-height:1;font-weight:800;
+  letter-spacing:-1.6px;font-variant-numeric:tabular-nums;
+}
+.metric small{
+  display:block;position:relative;z-index:1;margin-top:9px;
+  color:#84939b;font-size:10px;line-height:1.4;
+}
+.metric.good:before{background:linear-gradient(90deg,#11785f,#55b99a)}
+.metric.good .mi{color:#16836a;background:linear-gradient(145deg,#e5f5ed,#f6fbf8);border-color:#d9eee4}
+.metric.good strong{color:#14775f}
+.metric.good:after{background:radial-gradient(circle at 35% 65%,rgba(22,131,106,.13),rgba(22,131,106,.025) 62%,transparent 64%)}
+.metric.warn:before{background:linear-gradient(90deg,#a96b19,#e2b45f)}
+.metric.warn .mi{color:#a86b18;background:linear-gradient(145deg,#fbf0df,#fffaf2);border-color:#f1e5d2}
+.metric.warn strong{color:#9a641b}
+.metric.warn:after{background:radial-gradient(circle at 35% 65%,rgba(190,133,48,.15),rgba(190,133,48,.025) 62%,transparent 64%)}
+.metric.danger:before{background:linear-gradient(90deg,#a84350,#df858b)}
+.metric.danger .mi{color:#b64c56;background:linear-gradient(145deg,#fbe9eb,#fff7f7);border-color:#f1dfe1}
+.metric.danger strong{color:#a94750}
+.metric.danger:after{background:radial-gradient(circle at 35% 65%,rgba(182,76,86,.13),rgba(182,76,86,.025) 62%,transparent 64%)}
+
+/* Primera tarjeta destacada: total global */
+.metric:first-child{
+  color:#fff;border:0;background:linear-gradient(125deg,#0b2e4b 0%,#105678 62%,#147f98 100%);
+  box-shadow:0 11px 27px rgba(8,49,76,.19);
+}
+.metric:first-child:before{height:100%;width:4px;right:auto;background:linear-gradient(180deg,#52bfd0,#a4e1e5)}
+.metric:first-child:after{
+  right:-33px;top:-70px;width:230px;height:230px;
+  background:radial-gradient(circle at 35% 65%,rgba(255,255,255,.15),rgba(255,255,255,.035) 62%,transparent 64%);
+}
+.metric:first-child label{color:#d4e7ef}
+.metric:first-child .mi{
+  color:#e8f7fb;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.2);box-shadow:none;
+}
+.metric:first-child strong{color:#fff;font-size:42px}
+.metric:first-child small{color:#c0d9e3}
+.metric:first-child .metric-head:after{
+  content:"TOTAL";position:absolute;right:58px;top:14px;
+  color:rgba(255,255,255,.34);font-size:9px;font-weight:800;letter-spacing:.16em;
+}
+
+/* Indicador de contexto inferior, sin inventar tendencias ni porcentajes */
+.metric small:before{
+  content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+  margin:0 7px 1px 0;background:#9aabb3;
+}
+.metric.good small:before{background:#48a88a}
+.metric.warn small:before{background:#d5a34d}
+.metric.danger small:before{background:#d77a82}
+
+@media(max-width:1150px){
+ .metrics{gap:11px}.metric{min-height:148px;padding:16px}
+ .metric strong{font-size:33px}
+}
+@media(max-width:600px){
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .metric{min-height:137px;padding:13px;border-radius:14px}
+ .metric .mi{width:36px;height:36px;border-radius:11px}
+ .metric strong{font-size:30px;margin-top:12px}
+ .metric:first-child strong{font-size:33px}
+ .metric label{font-size:10px}
+ .metric small{font-size:9px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand"><div><b>◜ ISONet</b><small>CORPORATION</small></div></div><nav class="nav">
+<div class="nt">OPERACIONES</div><div class="ni"><i>♙</i><span>Personal</span></div><div class="ni"><i>▤</i><span>Tareas y órdenes de trabajo</span></div><div class="sep"></div>
+<div class="nt">GESTIÓN LOGÍSTICA</div><div class="ni"><i>⌂</i><span>Almacén e inventario</span></div><div class="sep"></div>
+<div class="nt">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="ni"><i>▣</i><span>Proveedores</span></div><div class="ni"><i>▤</i><span>Facturación</span></div><div class="ni"><i>▱</i><span>Cobranza</span></div><div class="sep"></div>
+<div class="nt">CONSULTAS Y CONTROL</div><div class="ni"><i>▥</i><span>Reportes</span></div><div class="ni"><i>♧</i><span>Centro de actividad</span></div><div class="sep"></div>
+<div class="nt">ADMINISTRACIÓN DEL SISTEMA</div><div class="ni"><i>▤</i><span>Empresas</span></div><div class="ni"><i>♙</i><span>Usuarios y permisos</span></div><div class="ni active"><i>⬡</i><span>Auditoría</span></div><div class="ni"><i>⚙</i><span>Configuración</span></div><div class="ni"><i>⌁</i><span>Estado de la plataforma</span></div>
+</nav></aside>
+<main class="main"><header class="top"><div><div class="crumb">H-ISP</div><strong>Auditoría</strong></div><div class="account"><span>♧</span><div class="avatar">AG</div><div><b style="font-size:11px">desarrolladorcotas</b><small>Administrador general</small></div></div></header>
+<div class="content">
+<div class="head"><div><div class="eyebrow">Administración del sistema / Trazabilidad</div><h1>Auditoría</h1><p>Consulta y revisa las acciones realizadas en H-ISP. Cada evento conserva quién ejecutó la acción, cuándo ocurrió, desde dónde y qué información fue modificada.</p></div><button class="btn" id="exportBtn">⇩ Exportar registros</button></div>
+<section class="metrics">
+<article class="metric"><div class="metric-head"><label>Eventos registrados</label><span class="mi">▤</span></div><strong id="mTotal">93</strong><small>Registros de auditoría disponibles</small></article>
+<article class="metric good"><div class="metric-head"><label>Accesos y autenticación</label><span class="mi">↗</span></div><strong>80</strong><small>Inicios y cierres de sesión, verificaciones</small></article>
+<article class="metric warn"><div class="metric-head"><label>Eventos administrativos</label><span class="mi">⚙</span></div><strong>13</strong><small>Usuarios, empresas y configuración</small></article>
+<article class="metric danger"><div class="metric-head"><label>Eventos críticos</label><span class="mi">!</span></div><strong>2</strong><small>Requieren revisión por un administrador</small></article>
+</section>
+<section class="panel">
+<div class="panel-head"><div><h2>Actividad por categoría</h2><p>Selecciona una categoría para filtrar el registro de auditoría.</p></div><div class="range"><button class="active" data-range="all">Todo</button><button data-range="today">Hoy</button><button data-range="7">7 días</button><button data-range="30">30 días</button></div></div>
+<div class="categories">
+<button class="cat selected" data-category=""><span class="cat-icon">▤</span><span><strong>93</strong><small>Todos los eventos</small></span></button>
+<button class="cat" data-category="auth"><span class="cat-icon">↗</span><span><strong>80</strong><small>Accesos y autenticación</small></span></button>
+<button class="cat" data-category="users"><span class="cat-icon">♙</span><span><strong>0</strong><small>Administración de usuarios</small></span></button>
+<button class="cat" data-category="companies"><span class="cat-icon">▣</span><span><strong>2</strong><small>Gestión de empresas</small></span></button>
+<button class="cat" data-category="web"><span class="cat-icon">▦</span><span><strong>10</strong><small>Actividad de plataforma web</small></span></button>
+<button class="cat" data-category="mobile"><span class="cat-icon">▯</span><span><strong>0</strong><small>Actividad de aplicación móvil</small></span></button>
+<button class="cat" data-category="inventory"><span class="cat-icon">⌂</span><span><strong>0</strong><small>Movimientos y operaciones</small></span></button>
+<button class="cat" data-category="modules"><span class="cat-icon">▧</span><span><strong>1</strong><small>Actividad de módulos empresariales</small></span></button>
+</div>
+<div class="filter-area">
+<div class="filters">
+<div class="search"><span>⌕</span><input class="control" id="query" placeholder="Buscar evento, usuario, IP o entidad..."></div>
+<select class="control" id="type"><option value="">Todos los eventos</option><option>Inicio de sesión</option><option>Cierre de sesión</option><option>Creación</option><option>Actualización</option><option>Desactivación</option><option>Acceso denegado</option></select>
+<select class="control" id="severity"><option value="">Todas las severidades</option><option>Informativo</option><option>Advertencia</option><option>Crítico</option></select>
+<select class="control" id="company"><option value="">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>ISONET S.A.C.</option></select>
+<button class="btn" id="columnsBtn">☷ Columnas⌄</button>
+</div>
+<div class="column-menu" id="columnMenu">
+  <div class="column-menu-head"><strong>Columnas visibles</strong><button class="btn" id="resetColumns">Restablecer</button></div>
+  <div class="column-options">
+    <label><input type="checkbox" data-col="event" checked> Evento</label>
+    <label><input type="checkbox" data-col="id" checked> ID de evento</label>
+    <label><input type="checkbox" data-col="actor" checked> Usuario / actor</label>
+    <label><input type="checkbox" data-col="email"> Correo</label>
+    <label><input type="checkbox" data-col="company" checked> Empresa</label>
+    <label><input type="checkbox" data-col="module" checked> Módulo</label>
+    <label><input type="checkbox" data-col="entity"> Entidad afectada</label>
+    <label><input type="checkbox" data-col="record"> Registro relacionado</label>
+    <label><input type="checkbox" data-col="date" checked> Fecha y hora</label>
+    <label><input type="checkbox" data-col="ip" checked> Dirección IP</label>
+    <label><input type="checkbox" data-col="device"> Dispositivo / origen</label>
+    <label><input type="checkbox" data-col="severity" checked> Severidad</label>
+    <label><input type="checkbox" data-col="result" checked> Resultado</label>
+    <label><input type="checkbox" data-col="duration"> Duración</label>
+    <label><input type="checkbox" data-col="correlation"> ID de solicitud</label>
+  </div>
+</div>
+</div>
+<div style="padding:0 18px 10px;color:#82919a;font-size:10px">Vista ampliada del registro: puedes elegir las columnas visibles y desplazarte horizontalmente para consultar todos los campos disponibles.</div>
+<div class="table-wrap"><table><thead><tr>
+<th data-col="event">Evento</th><th data-col="id">ID de evento</th><th data-col="actor">Usuario / actor</th><th data-col="email">Correo</th><th data-col="company">Empresa</th><th data-col="module">Módulo</th><th data-col="entity">Entidad afectada</th><th data-col="record">Registro relacionado</th><th data-col="date">Fecha y hora</th><th data-col="ip">Dirección IP</th><th data-col="device">Dispositivo / origen</th><th data-col="severity">Severidad</th><th data-col="result">Resultado</th><th data-col="duration">Duración</th><th data-col="correlation">ID de solicitud</th>
+</tr></thead><tbody id="rows"></tbody></table></div>
+<div class="footer"><span id="count">Mostrando eventos de demostración</span><div class="pagination"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>›</button></div></div>
+</section>
+
+</div></main></div>
+<div class="drawer-bg" id="shade"></div><aside class="drawer" id="drawer"><div class="drawer-head"><div><h3>Detalle del evento</h3><p>Información completa del registro de auditoría</p></div><button class="btn" id="close">✕</button></div><div class="drawer-body" id="detail"></div><div class="drawer-foot"><button class="btn" id="close2">Cerrar</button></div></aside>
+<script>
+const events=[
+{id:"AUD-0093",category:"auth",title:"Inicio de sesión correcto",type:"Inicio de sesión",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"13 dic. 2026 · 09:42:18",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Sesión de usuario",module:"Autenticación",record:"USR-0001 / SES-4821",duration:"184 ms",correlation:"REQ-7F3A91",description:"El usuario inició sesión correctamente en la plataforma web.",changes:"Método: correo y contraseña\\nResultado: autenticación correcta\\nSesión: creada"},
+{id:"AUD-0092",category:"companies",title:"Actualización de datos de empresa",type:"Actualización",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"13 dic. 2026 · 09:15:04",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Advertencia",result:"Correcto",entity:"Empresa · COTAS PERÚ S.A.C.",module:"Empresas",record:"EMP-0001",duration:"326 ms",correlation:"REQ-7F3A8C",description:"Se modificaron datos de identificación de la empresa.",changes:"Campo: nombre comercial\\nValor anterior: COTAS\\nValor nuevo: COTAS PERÚ"},
+{id:"AUD-0091",category:"web",title:"Modificación de configuración",type:"Actualización",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"13 dic. 2026 · 08:58:31",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Configuración de plataforma",module:"Configuración",record:"CFG-GENERAL",duration:"241 ms",correlation:"REQ-7F3A72",description:"Se actualizó un parámetro de configuración de la plataforma.",changes:"Parámetro: configuración general\\nAcción: actualización"},
+{id:"AUD-0090",category:"auth",title:"Cierre de sesión",type:"Cierre de sesión",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"12 dic. 2026 · 18:21:10",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Sesión de usuario",module:"Autenticación",record:"USR-0001 / SES-4821",duration:"184 ms",correlation:"REQ-7F3A91",description:"El usuario cerró su sesión.",changes:"Sesión: finalizada\\nToken: invalidado"},
+{id:"AUD-0089",category:"auth",title:"Intento de acceso denegado",type:"Acceso denegado",user:"Usuario no identificado",email:"—",initials:"?",company:"No determinada",date:"12 dic. 2026 · 17:45:02",ip:"181.65.20.***",origin:"Plataforma web · Navegador",severity:"Crítico",result:"Denegado",entity:"Autenticación",module:"Autenticación",record:"AUTH-ATTEMPT-0089",duration:"96 ms",correlation:"REQ-7F39E1",description:"Se rechazó un intento de autenticación por credenciales no válidas.",changes:"Resultado: denegado\\nMotivo: credenciales no válidas\\nNo se creó sesión"},
+{id:"AUD-0088",category:"modules",title:"Emisión de documento",type:"Creación",user:"María Fernanda Rojas",email:"m.rojas@cotasperu.com",initials:"MR",company:"COTAS PERÚ S.A.C.",date:"12 dic. 2026 · 16:12:43",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Módulo de facturación",module:"Facturación",record:"DOC-0001",duration:"512 ms",correlation:"REQ-7F39B4",description:"Se registró una operación del módulo empresarial.",changes:"Operación: emisión\\nEstado: registrado"},
+{id:"AUD-0087",category:"auth",title:"Verificación de identidad",type:"Inicio de sesión",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"12 dic. 2026 · 15:04:16",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Autenticación",module:"Autenticación",record:"AUTH-ATTEMPT-0089",duration:"96 ms",correlation:"REQ-7F39E1",description:"Se completó la verificación de identidad.",changes:"Verificación: correcta"},
+{id:"AUD-0086",category:"companies",title:"Registro de empresa",type:"Creación",user:"Administrador General",email:"desarrolladorcotas@gmail.com",initials:"AG",company:"COTAS PERÚ S.A.C.",date:"10 dic. 2026 · 15:54:13",ip:"190.12.45.***",origin:"Plataforma web · Chrome / Windows",severity:"Informativo",result:"Correcto",entity:"Empresa · COTAS PERÚ S.A.C.",module:"Empresas",record:"EMP-0001",duration:"326 ms",correlation:"REQ-7F3A8C",description:"Se registró una empresa en H-ISP.",changes:"Acción: creación\\nEstado inicial: activa"}
+];
+let category="",selected=null;
+const $=id=>document.getElementById(id);
+function severityTag(s){return `<span class="tag ${s==="Crítico"?"critical":s==="Advertencia"?"warn":"info"}">${s}</span>`}
+function render(){let q=$("query").value.toLowerCase(),t=$("type").value,s=$("severity").value,c=$("company").value;let list=events.filter(e=>(!category||e.category===category)&&(!q||[e.id,e.title,e.user,e.email,e.ip,e.entity,e.module].join(" ").toLowerCase().includes(q))&&(!t||e.type===t)&&(!s||e.severity===s)&&(!c||e.company===c));$("rows").innerHTML=list.map(e=>`<tr onclick="showDetail('${e.id}')">
+<td data-col="event"><div class="event-title">${e.title}</div><div class="event-code">${e.type}</div></td>
+<td data-col="id">${e.id}</td>
+<td data-col="actor"><div class="actor"><span class="avatar">${e.initials}</span>${e.user}</div></td>
+<td data-col="email">${e.email}</td><td data-col="company">${e.company}</td><td data-col="module">${e.module||"—"}</td><td data-col="entity">${e.entity}</td><td data-col="record">${e.record||"—"}</td><td data-col="date">${e.date}</td><td data-col="ip">${e.ip}</td><td data-col="device">${e.origin}</td><td data-col="severity">${severityTag(e.severity)}</td><td data-col="result"><span class="tag ${e.result==="Correcto"?"success":"critical"}">${e.result}</span></td><td data-col="duration">${e.duration||"—"}</td><td data-col="correlation">${e.correlation||"—"}</td></tr>`).join("")||`<tr><td colspan="15" style="text-align:center;padding:35px;color:#84929a">No hay eventos que coincidan con los filtros.</td></tr>`;$("count").textContent=`Mostrando ${list.length} de 93 eventos de demostración · Desplaza horizontalmente para consultar todas las columnas`;$("mTotal").textContent="93";applyColumns()}
+function showDetail(id){selected=events.find(e=>e.id===id);let e=selected;$("detail").innerHTML=`<div class="event-banner"><small>${e.id} · ${e.date}</small><h3>${e.title}</h3><p>${e.description}</p><div style="margin-top:12px">${severityTag(e.severity)} <span class="tag ${e.result==="Correcto"?"success":"critical"}">${e.result}</span></div></div><section class="detail-sec"><h4>Datos del evento</h4><div class="detail-grid"><div><span>Tipo de evento</span><strong>${e.type}</strong></div><div><span>Categoría</span><strong>${e.category}</strong></div><div><span>Identificador</span><strong>${e.id}</strong></div><div><span>Entidad afectada</span><strong>${e.entity}</strong></div></div></section><section class="detail-sec"><h4>Actor y contexto</h4><div class="detail-grid"><div><span>Usuario</span><strong>${e.user}</strong></div><div><span>Correo</span><strong>${e.email}</strong></div><div><span>Empresa</span><strong>${e.company}</strong></div><div><span>Dirección IP</span><strong>${e.ip}</strong></div><div style="grid-column:1/-1"><span>Origen / dispositivo</span><strong>${e.origin}</strong></div></div></section><section class="detail-sec"><h4>Detalle y cambios</h4><div class="diff">${e.changes}</div></section><section class="detail-sec"><h4>Integridad</h4><div class="detail-grid"><div><span>Marca temporal</span><strong>Servidor H-ISP</strong></div><div><span>Registro</span><strong>Solo lectura</strong></div></div></section>`;$("shade").classList.add("open");$("drawer").classList.add("open")}
+function closeDetail(){$("shade").classList.remove("open");$("drawer").classList.remove("open")}
+["query","type","severity","company"].forEach(id=>$(id).addEventListener(id==="query"?"input":"change",render));
+document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{category=b.dataset.category;document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("selected",x===b));render()});
+document.querySelectorAll(".range button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".range button").forEach(x=>x.classList.toggle("active",x===b));});
+$("close").onclick=closeDetail;$("close2").onclick=closeDetail;$("shade").onclick=closeDetail;
+$("exportBtn").onclick=()=>{const header=["ID","Evento","Tipo","Usuario","Empresa","Fecha","IP","Severidad","Resultado"];const csv=[header,...events.map(e=>[e.id,e.title,e.type,e.user,e.company,e.date,e.ip,e.severity,e.result])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="auditoria_hisp_demo.csv";a.click();URL.revokeObjectURL(a.href)};
+$("rows").addEventListener("click",()=>{});
+function applyColumns(){document.querySelectorAll("[data-col]").forEach(el=>{let key=el.dataset.col;let checkbox=document.querySelector(`.column-options input[data-col="${key}"]`);if(checkbox)el.style.display=checkbox.checked?"":"none"})}
+$("columnsBtn").onclick=(ev)=>{ev.stopPropagation();$("columnMenu").classList.toggle("open")};
+$("columnMenu").addEventListener("click",ev=>ev.stopPropagation());
+document.addEventListener("click",ev=>{if(!$("columnMenu").contains(ev.target)&&ev.target!==$("columnsBtn"))$("columnMenu").classList.remove("open")});
+document.querySelectorAll(".column-options input").forEach(cb=>cb.addEventListener("change",applyColumns));
+$("resetColumns").onclick=()=>{document.querySelectorAll(".column-options input").forEach(cb=>cb.checked=["event","id","actor","company","module","date","ip","severity","result"].includes(cb.dataset.col));applyColumns()};
+render();
+</script>
+</body></html>

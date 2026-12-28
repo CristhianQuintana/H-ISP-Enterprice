@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centro de actividad · H-ISP</title>
+<style>
+:root{--navy:#123d53;--navy2:#0d3046;--teal:#168f91;--teal2:#20aaa4;--bg:#f2f6f8;--line:#e4ebee;--muted:#7b8b95;--text:#203746;--white:#fff;--blue:#3186b8;--green:#159a83;--amber:#d39b35;--purple:#8064b7;--rose:#c96576;--shadow:0 12px 34px rgba(21,55,72,.09)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);font-size:14px}.app{max-width:1600px;margin:auto;min-height:100vh}.top{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px}.brand{font-weight:850;letter-spacing:.12em;color:var(--navy);font-size:17px}.brand small{display:block;font-size:9px;color:#8a9aa2;letter-spacing:.2em;margin-top:2px}.topright{display:flex;align-items:center;gap:18px;color:#657782}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e4f3f2;color:#147f80;font-weight:800}.layout{display:grid;grid-template-columns:218px 1fr;min-height:calc(100vh - 66px)}aside{background:linear-gradient(165deg,#102d48,#0b243b);color:#d7e5ec;padding:25px 14px}.sidehead{font-size:10px;letter-spacing:.15em;color:#88a7b8;font-weight:800;padding:0 12px 12px}.nav{padding:12px;border-radius:9px;margin:3px 0;color:#c5d5df;display:flex;gap:11px;align-items:center}.nav.active{background:linear-gradient(90deg,rgba(32,170,164,.25),rgba(255,255,255,.08));color:white;border:1px solid rgba(90,210,201,.18)}.nav .ico{width:18px;text-align:center;font-size:16px}.main{padding:28px 30px 40px;min-width:0}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}.eyebrow{font-size:10px;font-weight:850;letter-spacing:.17em;color:var(--teal);text-transform:uppercase;margin-bottom:8px}.pagehead h1{font-size:29px;margin:0 0 6px;letter-spacing:-.04em;color:#18394d}.sub{color:#7e8e97;font-size:13px}.actions{display:flex;gap:9px}.btn{border:1px solid #dce6e9;background:#fff;border-radius:10px;padding:10px 15px;font-weight:700;color:#415966;cursor:pointer;transition:.18s}.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #173d5314}.btn.primary{background:linear-gradient(110deg,var(--navy),var(--teal));border:0;color:#fff;box-shadow:0 7px 17px #168f912c}.btn.small{padding:7px 10px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:15px 17px;position:relative;overflow:hidden}.stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}.statlabel{font-size:11px;color:#82919a;font-weight:650}.statrow{display:flex;align-items:end;justify-content:space-between;margin-top:8px}.statnum{font-size:27px;line-height:1;font-weight:850;letter-spacing:-.04em;color:#1c3b4e}.statnote{font-size:10px;color:#91a0a7;margin-top:6px}.staticon{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,white);display:grid;place-items:center;color:var(--accent);font-size:16px}.toolbar{background:white;border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;align-items:center;gap:10px;margin-bottom:15px;flex-wrap:wrap}.search{flex:1;min-width:220px;position:relative}.search input{padding-left:36px}.search span{position:absolute;left:13px;top:10px;color:#8a9ba4}.control,input,select,textarea{font:inherit;color:var(--text);border:1px solid #dce5e8;border-radius:9px;background:#fff;padding:10px 12px;outline:none}.control:focus,input:focus,select:focus,textarea:focus{border-color:#51aaa7;box-shadow:0 0 0 3px #168f9116}.toolbar select{min-width:145px}.views{display:flex;background:#f1f5f6;padding:3px;border-radius:10px;gap:2px}.views button{border:0;background:transparent;padding:8px 12px;border-radius:8px;color:#74858e;font-weight:700;cursor:pointer}.views button.active{background:white;color:#147f80;box-shadow:0 2px 7px #173d5312}.content{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;align-items:start}.calendarcard,.detailcard,.agendaCard{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 16px #173d5305}.calhead{padding:17px 19px;border-bottom:1px solid #edf1f3;display:flex;align-items:center;justify-content:space-between;gap:15px}.month{display:flex;align-items:center;gap:13px}.month h2{font-size:18px;margin:0;color:#203e50}.month small{display:block;color:#8998a0;font-size:11px;margin-top:3px}.arrows{display:flex;gap:5px}.arrow{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:#59707c}.calgrid{padding:0 17px 17px}.calendarcard{width:100%}.calhead{min-height:76px}.days{border-bottom:1px solid #f0f3f4}.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.weekdays div{text-align:center;padding:14px 0 10px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#91a0a7;text-transform:uppercase}.day{min-height:132px;border-top:1px solid #edf1f3;border-left:1px solid #f0f3f4;padding:8px 7px;cursor:pointer;transition:.15s;position:relative}.day:nth-child(7n){border-right:1px solid #f0f3f4}.day:hover{background:#f7fbfb}.day.muted{background:#fafcfc;color:#b7c0c5}.day.selected{background:#eef8f7;box-shadow:inset 0 0 0 1.5px #48aaa5}.day.today .date{background:var(--navy);color:#fff}.date{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;font-weight:750;font-size:11px;color:#526b78;margin-bottom:5px}.event{font-size:9px;line-height:1.25;padding:5px 6px;border-radius:5px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 10%,white);color:#3f5967;font-weight:650}.more{font-size:9px;color:#168b8a;padding:3px 5px;font-weight:800}.legend{display:flex;gap:14px;flex-wrap:wrap;padding:12px 19px;border-top:1px solid #edf1f3;color:#788a93;font-size:10px}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px}.detailcard{position:relative;top:auto;overflow:hidden;grid-column:1/-1}.detailhead{padding:17px 17px 14px;background:linear-gradient(125deg,#123d53,#176d75);color:white}.detailhead .kicker{font-size:9px;letter-spacing:.14em;font-weight:850;color:#a9dcda}.detailhead h3{font-size:17px;margin:6px 0 4px}.detailhead p{font-size:11px;color:#d1e4e8;margin:0}.detailbody{padding:14px}.daycount{font-size:11px;color:#82929a;margin-bottom:10px}.item{border:1px solid #e8eef0;border-radius:10px;padding:11px;margin-bottom:8px;cursor:pointer;transition:.15s}.item:hover,.item.chosen{border-color:#8dcac5;background:#f6fbfa}.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:center}.itemtitle{font-weight:800;font-size:11px;color:#2b4656}.time{font-size:10px;color:#83939b;white-space:nowrap}.meta{font-size:10px;color:#85949b;margin-top:5px}.tag{font-size:9px;font-weight:800;padding:4px 7px;border-radius:20px;display:inline-block;margin-top:8px;background:#eef5f5;color:#527078}.tag.pending{background:#fff5e5;color:#a77b2d}.tag.overdue{background:#fff0f1;color:#b65362}.tag.done{background:#e9f7f2;color:#16836d}.detailsection{border-top:1px solid #edf1f3;padding:13px 0 0;margin-top:12px}.detailsection h4{font-size:11px;margin:0 0 10px}.kv{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin:8px 0;font-size:10px}.kv span:first-child{color:#8b9aa1}.kv span:last-child{font-weight:700;color:#425d6a}.detailactions{display:flex;gap:7px;margin-top:14px}.detailactions .btn{flex:1;padding:8px 6px;font-size:10px}.agenda-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.agenda-list .item{margin:0;padding:13px 14px;border-radius:11px;border-left:4px solid var(--event-color,#3186b8);animation:rise .18s ease}.agenda-list .itemtop{align-items:flex-start}.agenda-list .itemtitle{font-size:12px}.agenda-list .meta{font-size:11px}.agenda-list .item .tag{margin-top:9px}.empty{padding:30px 12px;text-align:center;color:#8c9aa1;font-size:11px}.empty strong{display:block;color:#506a77;margin-bottom:5px}.listview{display:none}.agendaCard{padding:17px}.agendaTitle{font-size:14px;font-weight:800;margin-bottom:14px}.agendaRow{display:grid;grid-template-columns:90px 1fr auto;gap:13px;padding:13px 4px;border-top:1px solid #edf1f3;align-items:center}.agendaDate{font-size:11px;font-weight:800;color:#536c78}.agendaDesc strong{display:block;font-size:12px}.agendaDesc small{color:#8998a0;font-size:10px}.modalback{position:fixed;inset:0;background:#102b3c75;backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.modalback.show{display:flex}.modal{width:min(720px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:17px;box-shadow:0 25px 80px #061d2c55;animation:rise .22s ease}.modalhead{padding:20px 23px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modalhead h2{font-size:19px;margin:0}.close{border:0;background:#f1f5f6;border-radius:8px;width:33px;height:33px;cursor:pointer;font-size:18px}.modalbody{padding:20px 23px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:11px;font-weight:750;color:#526a76}.field input,.field select,.field textarea{width:100%}.field textarea{min-height:76px;resize:vertical}.checkrow{display:flex;align-items:center;gap:8px;font-size:11px;color:#657b85}.modalfoot{padding:14px 23px;border-top:1px solid var(--line);display:flex;justify-content:space-between}.toast{position:fixed;bottom:22px;right:22px;background:#123d53;color:#fff;padding:12px 17px;border-radius:10px;box-shadow:var(--shadow);display:none;z-index:30;font-size:12px}.toast.show{display:block;animation:rise .2s ease}@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@media(max-width:1150px){.content{grid-template-columns:minmax(0,1fr)}.day{min-height:94px}.event{font-size:8px}}@media(max-width:900px){.layout{grid-template-columns:1fr}aside{display:none}.main{padding:20px}.content{grid-template-columns:1fr}.detailcard{position:static}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.top{padding:0 15px}.main{padding:16px 12px}.pagehead{display:block}.actions{margin-top:14px}.stats{gap:8px}.stat{padding:12px}.toolbar{align-items:stretch}.toolbar select{flex:1;min-width:120px}.views{width:100%;justify-content:space-between}.views button{flex:1;padding:8px 5px;font-size:10px}.calhead{padding:13px}.calgrid{padding:0 7px 10px}.day{min-height:73px;padding:4px}.event{padding:3px;font-size:7px}.weekdays div{font-size:8px}.date{width:21px;height:21px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.agendaRow{grid-template-columns:65px 1fr}.agendaRow .tag{grid-column:2}.pagehead h1{font-size:25px}}
+
+.day-agenda{padding:8px 4px 18px;animation:rise .2s ease}
+.day-agenda-head{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 18px;border-bottom:1px solid #edf1f3;gap:12px}
+.day-agenda-date{font-size:19px;font-weight:850;letter-spacing:-.03em;color:#203e50}
+.day-agenda-summary{font-size:11px;color:#8a9aa2;margin-top:4px}
+.day-agenda-count{border-radius:20px;background:#edf7f6;color:#187e7c;padding:7px 11px;font-size:10px;font-weight:800;white-space:nowrap}
+.day-timeline{position:relative;padding:12px 8px 5px}
+.day-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:15px;min-height:76px;position:relative}
+.day-time{font-size:11px;font-weight:750;color:#71858f;text-align:right;padding:15px 0 0}
+.day-event-wrap{border-left:1px solid #e8eef0;padding:5px 0 15px 18px;position:relative}
+.day-event-wrap:before{content:"";position:absolute;left:-5px;top:18px;width:9px;height:9px;border-radius:50%;background:var(--event-color);box-shadow:0 0 0 4px color-mix(in srgb,var(--event-color) 12%,white)}
+.day-event-card{border:1px solid #e7edef;border-left:4px solid var(--event-color);border-radius:12px;background:linear-gradient(110deg,color-mix(in srgb,var(--event-color) 7%,white),#fff 55%);padding:13px 15px;cursor:pointer;transition:.18s;display:flex;justify-content:space-between;gap:15px;align-items:center}
+.day-event-card:hover,.day-event-card.selected{border-color:color-mix(in srgb,var(--event-color) 45%,#e7edef);box-shadow:0 7px 20px #173d530d;transform:translateY(-1px)}
+.day-event-title{font-size:12px;font-weight:850;color:#294657}
+.day-event-meta{font-size:10px;color:#81929a;margin-top:5px}
+.day-event-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.day-event-card .tag{margin:0}
+.day-detail{margin:0 0 13px 97px;padding:14px 16px;border:1px solid #dcebea;border-radius:12px;background:#f8fcfb;animation:rise .18s ease}
+.day-detail .detailsection{border:0;padding:0;margin:0}
+.day-detail .detailactions{margin-top:12px}
+.day-empty{margin:20px 8px;padding:35px 15px;text-align:center;border:1px dashed #d8e4e7;border-radius:14px;color:#81929a;background:#fbfdfd;font-size:12px}
+.day-empty strong{display:block;color:#3d5968;margin-bottom:5px;font-size:13px}
+@media(max-width:600px){.day-agenda-head{align-items:flex-start}.day-agenda-date{font-size:16px}.day-row{grid-template-columns:55px minmax(0,1fr);gap:9px}.day-time{font-size:10px}.day-event-wrap{padding-left:13px}.day-event-card{display:block;padding:11px}.day-event-right{margin-top:8px;justify-content:space-between}.day-detail{margin-left:64px}}
+
+
+.scheduler-modal{width:min(980px,100%);max-height:94vh;display:flex;flex-direction:column}
+.scheduler-modal .modalhead{padding:19px 25px 16px;flex-shrink:0}
+.modal-subtitle{font-size:11px;color:#87969d;margin:5px 0 0}
+.scheduler-modal .modalbody{padding:5px 25px 20px;overflow:auto}
+.form-section{padding:18px 0 20px;border-bottom:1px solid #edf1f2}
+.form-section.last{border-bottom:0}
+.form-section-title{display:flex;align-items:center;gap:11px;margin-bottom:15px}
+.section-number{width:34px;height:34px;border-radius:10px;background:#eaf6f4;color:#168b88;display:grid;place-items:center;font-size:11px;font-weight:900}
+.form-section-title strong{display:block;color:#294656;font-size:13px}
+.form-section-title small{display:block;color:#8a999f;font-size:10px;margin-top:3px}
+.scheduler-modal .formgrid{gap:12px 15px}
+.scheduler-modal .field{gap:5px}
+.scheduler-modal .field label{font-size:10px}
+.scheduler-modal input:not([type=checkbox]),.scheduler-modal select,.scheduler-modal textarea{padding:9px 11px;font-size:12px;border-radius:9px}
+.scheduler-modal textarea{min-height:65px}
+.field-help{font-size:10px;color:#8b999f;line-height:1.45}
+.recipient-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:3px}
+.recipient{display:flex;align-items:center;gap:9px;border:1px solid #e5edef;border-radius:9px;padding:9px 11px;cursor:pointer;background:#fff}
+.recipient:has(input:checked){border-color:#69bcb4;background:#f1faf8}
+.recipient input,.channel-option input,.reminder-options input{accent-color:#168e8a}
+.recipient span b{display:block;font-size:11px;color:#345160}
+.recipient span small{display:block;font-size:9px;color:#87979e;margin-top:2px}
+.reminder-options{display:flex;align-items:center;gap:13px;flex-wrap:wrap;background:#f7fafb;border:1px solid #eaf0f1;border-radius:10px;padding:11px 13px;margin-top:12px}
+.reminder-label{font-size:10px;font-weight:800;color:#506975;width:100%}
+.reminder-options label{font-size:10px;color:#637983;display:flex;align-items:center;gap:5px}
+.channel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.channel-option{display:flex;align-items:flex-start;gap:9px;border:1px solid #e4ecee;border-radius:10px;padding:12px 10px;cursor:pointer}
+.channel-option:has(input:checked){border-color:#70bcb6;background:#f2faf9}
+.channel-option input{margin-top:3px}
+.channel-icon{width:29px;height:29px;border-radius:8px;background:#edf5f5;color:#187f80;display:grid;place-items:center;flex-shrink:0}
+.channel-option b{display:block;font-size:10px;color:#345160}
+.channel-option small{display:block;font-size:9px;color:#87979e;line-height:1.4;margin-top:3px}
+.email-subject-wrap{margin-top:10px}
+.scheduler-modal .modalfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-shrink:0;padding:13px 25px}
+.scheduler-modal .modalfoot>div:last-child{display:flex;gap:8px}
+.save-note{font-size:10px;color:#89989e}
+@media(max-width:700px){.scheduler-modal{max-height:96vh}.scheduler-modal .modalhead,.scheduler-modal .modalbody{padding-left:15px;padding-right:15px}.channel-grid{grid-template-columns:1fr}.recipient-list{grid-template-columns:1fr}.scheduler-modal .modalfoot{padding:12px 15px;align-items:flex-start;flex-direction:column}.scheduler-modal .modalfoot>div:last-child{width:100%}.scheduler-modal .modalfoot button{flex:1}}
+
+
+.search-add{position:relative;display:flex;gap:8px}
+.search-add input{flex:1;min-width:0}
+.search-results{display:none;position:absolute;z-index:20;top:calc(100% + 5px);left:0;right:85px;background:#fff;border:1px solid #dfe9eb;border-radius:10px;box-shadow:0 12px 30px #183a4b20;max-height:210px;overflow:auto;padding:5px}
+.search-results.open{display:block}
+.search-result{display:flex;width:100%;flex-direction:column;text-align:left;border:0;background:#fff;border-radius:7px;padding:9px 10px;cursor:pointer}
+.search-result:hover{background:#eff8f7}
+.search-result b{font-size:11px;color:#294858}
+.search-result small,.no-results{font-size:10px;color:#87979e;margin-top:3px}
+.no-results{padding:10px}
+.selected-recipients{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.selected-chip{display:flex;align-items:center;gap:10px;background:#edf8f6;border:1px solid #cce9e4;border-radius:9px;padding:7px 9px}
+.selected-chip b{display:block;font-size:10px;color:#2b5960}
+.selected-chip small{display:block;font-size:9px;color:#789197;margin-top:2px}
+.selected-chip button{border:0;background:transparent;color:#71858c;font-size:16px;cursor:pointer}
+.empty-selection{font-size:10px;color:#9aa7ac;padding:5px 1px}
+.group-target-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0 11px}
+.group-target-head b{display:block;color:#345362;font-size:11px}
+.group-target-head small{display:block;color:#8b999f;font-size:9px;margin-top:3px}
+.group-count{font-size:9px;color:#16847f;background:#eaf7f4;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.group-filters{padding:12px;background:#f8fbfb;border:1px solid #e8eff0;border-radius:10px}
+.group-preview{font-size:10px;color:#607982;background:#f0f7f7;border-radius:8px;padding:9px 11px;margin-top:8px}
+@media(max-width:700px){.search-add{flex-wrap:wrap}.search-add .btn{width:100%}.search-results{right:0;top:48px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">H-ISP<small>GESTIÓN INTEGRAL</small></div><div class="topright"><span>♧</span><span>desarrolladorcotas</span><div class="avatar">AG</div></div></header>
+<div class="layout">
+<aside><div class="sidehead">OPERACIONES</div><div class="nav"><span class="ico">♙</span>Personal</div><div class="nav"><span class="ico">▤</span>Tareas y órdenes de trabajo</div><div class="sidehead" style="margin-top:20px">GESTIÓN LOGÍSTICA</div><div class="nav"><span class="ico">⌂</span>Almacén e inventario</div><div class="sidehead" style="margin-top:20px">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="nav"><span class="ico">▣</span>Proveedores</div><div class="nav"><span class="ico">▤</span>Facturación</div><div class="nav"><span class="ico">▱</span>Cobranza</div><div class="sidehead" style="margin-top:20px">CONSULTAS Y CONTROL</div><div class="nav active"><span class="ico">◷</span>Centro de actividad</div><div class="sidehead" style="margin-top:20px">ADMINISTRACIÓN</div><div class="nav"><span class="ico">⚙</span>Configuración</div></aside>
+<main class="main">
+<div class="pagehead"><div><div class="eyebrow">AGENDA EMPRESARIAL · ORGANIZACIÓN Y SEGUIMIENTO</div><h1>Centro de actividad</h1><div class="sub">Centraliza vencimientos, compromisos y recordatorios de todas las áreas de la empresa.</div></div><div class="actions"><button class="btn" id="todayBtn">Hoy</button><button class="btn primary" id="newBtn">＋ Nuevo recordatorio</button></div></div>
+<section class="stats">
+<div class="stat" style="--accent:#3186b8"><div class="statlabel">ACTIVIDADES DE HOY</div><div class="statrow"><div class="statnum" id="todayCount">08</div><div class="staticon">◷</div></div><div class="statnote">Compromisos programados</div></div>
+<div class="stat" style="--accent:#d39b35"><div class="statlabel">PENDIENTES</div><div class="statrow"><div class="statnum" id="pendingCount">12</div><div class="staticon">◉</div></div><div class="statnote">Requieren seguimiento</div></div>
+<div class="stat" style="--accent:#c96576"><div class="statlabel">VENCIDOS</div><div class="statrow"><div class="statnum" id="overdueCount">03</div><div class="staticon">!</div></div><div class="statnote">Fuera de plazo</div></div>
+<div class="stat" style="--accent:#159a83"><div class="statlabel">COMPLETADOS ESTE MES</div><div class="statrow"><div class="statnum" id="doneCount">24</div><div class="staticon">✓</div></div><div class="statnote">Actividades cerradas</div></div>
+</section>
+<div class="toolbar">
+<div class="search"><span>⌕</span><input id="search" placeholder="Buscar actividad, cliente, proveedor o responsable..."></div>
+<select id="categoryFilter"><option value="all">Todas las categorías</option><option value="service">Vencimientos de servicios</option><option value="contract">Contratos y renovaciones</option><option value="payment">Pagos y obligaciones</option><option value="internal">Actividades internas</option><option value="manual">Recordatorios manuales</option></select>
+<select id="companyFilter"><option value="all">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>ISONet</option><option>G&M Rubí</option></select>
+<div class="views" id="views"><button class="active" data-view="month">Mes</button><button data-view="week">Semana</button><button data-view="day">Día</button></div>
+</div>
+<div class="content" id="calendarLayout">
+<section class="calendarcard" id="calendarCard">
+<div class="calhead"><div class="month"><div class="arrows"><button class="arrow" id="prev">‹</button><button class="arrow" id="next">›</button></div><div><h2 id="monthTitle">Diciembre 2026</h2><small id="monthSubtitle">Vista mensual · Agenda unificada</small></div></div><button class="btn small" id="clearFilters">Limpiar filtros</button></div>
+<div class="calgrid"><div class="weekdays" id="weekdays"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div><div class="days" id="days"></div><div id="dayAgenda" class="day-agenda" style="display:none"></div></div>
+<div class="legend"><span><i class="dot" style="background:#3186b8"></i>Servicios</span><span><i class="dot" style="background:#159a83"></i>Contratos</span><span><i class="dot" style="background:#d39b35"></i>Pagos</span><span><i class="dot" style="background:#8064b7"></i>Internas</span><span><i class="dot" style="background:#c96576"></i>Manuales</span></div>
+</section>
+
+</div>
+</main></div></div>
+<div class="modalback" id="modal"><div class="modal scheduler-modal">
+<div class="modalhead"><div><div class="eyebrow">PROGRAMACIÓN Y NOTIFICACIONES</div><h2>Crear nueva actividad</h2><p class="modal-subtitle">Define qué se hará, quién debe recibirlo y cómo se notificará.</p></div><button class="close" id="closeModal">×</button></div>
+<div class="modalbody"><form id="reminderForm">
+<section class="form-section">
+ <div class="form-section-title"><span class="section-number">01</span><div><strong>Información de la actividad</strong><small>Datos principales y contexto de la programación.</small></div></div>
+ <div class="formgrid">
+  <div class="field full"><label>Asunto / título de la actividad *</label><input id="fTitle" required placeholder="Ej. Reunión de coordinación de mantenimiento de red"></div>
+  <div class="field"><label>Tipo de actividad *</label><select id="fCategory"><option value="manual">Recordatorio manual</option><option value="internal">Actividad interna</option><option value="payment">Pago u obligación</option><option value="contract">Contrato / renovación</option></select></div>
+  <div class="field"><label>Prioridad</label><select id="fPriority"><option value="Normal">Normal</option><option value="Alta">Alta</option><option value="Urgente">Urgente</option><option value="Baja">Baja</option></select></div>
+  <div class="field"><label>Empresa responsable *</label><select id="fCompany"><option>COTAS PERÚ S.A.C.</option><option>ISONet</option><option>G&M Rubí</option></select></div>
+  <div class="field"><label>Área responsable</label><select id="fArea"><option>Administración</option><option>Operaciones</option><option>Área técnica / NOC</option><option>Comercial</option><option>Cobranza</option><option>Logística</option><option>Gerencia</option></select></div>
+  <div class="field full"><label>Descripción e instrucciones</label><textarea id="fDescription" placeholder="Detalla el objetivo, actividades que deben realizarse, documentos necesarios o indicaciones..."></textarea></div>
+ </div>
+</section>
+<section class="form-section">
+ <div class="form-section-title"><span class="section-number">02</span><div><strong>Destinatarios</strong><small>Busca personas concretas o selecciona un grupo completo según el módulo.</small></div></div>
+ <div class="formgrid">
+  <div class="field"><label>Tipo de destinatario *</label><select id="fAudience"><option value="staff">Personal interno</option><option value="client">Clientes</option><option value="supplier">Proveedores</option><option value="external">Persona externa</option></select></div>
+  <div class="field"><label>Modalidad de asignación</label><select id="fRecipientMode"><option value="individual">Personas específicas</option><option value="group">Grupo / segmento</option></select></div>
+  <div class="field full" id="staffPickerWrap">
+   <label>Buscar y agregar personal *</label>
+   <div class="search-add"><input id="staffSearch" autocomplete="off" placeholder="Escribe nombre, apellido, correo, cargo o área..."><button type="button" class="btn small" id="addStaff">Agregar</button><div class="search-results" id="staffResults"></div></div>
+   <div class="selected-recipients" id="selectedStaff"><span class="empty-selection">Aún no has agregado destinatarios.</span></div>
+   <small class="field-help">Busca y agrega uno o varios colaboradores. La búsqueda debe consultar el directorio de usuarios y permisos del sistema.</small>
+  </div>
+  <div class="field full" id="externalTargetWrap" style="display:none"><label id="externalTargetLabel">Buscar destinatario</label><input id="fTarget" placeholder="Buscar por nombre, código, documento o correo"><small class="field-help">La búsqueda se conectará al directorio del módulo seleccionado.</small></div>
+  <div class="field full" id="groupTargetWrap" style="display:none">
+   <div class="group-target-head"><div><b id="groupTargetTitle">Definir grupo destinatario</b><small id="groupTargetHelp">Selecciona los criterios que determinan quién recibirá esta programación.</small></div><span class="group-count" id="groupCount">Vista previa</span></div>
+   <div class="formgrid group-filters" id="groupFilters"></div>
+   <div class="group-preview" id="groupPreview">Configura los criterios para previsualizar el grupo destinatario.</div>
+  </div>
+ </div>
+</section>
+<section class="form-section">
+ <div class="form-section-title"><span class="section-number">03</span><div><strong>Fecha, horario y repetición</strong><small>Configura cuándo ocurre y si debe volver a programarse.</small></div></div>
+ <div class="formgrid">
+  <div class="field"><label>Fecha de inicio *</label><input type="date" id="fDate" required value="2026-12-17"></div>
+  <div class="field"><label>Hora de inicio</label><input type="time" id="fTime" value="09:00"></div>
+  <div class="field"><label>Zona horaria</label><select id="fTimezone"><option value="America/Lima">Lima (UTC-05:00)</option></select></div>
+  <div class="field"><label>Repetición</label><select id="fRepeat"><option value="none">No repetir</option><option value="daily">Todos los días</option><option value="weekly">Cada semana</option><option value="biweekly">Cada 2 semanas</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option><option value="custom">Personalizada</option></select></div>
+  <div class="field" id="repeatUntilWrap" style="display:none"><label>Repetir hasta</label><input type="date" id="fRepeatUntil"></div>
+  <div class="field full"><label class="checkrow"><input type="checkbox" id="fAllDay"> Actividad de todo el día</label></div>
+ </div>
+ <div class="reminder-options"><div class="reminder-label">Programar avisos</div>
+  <label><input type="checkbox" name="lead" value="0"> En el momento de la actividad</label><label class="timed-lead"><input type="checkbox" name="lead" value="10" checked> 10 minutos antes</label><label class="timed-lead"><input type="checkbox" name="lead" value="30"> 30 minutos antes</label><label class="timed-lead"><input type="checkbox" name="lead" value="60"> 1 hora antes</label><label><input type="checkbox" name="lead" value="1440"> 1 día antes</label>
+  <small class="field-help">Los avisos se generarán por los canales seleccionados para cada destinatario. Selecciona uno o varios anticipos.</small>
+ </div>
+</section>
+<section class="form-section">
+ <div class="form-section-title"><span class="section-number">04</span><div><strong>Canales de notificación</strong><small>Elige dónde recibirá el aviso cada destinatario.</small></div></div>
+ <div class="channel-grid">
+  <label class="channel-option"><input type="checkbox" id="chSystem" checked><span class="channel-icon">▣</span><span><b>Dentro del sistema</b><small>Notificación en H-ISP y centro de actividad.</small></span></label>
+  <label class="channel-option"><input type="checkbox" id="chEmail"><span class="channel-icon">✉</span><span><b>Correo electrónico</b><small>Enviar invitación y recordatorios al correo registrado.</small></span></label>
+ </div>
+ <div class="field full email-subject-wrap" id="emailSubjectWrap" style="display:none"><label>Asunto del correo</label><input id="fEmailSubject" placeholder="Recordatorio: actividad programada"></div>
+</section>
+<section class="form-section last">
+ <div class="form-section-title"><span class="section-number">05</span><div><strong>Vinculación y segmentación</strong><small>Selecciona el módulo y define a qué registros se aplicará la programación.</small></div></div>
+ <div class="formgrid">
+  <div class="field"><label>Módulo de origen *</label><select id="fModule"><option value="">Sin vinculación</option><option value="clients">Clientes / servicios</option><option value="contracts">Contratos</option><option value="suppliers">Proveedores</option><option value="workorders">Tareas y órdenes de trabajo</option><option value="nodes">Nodos</option><option value="billing">Facturación / cobranza</option></select></div>
+  <div class="field"><label>Aplicar a</label><select id="fScope"><option value="single">Un registro específico</option><option value="filtered">Grupo según filtros</option><option value="all">Todos los registros del módulo</option></select></div>
+  <div class="field full" id="moduleRecordWrap"><label>Buscar registro</label><input id="fReference" placeholder="Buscar por nombre, código, documento o identificador..."><small class="field-help">El buscador consultará los registros del módulo seleccionado.</small></div>
+  <div class="field full" id="moduleFiltersWrap" style="display:none"><div class="group-target-head"><div><b>Filtros del grupo</b><small>Los criterios cambian según el módulo elegido.</small></div></div><div class="formgrid group-filters" id="moduleFilters"></div><div class="group-preview" id="modulePreview">Selecciona criterios para definir el conjunto de registros.</div></div>
+ </div>
+</section>
+</form></div>
+<div class="modalfoot"><div class="save-note">La programación se asignará únicamente a los destinatarios seleccionados.</div><div><button class="btn" id="cancelModal">Cancelar</button><button class="btn primary" id="saveReminder">Guardar programación</button></div></div>
+</div></div>
+<div class="toast" id="toast">Recordatorio creado correctamente.</div>
+<script>
+const colors={service:'#3186b8',contract:'#159a83',payment:'#d39b35',internal:'#8064b7',manual:'#c96576'};
+const labels={service:'Vencimiento de servicio',contract:'Contrato / renovación',payment:'Pago u obligación',internal:'Actividad interna',manual:'Recordatorio manual'};
+let current=new Date(2026,11,17),selected=new Date(2026,11,17),view='month',chosenId=null;
+let events=[
+{id:1,date:'2026-12-17',time:'09:00',title:'Vencimiento de internet · Clínica Central',category:'service',entity:'Clínica Central',company:'COTAS PERÚ S.A.C.',owner:'Área de cobranza',status:'pending',source:'Clientes',desc:'Vencimiento del servicio de internet del cliente. Verificar pago y continuidad del servicio.'},
+{id:2,date:'2026-12-17',time:'10:30',title:'Reunión de coordinación operativa',category:'internal',entity:'Personal técnico',company:'COTAS PERÚ S.A.C.',owner:'Jefatura de operaciones',status:'pending',source:'Recordatorio manual',desc:'Revisar programación de instalaciones y tareas pendientes de la semana.'},
+{id:3,date:'2026-12-17',time:'12:00',title:'Pago de alquiler · Nodo Concepción',category:'payment',entity:'Clemer Hernan Vasquez Guerra',company:'ISONet',owner:'Administración',status:'pending',source:'Nodos',desc:'Verificar el pago mensual del alquiler y registrar el comprobante correspondiente.'},
+{id:4,date:'2026-12-17',time:'15:30',title:'Seguimiento de renovación de contrato',category:'contract',entity:'Distribuidora Central',company:'COTAS PERÚ S.A.C.',owner:'Área comercial',status:'pending',source:'Contratos',desc:'Contactar al cliente para confirmar las condiciones de renovación.'},
+{id:5,date:'2026-12-18',time:'09:00',title:'Vencimiento de servicio · MEGAS',category:'service',entity:'MEGAS',company:'COTAS PERÚ S.A.C.',owner:'Área de cobranza',status:'pending',source:'Clientes',desc:'Revisar estado de cuenta y pago del servicio.'},
+{id:6,date:'2026-12-18',time:'11:00',title:'Entrega de equipos del proveedor',category:'payment',entity:'FibraLux Tech',company:'ISONet',owner:'Almacén',status:'pending',source:'Proveedores',desc:'Confirmar entrega y conformidad de los equipos solicitados.'},
+{id:7,date:'2026-12-20',time:'',title:'Vencimiento de internet · Instituto Adolfo',category:'service',entity:'Instituto Adolfo Viendrich',company:'COTAS PERÚ S.A.C.',owner:'Cobranza',status:'pending',source:'Clientes',desc:'Vencimiento automático proveniente de la ficha del cliente.'},
+{id:8,date:'2026-12-21',time:'14:00',title:'Inspección programada de nodo',category:'internal',entity:'Nodo Norte',company:'ISONet',owner:'Equipo técnico',status:'pending',source:'Recordatorio manual',desc:'Inspección preventiva de infraestructura y registro de evidencias.'},
+{id:9,date:'2026-12-10',time:'10:00',title:'Vencimiento de servicio · Cliente residencial',category:'service',entity:'Cliente residencial',company:'COTAS PERÚ S.A.C.',owner:'Cobranza',status:'overdue',source:'Clientes',desc:'El vencimiento pasó y aún requiere verificación.'},
+{id:10,date:'2026-12-12',time:'09:30',title:'Renovación de contrato de transporte',category:'contract',entity:'Internexa',company:'ISONet',owner:'Administración',status:'overdue',source:'Contratos',desc:'Revisar renovación y condiciones comerciales.'},
+{id:11,date:'2026-12-15',time:'16:00',title:'Presentar informe de operaciones',category:'manual',entity:'Gerencia',company:'COTAS PERÚ S.A.C.',owner:'Jefatura de operaciones',status:'overdue',source:'Recordatorio manual',desc:'Consolidar los indicadores de operación del periodo.'},
+{id:12,date:'2026-12-08',time:'11:00',title:'Revisión de factura del proveedor',category:'payment',entity:'Telefónica',company:'ISONet',owner:'Administración',status:'done',source:'Proveedores',desc:'Factura revisada y conformidad registrada.'},
+{id:13,date:'2026-12-22',time:'09:00',title:'Vencimiento de servicio · Geohidráulica',category:'service',entity:'Geohidráulica',company:'COTAS PERÚ S.A.C.',owner:'Cobranza',status:'pending',source:'Clientes',desc:'Fecha de vencimiento del servicio.'},
+{id:14,date:'2026-12-25',time:'',title:'Vencimiento de servicio · Cliente corporativo',category:'service',entity:'Cliente corporativo',company:'COTAS PERÚ S.A.C.',owner:'Cobranza',status:'pending',source:'Clientes',desc:'Vencimiento automático.'},
+{id:15,date:'2026-12-29',time:'10:00',title:'Reunión de revisión mensual',category:'internal',entity:'Administración',company:'COTAS PERÚ S.A.C.',owner:'Gerencia',status:'pending',source:'Recordatorio manual',desc:'Revisar pendientes y planificación del siguiente mes.'}
+];
+const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>new Intl.DateTimeFormat('es-PE',{weekday:'long',day:'numeric',month:'long'}).format(d);
+const monthFmt=d=>new Intl.DateTimeFormat('es-PE',{month:'long',year:'numeric'}).format(d);
+function filtered(){let cat=document.getElementById('categoryFilter').value,co=document.getElementById('companyFilter').value,q=document.getElementById('search').value.toLowerCase();return events.filter(e=>(cat==='all'||e.category===cat)&&(co==='all'||e.company===co)&&(!q||(e.title+' '+e.entity+' '+e.owner).toLowerCase().includes(q)));}
+function render(){
+ document.getElementById('monthTitle').textContent=view==='day'?fmt(selected):monthFmt(current);
+ document.getElementById('monthSubtitle').textContent=({month:'Vista mensual · Agenda unificada',week:'Vista semanal · Agenda unificada',day:'Agenda del día · Ordenada por hora',list:'Agenda cronológica'})[view];
+ document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ document.getElementById('calendarCard').style.display='block';
+ renderCalendar();
+ if(view==='day')renderDay();
+}
+function renderCalendar(){
+ let days=document.getElementById('days'),weekdays=document.getElementById('weekdays'),dayAgenda=document.getElementById('dayAgenda');
+ days.innerHTML='';
+ if(view==='day'){
+  weekdays.style.display='none';days.style.display='none';dayAgenda.style.display='block';return;
+ }
+ weekdays.style.display='grid';days.style.display='grid';dayAgenda.style.display='none';
+ let first=new Date(current.getFullYear(),current.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(first.getDate()-offset);
+ let count=view==='month'?42:7;
+ if(view==='week'){let s=new Date(selected);s.setDate(s.getDate()-((s.getDay()+6)%7));start=s}
+ for(let i=0;i<count;i++){
+  let d=new Date(start);d.setDate(start.getDate()+i);let k=key(d),ev=filtered().filter(e=>e.date===k),cell=document.createElement('div');
+  cell.className='day'+(d.getMonth()!==current.getMonth()&&view==='month'?' muted':'')+(k===key(selected)?' selected':'')+(k===key(new Date(2026,11,17))?' today':'');
+  cell.innerHTML=`<div class="date">${d.getDate()}</div>`+ev.slice(0,4).map(e=>`<div class="event" style="--c:${colors[e.category]}" title="${e.title}">${e.time?e.time+' · ':''}${e.title}</div>`).join('')+(ev.length>4?`<div class="more">+${ev.length-4} más</div>`:'');
+  cell.onclick=()=>{selected=new Date(d);current=new Date(d.getFullYear(),d.getMonth(),1);chosenId=null;view='day';render()};
+  days.appendChild(cell);
+ }
+}
+function renderDay(){
+ let k=key(selected),ev=filtered().filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+ let box=document.getElementById('dayAgenda');
+ let count=ev.length;
+ box.innerHTML=`<div class="day-agenda-head"><div><div class="day-agenda-date">${fmt(selected)}</div><div class="day-agenda-summary">Programaciones del día · Orden cronológico</div></div><div class="day-agenda-count">${count} ${count===1?'actividad':'actividades'}</div></div>`;
+ if(!count){box.innerHTML+=`<div class="day-empty"><strong>No hay recordatorios para esta fecha</strong>Este día está libre. Puedes agregar una programación con “Nuevo recordatorio”.</div>`;return}
+ let timeline=document.createElement('div');timeline.className='day-timeline';
+ ev.forEach(e=>{
+  let row=document.createElement('div');row.className='day-row';
+  let time=document.createElement('div');time.className='day-time';time.textContent=e.time||'Todo el día';
+  let wrap=document.createElement('div');wrap.className='day-event-wrap';wrap.style.setProperty('--event-color',colors[e.category]);
+  let card=document.createElement('div');card.className='day-event-card'+(chosenId===e.id?' selected':'');
+  card.innerHTML=`<div><div class="day-event-title">${e.title}</div><div class="day-event-meta">${e.entity} · ${e.owner} · ${labels[e.category]}</div></div><div class="day-event-right"><span class="tag ${e.status}">${statusLabel(e.status)}</span><span style="color:#91a0a7;font-size:16px">›</span></div>`;
+  card.onclick=()=>{chosenId=chosenId===e.id?null:e.id;renderDay()};
+  wrap.appendChild(card);
+  if(chosenId===e.id){
+   let detail=document.createElement('div');detail.className='day-detail';detail.innerHTML=`<div class="detailsection"><div class="kv"><span>Origen</span><span>${e.source}</span></div><div class="kv"><span>Empresa</span><span>${e.company}</span></div><div class="kv"><span>Responsable</span><span>${e.owner}</span></div><div class="kv"><span>Relacionado</span><span>${e.entity}</span></div><div class="kv"><span>Descripción</span><span>${e.desc||'Sin descripción adicional'}</span></div><div class="detailactions"><button class="btn small" onclick="openSource(${e.id})">Ver origen</button>${e.status!=='done'?`<button class="btn primary small" onclick="completeEvent(${e.id})">Completar</button>`:''}</div></div>`;
+   wrap.appendChild(detail);
+  }
+  row.append(time,wrap);timeline.appendChild(row);
+ });
+ box.appendChild(timeline);
+}
+function statusLabel(s){return {pending:'Pendiente',overdue:'Vencido',done:'Completado',progress:'En proceso'}[s]||s}
+function renderSelected(e){let target=document.getElementById('selectedDetail');target.innerHTML=`<div class="detailsection"><h4>Detalle de actividad</h4><div class="kv"><span>Categoría</span><span>${labels[e.category]}</span></div><div class="kv"><span>Origen</span><span>${e.source}</span></div><div class="kv"><span>Relacionado</span><span>${e.entity}</span></div><div class="kv"><span>Empresa</span><span>${e.company}</span></div><div class="kv"><span>Responsable</span><span>${e.owner}</span></div><div class="kv"><span>Estado</span><span>${statusLabel(e.status)}</span></div><div class="kv"><span>Destinatarios</span><span>${(e.recipients||[e.entity]).join(', ')}</span></div><div class="kv"><span>Notificaciones</span><span>${(e.channels||[]).join(', ')||'Sin canal'}</span></div><div class="kv"><span>Avisos previos</span><span>${(e.lead||[]).map(x=>x===0?'En el momento':x===1440?'1 día antes':x+' min antes').join(', ')||'Sin avisos previos'}</span></div><div class="kv"><span>Segmentación</span><span>${(e.moduleFilters||e.recipientFilters||[]).join(' · ')||'Sin filtros'}</span></div><div class="meta" style="line-height:1.5;margin-top:10px">${e.desc}</div><div class="detailactions"><button class="btn" onclick="openSource(${e.id})">Ver origen</button>${e.status!=='done'?`<button class="btn primary" onclick="completeEvent(${e.id})">Completar</button>`:''}</div></div>`}
+function renderList(){let rows=document.getElementById('agendaRows'),arr=filtered().sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));rows.innerHTML=arr.map(e=>`<div class="agendaRow"><div class="agendaDate">${new Intl.DateTimeFormat('es-PE',{day:'2-digit',month:'short'}).format(parse(e.date))}<br><span style="font-weight:500;color:#91a0a7">${e.time||'Todo el día'}</span></div><div class="agendaDesc"><strong>${e.title}</strong><small>${e.entity} · ${e.owner} · ${e.source}</small></div><span class="tag ${e.status}">${statusLabel(e.status)}</span></div>`).join('')||'<div class="empty">No hay actividades para los filtros seleccionados.</div>'}
+function completeEvent(id){let e=events.find(x=>x.id===id);if(e){e.status='done';render();toast('Actividad marcada como completada.')}}function openSource(id){let e=events.find(x=>x.id===id);toast('Origen: '+e.source+' · '+e.entity)}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function openModal(){document.getElementById('modal').classList.add('show');document.getElementById('fDate').value=key(selected)}function closeModal(){document.getElementById('modal').classList.remove('show')}
+
+const demoStaff=[
+ {name:'Jorge Paredes',role:'Técnico de campo',area:'Operaciones',email:'jorge@cotasperu.com'},
+ {name:'María Fernández',role:'Administración',area:'Administración',email:'maria@cotasperu.com'},
+ {name:'Carlos Rojas',role:'Especialista NOC',area:'Área técnica / NOC',email:'carlos@cotasperu.com'},
+ {name:'Lucía Torres',role:'Analista de cobranza',area:'Cobranza',email:'lucia@cotasperu.com'},
+ {name:'Pedro Huamán',role:'Técnico de instalaciones',area:'Operaciones',email:'pedro@cotasperu.com'},
+ {name:'Ana Gutiérrez',role:'Asistente comercial',area:'Comercial',email:'ana@cotasperu.com'}
+];
+let selectedStaff=[];
+const segmentFields={
+ staff:[['area','Área','Todas','Operaciones','Administración','Área técnica / NOC','Comercial','Cobranza','Logística'],['role','Cargo','Todos','Técnico','Administrador','Especialista NOC','Analista']],
+ client:[['district','Distrito / localidad','Todos','Hualahoyo','Concepción','Sicaya','Huancayo','Tarma','Pilcomayo'],['service','Estado del servicio','Todos','Activo','Suspendido','Pendiente de instalación'],['plan','Plan contratado','Todos','Básico','Intermedio','Corporativo']],
+ supplier:[['service','Tipo de servicio','Todos','Internet','Software','Equipamiento','Transporte','Mantenimiento'],['status','Estado','Todos','Activo','Inactivo']],
+ external:[['group','Grupo','Todos','Contacto técnico','Contacto administrativo','Otro']]
+};
+const moduleFields={
+ clients:[['district','Distrito / localidad','Todos','Hualahoyo','Concepción','Sicaya','Huancayo','Tarma','Pilcomayo'],['service','Estado del servicio','Todos','Activo','Suspendido','Pendiente de instalación'],['plan','Plan','Todos','Básico','Intermedio','Corporativo'],['type','Tipo de cliente','Todos','Doméstico','Corporativo']],
+ contracts:[['status','Estado contractual','Todos','Vigente','Por vencer','Vencido','En revisión'],['kind','Tipo de contrato','Todos','Servicio','Arrendamiento','Proveedor']],
+ suppliers:[['service','Tipo de servicio','Todos','Internet','Software','Equipamiento','Transporte','Mantenimiento'],['status','Estado','Todos','Activo','Inactivo']],
+ workorders:[['status','Estado de orden','Todos','Pendiente','Asignada','En proceso','Completada'],['area','Equipo responsable','Todos','Operaciones','NOC','Instalaciones','Mantenimiento']],
+ nodes:[['district','Distrito / localidad','Todos','Hualahoyo','Concepción','Sicaya','Huancayo','Tarma','Pilcomayo'],['type','Tipo de nodo','Todos','Principal','Distribución','Acceso'],['status','Estado','Todos','Operativo','Alerta','Fuera de servicio']],
+ billing:[['status','Estado de pago','Todos','Pendiente','Vencido','Pagado','Parcial'],['period','Periodo de vencimiento','Todos','Hoy','Esta semana','Este mes']]
+};
+function buildFilterControls(containerId,fields,prefix){
+ const box=document.getElementById(containerId);
+ box.innerHTML=fields.map(([key,label,...opts])=>`<div class="field"><label>${label}</label><select data-segment="${prefix}-${key}">${opts.map((v,i)=>`<option value="${i===0?'all':v}">${v}</option>`).join('')}</select></div>`).join('');
+ box.querySelectorAll('select').forEach(x=>x.addEventListener('change',()=>updateGroupPreview(prefix)));
+}
+function readFilters(prefix){
+ return [...document.querySelectorAll(`[data-segment^="${prefix}-"]`)].filter(x=>x.value!=='all').map(x=>x.previousElementSibling.textContent+': '+x.value);
+}
+function updateGroupPreview(prefix){
+ let values=readFilters(prefix),preview=document.getElementById(prefix==='recipient'?'groupPreview':'modulePreview');
+ let badge=document.getElementById('groupCount');
+ if(preview)preview.textContent=values.length?'Segmento definido: '+values.join(' · '):'No se han aplicado filtros. Se incluirían todos los registros del grupo seleccionado.';
+ if(prefix==='recipient'&&badge)badge.textContent=values.length?'Filtros aplicados':'Sin filtros';
+}
+function renderStaffResults(){
+ const q=document.getElementById('staffSearch').value.trim().toLowerCase(),box=document.getElementById('staffResults');
+ if(!q){box.classList.remove('open');box.innerHTML='';return}
+ const matches=demoStaff.filter(p=>(p.name+' '+p.role+' '+p.area+' '+p.email).toLowerCase().includes(q)&&!selectedStaff.some(x=>x.name===p.name));
+ box.innerHTML=matches.length?matches.map((p,i)=>`<button type="button" class="search-result" data-staff="${p.name}"><b>${p.name}</b><small>${p.role} · ${p.area}</small></button>`).join(''):'<div class="no-results">No se encontraron coincidencias en los datos de demostración.</div>';
+ box.classList.add('open');
+ box.querySelectorAll('[data-staff]').forEach(btn=>btn.onclick=()=>addStaff(btn.dataset.staff));
+}
+function addStaff(name){
+ const p=demoStaff.find(x=>x.name===name);if(!p||selectedStaff.some(x=>x.name===name))return;
+ selectedStaff.push(p);document.getElementById('staffSearch').value='';document.getElementById('staffResults').classList.remove('open');renderSelectedStaff();
+}
+function renderSelectedStaff(){
+ const box=document.getElementById('selectedStaff');
+ box.innerHTML=selectedStaff.length?selectedStaff.map(p=>`<span class="selected-chip"><span><b>${p.name}</b><small>${p.area}</small></span><button type="button" aria-label="Quitar ${p.name}" data-remove-staff="${p.name}">×</button></span>`).join(''):'<span class="empty-selection">Aún no has agregado destinatarios.</span>';
+ box.querySelectorAll('[data-remove-staff]').forEach(btn=>btn.onclick=()=>{selectedStaff=selectedStaff.filter(x=>x.name!==btn.dataset.removeStaff);renderSelectedStaff()});
+}
+function syncSchedulerFields(){
+ const audience=document.getElementById('fAudience').value,mode=document.getElementById('fRecipientMode').value,staff=audience==='staff';
+ document.getElementById('staffPickerWrap').style.display=staff&&mode==='individual'?'flex':'none';
+ document.getElementById('externalTargetWrap').style.display=audience!=='staff'&&mode==='individual'?'flex':'none';
+ document.getElementById('groupTargetWrap').style.display=mode==='group'?'block':'none';
+ document.getElementById('groupTargetTitle').textContent='Segmentar '+({staff:'personal',client:'clientes',supplier:'proveedores',external:'destinatarios externos'}[audience]);
+ document.getElementById('groupTargetHelp').textContent='Selecciona criterios para definir a quiénes se enviará la programación.';
+ buildFilterControls('groupFilters',segmentFields[audience]||segmentFields.external,'recipient');
+ document.getElementById('externalTargetLabel').textContent=({client:'Buscar cliente destinatario',supplier:'Buscar proveedor destinatario',external:'Datos de la persona externa'})[audience]||'Buscar destinatario';
+ document.getElementById('fTarget').placeholder=audience==='external'?'Nombre completo y correo electrónico':'Buscar por nombre, código, documento o correo';
+ document.getElementById('repeatUntilWrap').style.display=document.getElementById('fRepeat').value==='none'?'none':'flex';
+ document.getElementById('emailSubjectWrap').style.display=document.getElementById('chEmail').checked?'flex':'none';
+ document.getElementById('fTime').disabled=document.getElementById('fAllDay').checked;
+ document.getElementById('fTime').closest('.field').style.opacity=document.getElementById('fAllDay').checked?'.45':'1';
+ document.querySelectorAll('.timed-lead input').forEach(x=>{x.disabled=document.getElementById('fAllDay').checked;if(x.disabled)x.checked=false});
+
+}
+function syncModuleTarget(){
+ const module=document.getElementById('fModule').value,scope=document.getElementById('fScope').value,wrap=document.getElementById('moduleFiltersWrap'),record=document.getElementById('moduleRecordWrap');
+ const fields=moduleFields[module]||[];
+ document.getElementById('fScope').disabled=!module;
+ record.style.display=module&&scope==='single'?'flex':'none';
+ wrap.style.display=module&&scope==='filtered'?'block':'none';
+ if(wrap.style.display==='block')buildFilterControls('moduleFilters',fields,'module');
+ document.getElementById('modulePreview').textContent=module&&scope==='filtered'?'Selecciona criterios para definir el conjunto de registros.':'';
+}
+document.getElementById('fAudience').addEventListener('change',syncSchedulerFields);
+document.getElementById('fRecipientMode').addEventListener('change',syncSchedulerFields);
+document.getElementById('fRepeat').addEventListener('change',syncSchedulerFields);
+document.getElementById('chEmail').addEventListener('change',syncSchedulerFields);
+document.getElementById('fAllDay').addEventListener('change',syncSchedulerFields);
+document.getElementById('fModule').addEventListener('change',syncModuleTarget);
+document.getElementById('fScope').addEventListener('change',syncModuleTarget);
+document.getElementById('staffSearch').addEventListener('input',renderStaffResults);
+document.getElementById('staffSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();let first=document.querySelector('#staffResults [data-staff]');if(first)addStaff(first.dataset.staff)}});
+document.getElementById('addStaff').onclick=()=>{let q=document.getElementById('staffSearch').value.trim().toLowerCase();let p=demoStaff.find(x=>(x.name+' '+x.role+' '+x.area+' '+x.email).toLowerCase().includes(q));if(p)addStaff(p.name);else if(q)toast('Selecciona una coincidencia de la búsqueda.')};
+document.getElementById('newBtn').onclick=()=>{openModal();syncSchedulerFields()};document.getElementById('closeModal').onclick=closeModal;document.getElementById('cancelModal').onclick=closeModal;document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+document.getElementById('saveReminder').onclick=()=>{
+ let form=document.getElementById('reminderForm');if(!form.reportValidity())return;
+ let audience=document.getElementById('fAudience').value;
+ let recipientMode=document.getElementById('fRecipientMode').value;
+ let recipients=recipientMode==='group'?['Grupo segmentado']:audience==='staff'?selectedStaff.map(x=>x.name):[document.getElementById('fTarget').value.trim()].filter(Boolean);
+ let recipientFilters=recipientMode==='group'?readFilters('recipient'):[];
+ let module=document.getElementById('fModule').value,scope=document.getElementById('fScope').value;
+ let moduleFilters=scope==='filtered'?readFilters('module'):[];
+ if(recipientMode==='group'&&!recipientFilters.length){toast('Aplica al menos un filtro para definir el grupo destinatario.');return}
+ if(module&&scope==='filtered'&&!moduleFilters.length){toast('Aplica al menos un filtro para definir los registros vinculados.');return}
+ if(module&&scope==='single'&&!document.getElementById('fReference').value.trim()){toast('Busca y selecciona el registro que deseas vincular.');document.getElementById('fReference').focus();return}
+ if(audience==='staff'&&recipientMode==='individual'&&!recipients.length){toast('Busca y agrega al menos un colaborador destinatario.');document.getElementById('staffPickerWrap').scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(audience!=='staff'&&recipientMode==='individual'&&!recipients.length){toast('Indica el destinatario de esta programación.');document.getElementById('fTarget').focus();return}
+ let channels=[];if(document.getElementById('chSystem').checked)channels.push('Sistema');if(document.getElementById('chEmail').checked)channels.push('Correo electrónico');
+ if(!channels.length){toast('Selecciona al menos un canal de notificación.');return}
+ let id=Math.max(...events.map(x=>x.id))+1,date=document.getElementById('fDate').value;
+ let e={id,date,time:document.getElementById('fAllDay').checked?'':document.getElementById('fTime').value,title:document.getElementById('fTitle').value,category:document.getElementById('fCategory').value,entity:recipients.join(', '),company:document.getElementById('fCompany').value,owner:document.getElementById('fArea').value,status:document.getElementById('fInitialStatus').value,source:'Programación manual',desc:document.getElementById('fDescription').value||'Sin descripción adicional',priority:document.getElementById('fPriority').value,audience,recipientMode,recipients,recipientFilters,module,scope,moduleFilters,area:document.getElementById('fArea').value,channels,repeat:document.getElementById('fRepeat').value,repeatUntil:document.getElementById('fRepeatUntil').value,lead:[...document.querySelectorAll('input[name="lead"]:checked')].map(x=>Number(x.value)),module:document.getElementById('fModule').value,reference:document.getElementById('fReference').value,emailSubject:document.getElementById('fEmailSubject').value};
+ events.push(e);selectedStaff=[];renderSelectedStaff();selected=parse(date);current=new Date(selected.getFullYear(),selected.getMonth(),1);view='day';chosenId=id;closeModal();form.reset();selectedStaff=[];renderSelectedStaff();syncSchedulerFields();syncModuleTarget();render();toast('Programación creada para: '+recipients.join(', '));
+};
+document.getElementById('prev').onclick=()=>{current=new Date(current.getFullYear(),current.getMonth()-1,1);selected=new Date(current.getFullYear(),current.getMonth(),Math.min(selected.getDate(),new Date(current.getFullYear(),current.getMonth()+1,0).getDate()));render()};
+document.getElementById('next').onclick=()=>{current=new Date(current.getFullYear(),current.getMonth()+1,1);selected=new Date(current.getFullYear(),current.getMonth(),Math.min(selected.getDate(),new Date(current.getFullYear(),current.getMonth()+1,0).getDate()));render()};
+document.getElementById('todayBtn').onclick=()=>{selected=new Date(2026,11,17);current=new Date(2026,11,1);chosenId=null;view='day';render()};
+document.getElementById('views').onclick=e=>{let b=e.target.closest('button[data-view]');if(b){view=b.dataset.view;render()}};
+['search','categoryFilter','companyFilter'].forEach(id=>document.getElementById(id).addEventListener(id==='search'?'input':'change',render));
+document.getElementById('clearFilters').onclick=()=>{document.getElementById('search').value='';document.getElementById('categoryFilter').value='all';document.getElementById('companyFilter').value='all';render()};
+syncSchedulerFields();syncModuleTarget();render();let initial=events.find(e=>e.id===1);if(initial)renderSelected(initial);
+</script>
+</body></html>

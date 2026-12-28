@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { AppConfig } from '../config/config.types';
@@ -8,6 +9,7 @@ import { configureValidation } from './configure-validation';
 
 export async function configureApp(app: NestFastifyApplication, config: AppConfig): Promise<void> {
   await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 3 } });
   app.setGlobalPrefix(`${config.apiPrefix}/${config.apiVersion}`);
   app.enableShutdownHooks();
   configureValidation(app);

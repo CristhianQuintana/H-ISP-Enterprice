@@ -36,6 +36,18 @@ export interface SessionConfig {
   absoluteTimeoutMs: number;
 }
 
+export interface FactilizaConfig {
+  baseUrl: string;
+  token: string;
+  timeoutMs: number;
+}
+
+/** Clave de servidor para Geocoding API. Nunca exponer en el frontend. */
+export interface GoogleMapsConfig {
+  backendApiKey: string;
+  timeoutMs: number;
+}
+
 export interface AppConfig {
   nodeEnv: NodeEnvironment;
   port: number;
@@ -53,4 +65,10 @@ export interface AppConfig {
   smtp: SmtpConfig;
   verification: VerificationConfig;
   session: SessionConfig;
+  factiliza: FactilizaConfig;
+  googleMaps: GoogleMapsConfig;
+  employeeFilesDir: string;
+  companyFilesDir: string;
+  userFilesDir: string;
+  taxCredentialsKey: string;
 }

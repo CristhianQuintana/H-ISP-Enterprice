@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Control de pagos</title>
+<style>
+:root{--navy:#092344;--blue:#1479a8;--blue2:#eaf5fa;--ink:#193247;--muted:#718293;--line:#e3eaf0;--bg:#f2f6f9;--green:#16845c;--amber:#b7791f;--red:#c44c4c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:13px Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}
+.shell{display:flex;min-height:100vh}.sidebar{width:238px;background:linear-gradient(160deg,#071c36,#0b2b50);color:#fff;padding:20px 13px;flex-shrink:0}.brand{font-size:23px;font-weight:800;letter-spacing:.4px;padding:8px 10px 25px;border-bottom:1px solid #29415c}.brand small{display:block;font-size:9px;letter-spacing:2px;color:#8cb4d1;font-weight:500}.group{font-size:11px;font-weight:800;color:#9db4c9;margin:22px 8px 8px}.nav{padding:11px 12px;border-radius:8px;color:#d7e4ef;margin:3px 0}.nav.active{background:#ffffff25;color:white;border-left:3px solid #48b8e4}.main{min-width:0;flex:1}.top{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px}.crumb{font-size:11px;color:var(--muted)}.user{font-weight:700}.content{padding:24px;max-width:1600px;margin:auto}.eyebrow{font-size:10px;letter-spacing:1.2px;color:#14749c;font-weight:800}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}.heading h1{font-size:25px;margin:7px 0 5px;color:#122e45}.sub{color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:#fff;color:#29465d;border-radius:7px;padding:9px 13px;font-weight:650}.btn.primary{background:#137ba8;border-color:#137ba8;color:#fff}.btn.soft{background:#edf6fa;border-color:#d7eaf3;color:#126b91}.btn.small{padding:7px 10px;font-size:11px}.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:22px 0 19px}.tab{padding:0 3px 12px;color:#718293;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}.tab.active{color:#126f98;border-color:#1685b2}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}.metric,.panel{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #17344c08}.metric{padding:16px 18px;position:relative}.metric label{color:#718293;font-size:11px}.metric strong{display:block;font-size:25px;margin:9px 0 4px;color:#17344b}.metric small{color:#8796a3;font-size:10px}.metric:before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;background:#1684ad;border-radius:0 3px 3px 0}.metric.green:before{background:#17936a}.metric.gold:before{background:#c18a30}.metric.purple:before{background:#6478ad}
+.panel{padding:17px;margin-bottom:16px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.search{flex:1;min-width:230px;position:relative}.search input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#fff}.toolbar select,.field input,.field select,.field textarea{border:1px solid #dce4ea;border-radius:7px;padding:9px 10px;background:#fff;color:#334b5d}.toolbar select{min-width:135px}.period{display:flex;align-items:center;gap:8px;margin:16px 0 12px}.period strong{font-size:13px}.period span{color:var(--muted);font-size:11px}.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:20px;padding:6px 10px;color:#6e8190;font-size:10px;background:#fff}.chip.active{background:#eaf5f9;color:#126b91;border-color:#cce5ef}
+.tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:900px}th{text-align:left;background:#f7f9fb;color:#7c8b97;font-size:9px;letter-spacing:.5px;padding:12px 10px;border-bottom:1px solid var(--line)}td{padding:13px 10px;border-bottom:1px solid #edf1f4;font-size:11px}tr:hover td{background:#fbfdfe}.person{font-weight:750;color:#234258}.muted{color:#82919d;font-size:10px;margin-top:3px}.money{font-weight:750;font-variant-numeric:tabular-nums}.status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:700}.status.paid{background:#e8f6ef;color:#16845c}.status.pending{background:#fff5e5;color:#a56a13}.status.draft{background:#eef1f5;color:#657687}.actions{display:flex;gap:5px}.iconbtn{border:1px solid var(--line);background:white;border-radius:6px;padding:6px 8px;color:#547084}.sectiontitle{font-weight:800;font-size:13px;margin-bottom:4px}.hint{color:#82919d;font-size:10px}.right{margin-left:auto}.empty{padding:25px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.summaryline{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #edf1f4}.summaryline.total{font-size:15px;font-weight:800;border:0;padding-top:14px}.amount{font-variant-numeric:tabular-nums;font-weight:750}.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:10px;font-weight:750;color:#536b7d}.field input,.field select{width:100%}.field.w2{grid-column:span 2}.field.w4{grid-column:span 4}.lineitems{width:100%;min-width:0}.lineitems th,.lineitems td{padding:8px}.lineitems input{width:100%;padding:7px;border:1px solid var(--line);border-radius:5px}.modalback{position:fixed;inset:0;background:#081b2d75;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}.modal{background:#fff;border-radius:13px;width:min(900px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0003}.modalhead{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modalbody{padding:20px}.modalfoot{padding:15px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}.close{border:0;background:transparent;font-size:22px;color:#718293}.notice{background:#f0f7fa;border:1px solid #dcecf2;padding:10px 12px;border-radius:7px;color:#567386;font-size:10px;margin:12px 0}
+@media(max-width:1050px){.sidebar{width:190px}.metrics{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:700px){.sidebar{display:none}.content{padding:16px}.top{padding:0 16px}.heading{display:block}.heading>.btn{margin-top:14px}.metrics{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:repeat(2,1fr)}.field.w4{grid-column:span 2}.tabs{gap:18px;overflow:auto;white-space:nowrap}.toolbar select{flex:1}.metric{padding:13px}}
+
+.detail-modal{width:min(1120px,100%)}.detail-modal .modalbody{padding:22px 25px}.liquidation-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px;border-bottom:2px solid #193b56;margin-bottom:16px}.liquidation-head h2{font-size:20px;margin:5px 0;color:#18364d}.doc-number{font-size:11px;font-weight:800;color:#557084;background:#f0f5f8;padding:9px 12px;border-radius:6px}.detail-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}.detail-card{padding:16px;margin:0;box-shadow:none}.detail-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:14px}.detail-pairs>div{display:flex;flex-direction:column;gap:5px}.detail-pairs label{font-size:10px;color:#7b8d99}.detail-pairs b{font-size:11px;color:#29465a}.detail-pairs .wide{grid-column:1/-1}.detail-table{min-width:0;margin-top:10px}.detail-table th{font-size:9px;padding:9px 7px}.detail-table td{padding:10px 7px;font-size:10px}.detail-table .subtotal td{font-weight:800;background:#f5f8fa}.detail-note{font-size:11px;color:#526a7c;line-height:1.6}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:50px;text-align:center;margin:35px 20px 8px}.signatures div{display:flex;flex-direction:column;gap:7px;font-size:10px}.signatures span{color:#8b9aa5}@media(max-width:760px){.detail-grid{grid-template-columns:1fr}.detail-pairs{grid-template-columns:1fr 1fr}.detail-modal .modalbody{padding:14px}.signatures{gap:15px;margin:25px 0}}
+
+.export-options{display:grid;gap:12px}
+.export-option{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:17px;border:1px solid #e0e8ee;border-radius:10px;background:#fff;color:#203b50}
+.export-option:hover{border-color:#1685b2;background:#f7fbfd}
+.export-option b{display:block;font-size:13px;margin-bottom:5px}
+.export-option small{display:block;color:#718293;font-size:11px;line-height:1.45}
+.export-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:#eaf5fa;color:#147ba6;font-weight:800;font-size:18px;flex-shrink:0}
+.export-icon.gold{background:#fff5df;color:#a87518}.export-arrow{margin-left:auto;color:#147ba6;font-size:19px}
+
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px 2px;border-top:1px solid #edf1f4;margin-top:5px;flex-wrap:wrap}
+.page-info{font-size:10px;color:#718293}
+.page-controls{display:flex;align-items:center;gap:7px;color:#718293;font-size:10px}
+.page-controls label{display:flex;align-items:center;gap:6px}
+.page-controls select{border:1px solid #dce4ea;border-radius:6px;padding:6px;background:#fff;color:#334b5d}
+.page-number{min-width:40px;text-align:center;font-weight:750;color:#24445c}
+.page-controls button:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar"><div class="brand">H-ISP <small>GESTIÓN EMPRESARIAL</small></div>
+<div class="group">GENERAL</div><div class="nav">⌂ &nbsp; Inicio</div><div class="nav">▦ &nbsp; Dashboard</div>
+<div class="group">GESTIÓN COMERCIAL</div><div class="nav">♧ &nbsp; Clientes</div><div class="nav">◇ &nbsp; Catálogo de servicios</div><div class="nav">▤ &nbsp; Contratos</div>
+<div class="group">GESTIÓN DE PERSONAL Y OPERACIONES</div><div class="nav active">♙ &nbsp; Personal</div><div class="nav">▣ &nbsp; Tareas y órdenes de trabajo</div>
+<div class="group">GESTIÓN LOGÍSTICA</div><div class="nav">⌂ &nbsp; Almacén e inventario</div><div class="group">GESTIÓN ADMINISTRATIVA Y FINANCIERA</div><div class="nav">▤ &nbsp; Proveedores</div><div class="nav">▧ &nbsp; Facturación</div><div class="nav">▤ &nbsp; Cobranza</div></aside>
+<main class="main"><header class="top"><div><div class="crumb">H-ISP / Gestión de personal y operaciones</div><b>Personal</b></div><div class="user">● &nbsp; desarrolladorcotas</div></header>
+<div class="content">
+<div class="heading"><div><div class="eyebrow">GESTIÓN DE PERSONAS</div><h1>Directorio de personal</h1><div class="sub">Administra la información del equipo, sus vínculos laborales y el control de sus pagos.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<button class="btn" onclick="openExportModal()">↓ Exportar</button>
+<button class="btn primary" onclick="openModal()">＋ Registrar pago</button>
+</div></div>
+<div class="tabs"><div class="tab">Gestión de personal</div><div class="tab active">Control de pagos</div></div>
+<div class="metrics">
+<div class="metric"><label>Personal con pagos registrados</label><strong>12</strong><small>En el periodo seleccionado</small></div>
+<div class="metric green"><label>Total de haberes</label><strong>S/ 18,420.00</strong><small>Antes de descuentos</small></div>
+<div class="metric gold"><label>Total de descuentos</label><strong>S/ 1,245.50</strong><small>Descuentos y adelantos</small></div>
+<div class="metric purple"><label>Total neto a pagar</label><strong>S/ 17,174.50</strong><small>8 pagados · 4 pendientes</small></div>
+</div>
+<div class="panel">
+<div class="toolbar"><div class="search"><input id="q" placeholder="Buscar por trabajador, DNI, cargo o empresa..." oninput="filterRows()"></div>
+<select id="company" onchange="filterRows()"><option value="">Todas las empresas</option><option>COTAS PERÚ S.A.C.</option><option>G&M Rubí</option></select>
+<select id="state" onchange="filterRows()"><option value="">Todos los estados</option><option>Pendiente</option><option>Pagado</option><option>Borrador</option></select>
+<select id="kind"><option>Todos los tipos</option><option>Mensual</option><option>Quincenal</option></select>
+
+</div>
+<div class="period"><strong>Periodo de pago</strong><select><option>Enero 2026</option><option>Febrero 2026</option><option>Diciembre 2025</option></select></div>
+<div class="chips"><span class="chip active">Todos 12</span><span class="chip">Pendientes 4</span><span class="chip">Pagados 8</span><span class="chip">Borradores 0</span></div>
+<div class="tablewrap"><table id="payTable"><thead><tr><th>TRABAJADOR</th><th>EMPRESA / CARGO</th><th>MODALIDAD</th><th>HABERES</th><th>DESCUENTOS</th><th>NETO A PAGAR</th><th>FECHA DE PAGO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+<tr data-name="jorge luis cruz salazar" data-company="COTAS PERÚ S.A.C." data-state="Pagado"><td><div class="person">Jorge Luis Cruz Salazar</div><div class="muted">DNI 77160715</div></td><td>COTAS PERÚ S.A.C.<div class="muted">Ayudante NOC</div></td><td>Mensual</td><td class="money">S/ 480.00</td><td>S/ 0.00</td><td class="money">S/ 480.00</td><td>31/01/2026</td><td><span class="status paid">Pagado</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail('Jorge Luis Cruz Salazar')">Ver</button><button class="iconbtn" onclick="exportIndividualPDF(this)">PDF</button></div></td></tr>
+<tr data-name="hames hernan llacza carmelo" data-company="COTAS PERÚ S.A.C." data-state="Pendiente"><td><div class="person">Hames Hernan Llacza Carmelo</div><div class="muted">DNI 73045042</div></td><td>COTAS PERÚ S.A.C.<div class="muted">Técnico de planta externa</div></td><td>Mensual</td><td class="money">S/ 3,500.00</td><td>S/ 63.73</td><td class="money">S/ 3,436.27</td><td>31/01/2026</td><td><span class="status pending">Pendiente</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail('Hames Hernan Llacza Carmelo')">Ver</button><button class="iconbtn" onclick="exportIndividualPDF(this)">PDF</button></div></td></tr>
+<tr data-name="thalia conozco reyes" data-company="COTAS PERÚ S.A.C." data-state="Pagado"><td><div class="person">Thalia Conozco Reyes</div><div class="muted">DNI no registrado</div></td><td>COTAS PERÚ S.A.C.<div class="muted">Asistente de facturación y cobranzas</div></td><td>Mensual</td><td class="money">S/ 1,733.24</td><td>S/ 139.48</td><td class="money">S/ 1,593.76</td><td>31/01/2026</td><td><span class="status paid">Pagado</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail('Thalia Conozco Reyes')">Ver</button><button class="iconbtn" onclick="exportIndividualPDF(this)">PDF</button></div></td></tr>
+<tr data-name="manuel" data-company="COTAS PERÚ S.A.C." data-state="Pendiente"><td><div class="person">Manuel</div><div class="muted">DNI no registrado</div></td><td>COTAS PERÚ S.A.C.<div class="muted">Ayudante de NOC</div></td><td>Quincenal</td><td class="money">S/ 760.00</td><td>S/ 50.00</td><td class="money">S/ 710.00</td><td>31/01/2026</td><td><span class="status pending">Pendiente</span></td><td><div class="actions"><button class="iconbtn" onclick="openDetail('Manuel')">Ver</button><button class="iconbtn" onclick="exportIndividualPDF(this)">PDF</button></div></td></tr>
+</tbody></table></div>
+<div class="pagination" id="pagination">
+ <div class="page-info" id="pageInfo">Mostrando 1–4 de 4 registros</div>
+ <div class="page-controls">
+  <label>Filas por página <select id="pageSize" onchange="changePageSize(this.value)"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
+  <button class="btn small" id="prevPage" onclick="changePage(-1)">Anterior</button>
+  <span id="pageNumber" class="page-number">1 / 1</span>
+  <button class="btn small" id="nextPage" onclick="changePage(1)">Siguiente</button>
+ </div>
+</div>
+<div class="hint" style="margin-top:12px"></div>
+</div>
+</div></main></div>
+<div class="modalback hidden" id="modal"><div class="modal"><div class="modalhead"><div><b id="modalTitle">Registrar liquidación</b><div class="hint">Registra los haberes, descuentos y datos del pago del trabajador.</div></div><button class="close" onclick="closeModal()">×</button></div><div class="modalbody">
+<div class="formgrid">
+<div class="field w2"><label>Trabajador *</label><select><option>Seleccionar personal...</option><option>Jorge Luis Cruz Salazar</option><option>Hames Hernan Llacza Carmelo</option><option>Thalia Conozco Reyes</option><option>Manuel</option></select></div>
+<div class="field"><label>Empresa *</label><select><option>COTAS PERÚ S.A.C.</option><option>G&M Rubí</option></select></div><div class="field"><label>Modalidad *</label><select><option>Mensual</option><option>Quincenal</option><option>Por día</option><option>Por hora</option><option>Especial</option></select></div>
+<div class="field"><label>Periodo *</label><input type="month" value="2026-01"></div><div class="field"><label>Fecha de ingreso</label><input type="date" value="2026-01-02"></div><div class="field"><label>Fecha de pago</label><input type="date" value="2026-01-31"></div><div class="field"><label>Moneda</label><select><option>Soles (PEN)</option><option>Dólares (USD)</option></select></div>
+<div class="field w2"><label>Horario / jornada</label><input placeholder="Ej. L-V 8:00–13:00 / 14:30–18:30"></div><div class="field"><label>Tarifa por día</label><input type="number" placeholder="0.00"></div><div class="field"><label>Tarifa por hora</label><input type="number" placeholder="0.00"></div>
+</div>
+<div class="notice">Los conceptos se agregan según corresponda al trabajador. Se pueden incluir varios haberes y descuentos, cada uno con su descripción, cantidad, unidad y monto.</div>
+<div class="two">
+<div><div class="sectiontitle">Haberes</div><table class="lineitems"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Importe</th></tr></thead><tbody id="earnings"><tr><td><input value="Sueldo"></td><td><input value="1"></td><td><input value="480.00"></td></tr><tr><td><input placeholder="Otro concepto"></td><td><input placeholder="0"></td><td><input placeholder="0.00"></td></tr></tbody></table><button class="btn small" onclick="addLine('earnings')">＋ Agregar haber</button></div>
+<div><div class="sectiontitle">Descuentos</div><table class="lineitems"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Importe</th></tr></thead><tbody id="deductions"><tr><td><input placeholder="Ej. Tardanzas"></td><td><input placeholder="0"></td><td><input placeholder="0.00"></td></tr><tr><td><input placeholder="Ej. Adelantos"></td><td><input placeholder="0"></td><td><input placeholder="0.00"></td></tr></tbody></table><button class="btn small" onclick="addLine('deductions')">＋ Agregar descuento</button></div>
+</div>
+<div class="field w4" style="margin-top:14px"><label>Observaciones</label><input placeholder="Notas de la liquidación, incidencias o acuerdos..."></div>
+</div><div class="modalfoot"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn" onclick="alert('Liquidación guardada como borrador en esta maqueta.')">Guardar borrador</button><button class="btn primary" onclick="alert('Se validaría y registraría la liquidación.')">Registrar liquidación</button></div></div></div>
+<div class="modalback hidden" id="detail"><div class="modal detail-modal">
+<div class="modalhead"><div><b id="detailName">Liquidación de sueldo</b><div class="hint">Enero 2026 · Liquidación individual</div></div><button class="close" onclick="document.getElementById('detail').classList.add('hidden')">×</button></div>
+<div class="modalbody" id="detailPrintable">
+<div class="liquidation-head"><div><div class="eyebrow">H-ISP · GESTIÓN DE PERSONAL</div><h2>LIQUIDACIÓN DE SUELDO</h2><div class="hint">Comprobante detallado de liquidación individual</div></div><div class="doc-number">LIQ-2026-001</div></div>
+<div class="detail-grid">
+<div class="panel detail-card"><div class="sectiontitle">Datos del trabajador y periodo</div><div class="detail-pairs">
+<div><label>Trabajador</label><b id="dName">Trabajador seleccionado</b></div><div><label>DNI</label><b>Según ficha de personal</b></div><div><label>Empresa</label><b>COTAS PERÚ S.A.C.</b></div><div><label>Área / cargo</label><b>Según ficha de personal</b></div><div><label>Fecha de ingreso</label><b>02/01/2026</b></div><div><label>Periodo liquidado</label><b>Enero 2026</b></div><div><label>Fecha de pago</label><b>31/01/2026</b></div><div><label>Modalidad</label><b>Mensual</b></div><div class="wide"><label>Horario de trabajo</label><b>Lunes a viernes: 8:00–13:00 y 14:30–18:30 · Sábados: 9:00–13:00</b></div></div></div>
+<div class="panel detail-card"><div class="sectiontitle">Resumen de liquidación</div><div class="summaryline"><span>Total haberes</span><b>S/ 1,733.24</b></div><div class="summaryline"><span>Total descuentos</span><b>S/ 139.48</b></div><div class="summaryline total"><span>TOTAL NETO A PAGAR</span><span>S/ 1,593.76</span></div><span class="status paid">Pagado</span><div class="hint" style="margin-top:12px">Moneda: Soles (PEN)</div></div></div>
+<div class="detail-grid">
+<div class="panel detail-card"><div class="sectiontitle">Detalle de haberes</div><table class="detail-table"><thead><tr><th>N.º</th><th>Concepto</th><th>Cantidad / base</th><th>Importe</th></tr></thead><tbody><tr><td>1</td><td>Sueldo</td><td>Remuneración mensual</td><td>S/ 1,200.00</td></tr><tr><td>2</td><td>Bono de productividad</td><td>—</td><td>S/ 100.00</td></tr><tr><td>3</td><td>Liquidación de vacaciones truncas</td><td>—</td><td>S/ 433.24</td></tr><tr class="subtotal"><td colspan="3">TOTAL HABERES</td><td>S/ 1,733.24</td></tr></tbody></table></div>
+<div class="panel detail-card"><div class="sectiontitle">Detalle de descuentos</div><table class="detail-table"><thead><tr><th>N.º</th><th>Concepto</th><th>Cantidad / base</th><th>Importe</th></tr></thead><tbody><tr><td>1</td><td>Tardanzas</td><td>2.20 × S/ 5.00</td><td>S/ 11.00</td></tr><tr><td>2</td><td>AFP</td><td>Retención registrada</td><td>S/ 128.48</td></tr><tr class="subtotal"><td colspan="3">TOTAL DESCUENTOS</td><td>S/ 139.48</td></tr></tbody></table></div></div>
+<div class="panel detail-card"><div class="sectiontitle">Observaciones y constancia</div><p class="detail-note">Se recuperaron 9 horas; restan 7 horas por recuperar. Total de horas por recuperar: 16.</p><div class="signatures"><div><span>____________________________</span><b>V.º B.º Administración</b></div><div><span>____________________________</span><b>Firma del trabajador</b></div></div></div>
+</div><div class="modalfoot"><button class="btn" onclick="document.getElementById('detail').classList.add('hidden')">Cerrar</button><button class="btn primary" onclick="exportDetailPDF()">↓ Exportar liquidación PDF</button></div></div></div>
+
+<div class="modalback hidden" id="exportModal">
+ <div class="modal" style="width:min(650px,100%)">
+  <div class="modalhead"><div><b>Exportar información</b><div class="hint">Selecciona el documento que deseas generar.</div></div><button class="close" onclick="closeExportModal()">×</button></div>
+  <div class="modalbody"><div class="export-options">
+   <button class="export-option" onclick="exportPersonnelList()"><span class="export-icon">▤</span><span><b>Lista de todo el personal</b><small>Exporta la tabla completa del directorio de personal con sus datos y estado.</small></span><span class="export-arrow">↓</span></button>
+   <button class="export-option" onclick="exportCashRequest()"><span class="export-icon gold">S/</span><span><b>Requerimiento de caja chica</b><small>Genera el formato de solicitud con relación de gastos, detalle y monto total.</small></span><span class="export-arrow">↓</span></button>
+  </div></div><div class="modalfoot"><button class="btn" onclick="closeExportModal()">Cancelar</button></div>
+ </div>
+</div>
+<script>
+function openModal(){document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+function addLine(id){const tr=document.createElement('tr');tr.innerHTML='<td><input placeholder="Concepto"></td><td><input placeholder="0"></td><td><input placeholder="0.00"></td>';document.getElementById(id).appendChild(tr)}
+function openDetail(name){
+ const row=[...document.querySelectorAll('#payTable tbody tr')].find(r=>r.dataset.name===name.toLowerCase() || r.children[0].querySelector('.person')?.textContent===name);
+ const cells=row?.children||[];
+ document.getElementById('detailName').textContent='Liquidación · '+name;
+ document.getElementById('dName').textContent=name;
+ if(row){
+  const values={haberes:cells[3]?.textContent||'S/ 0.00',descuentos:cells[4]?.textContent||'S/ 0.00',neto:cells[5]?.textContent||'S/ 0.00',fecha:cells[6]?.textContent||'31/01/2026',estado:row.dataset.state||'Pendiente',modalidad:row.dataset.kind||'Mensual'};
+  const pair=document.querySelectorAll('#detailPrintable .detail-card .summaryline');
+  if(pair.length>=3){pair[0].querySelector('b').textContent=values.haberes;pair[1].querySelector('b').textContent=values.descuentos;pair[2].querySelector('span:last-child').textContent=values.neto}
+  const status=document.querySelector('#detailPrintable .status');if(status){status.textContent=values.estado;status.className='status '+(values.estado==='Pagado'?'paid':'pending')}
+  const labels=[...document.querySelectorAll('#detailPrintable .detail-pairs b')];
+  if(labels.length>5){labels[5].textContent='Enero 2026';labels[6].textContent=values.fecha;labels[7].textContent=values.modalidad}
+ }
+ document.getElementById('detail').classList.remove('hidden')
+}
+let currentPage=1,pageSize=5;
+function changePage(delta){currentPage=Math.max(1,currentPage+delta);renderPagination()}
+function changePageSize(value){pageSize=parseInt(value,10)||5;currentPage=1;renderPagination()}
+function filterRows(){
+ currentPage=1;
+ const q=document.getElementById('q').value.toLowerCase(),c=document.getElementById('company').value,st=document.getElementById('state').value;
+ document.querySelectorAll('#payTable tbody tr').forEach(r=>{
+  const ok=(!q||r.dataset.name.includes(q)||r.innerText.toLowerCase().includes(q))&&(!c||r.dataset.company===c)&&(!st||r.dataset.state===st);
+  r.dataset.filtered=ok?'1':'0';
+ });
+ renderPagination();
+}
+function renderPagination(){
+ const rows=[...document.querySelectorAll('#payTable tbody tr')],visible=rows.filter(r=>r.dataset.filtered!=='0');
+ const pages=Math.max(1,Math.ceil(visible.length/pageSize));currentPage=Math.min(currentPage,pages);
+ visible.forEach((r,i)=>r.style.display=(i>=(currentPage-1)*pageSize&&i<currentPage*pageSize)?'':'none');
+ rows.filter(r=>r.dataset.filtered==='0').forEach(r=>r.style.display='none');
+ const from=visible.length?((currentPage-1)*pageSize+1):0,to=Math.min(currentPage*pageSize,visible.length);
+ const info=document.getElementById('pageInfo');if(info)info.textContent='Mostrando '+from+'–'+to+' de '+visible.length+' registros';
+ const number=document.getElementById('pageNumber');if(number)number.textContent=currentPage+' / '+pages;
+ const prev=document.getElementById('prevPage'),next=document.getElementById('nextPage');
+ if(prev)prev.disabled=currentPage<=1;if(next)next.disabled=currentPage>=pages;
+}
+function setView(view){
+ currentView=view;
+ const individual=view==='individual';
+ document.getElementById('viewIndividual').classList.toggle('soft',individual);
+ document.getElementById('viewGeneral').classList.toggle('soft',!individual);
+ const head=document.querySelector('#payTable thead tr');
+ const rows=[...document.querySelectorAll('#payTable tbody tr')];
+ if(individual){
+  head.innerHTML='<th>TRABAJADOR</th><th>EMPRESA / CARGO</th><th>MODALIDAD</th><th>HABERES</th><th>DESCUENTOS</th><th>NETO A PAGAR</th><th>FECHA DE PAGO</th><th>ESTADO</th><th>ACCIONES</th>';
+  rows.forEach(r=>{
+   const c=r.children;
+   c[2].textContent=r.dataset.kind||'Mensual';c[3].textContent=r.dataset.haberes||c[3].textContent;
+   c[4].textContent=r.dataset.descuentos||c[4].textContent;c[5].textContent=r.dataset.neto||c[5].textContent;
+   c[6].textContent=r.dataset.date||'31/01/2026';
+   c[7].innerHTML='<span class="status '+(r.dataset.state==='Pagado'?'paid':'pending')+'">'+r.dataset.state+'</span>';
+   c[8].innerHTML='<div class="actions"><button class="iconbtn" onclick="openDetail(this.closest(\'tr\').children[0].querySelector(\'.person\').textContent)">Ver</button><button class="iconbtn" onclick="exportIndividualPDF(this)">PDF</button></div>';
+  });
+ }else{
+  head.innerHTML='<th>TRABAJADOR</th><th>EMPRESA / CARGO</th><th>N.º LIQUIDACIONES</th><th>HABERES ACUMULADOS</th><th>DESCUENTOS ACUMULADOS</th><th>NETO ACUMULADO</th><th>ESTADO GENERAL</th><th>ACCIONES</th>';
+  rows.forEach(r=>{
+   const c=r.children;
+   c[2].textContent='1 liquidación';c[3].textContent=r.dataset.haberes||c[3].textContent;
+   c[4].textContent=r.dataset.descuentos||c[4].textContent;c[5].textContent=r.dataset.neto||c[5].textContent;
+   c[6].innerHTML='<span class="status '+(r.dataset.state==='Pagado'?'paid':'pending')+'">'+(r.dataset.state==='Pagado'?'Al día':'Con saldo pendiente')+'</span>';
+   c[7].innerHTML='<div class="actions"><button class="iconbtn" onclick="openDetail(this.closest(\'tr\').children[0].querySelector(\'.person\').textContent)">Ver liquidación</button></div>';
+   c[8].innerHTML='';
+  });
+ }
+ filterRows();
+}
+function printWindow(title,body){const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión. Permite ventanas emergentes para generar el PDF.');return}w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>body{font:12px Arial;color:#20384b;margin:28px}h1{font-size:22px}h2{font-size:15px}.meta{color:#657b8b;font-size:11px;margin-bottom:18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{border:1px solid #d9e2e8;border-radius:7px;padding:13px;margin-bottom:12px;break-inside:avoid}.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e8edf0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #d9e2e8;padding:8px;text-align:left;font-size:10px}th{background:#edf3f6}.total{font-weight:bold;background:#f3f7f9}.sign{display:flex;justify-content:space-around;text-align:center;margin-top:55px}.sign div{width:40%;border-top:1px solid #718392;padding-top:7px}@media print{body{margin:14mm}}</style></head><body>'+body+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),400)}
+function exportIndividualPDF(button){
+ const row=button.closest('tr');
+ const name=row.children[0].querySelector('.person').textContent;
+ openDetail(name);
+ setTimeout(()=>exportDetailPDF(),80);
+}
+function exportGeneralPDF(){const rows=[...document.querySelectorAll('#payTable tbody tr')].filter(r=>r.style.display!=='none');const body='<h1>REPORTE GENERAL DE LIQUIDACIONES</h1><div class="meta">H-ISP · Periodo seleccionado · Consolidado de pagos de personal</div><table><tr><th>Trabajador</th><th>Empresa / cargo</th><th>Haberes</th><th>Descuentos</th><th>Neto a pagar</th><th>Estado</th></tr>'+rows.map(r=>'<tr>'+[r.children[0].innerText,r.children[1].innerText,r.children[3].textContent,r.children[4].textContent,r.children[5].textContent,r.children[7].innerText].map(x=>'<td>'+x.replace('\\n',' · ')+'</td>').join('')+'</tr>').join('')+'</table>';printWindow('Reporte general de liquidaciones',body)}
+function exportTableCSV(){const rows=[...document.querySelectorAll('#payTable tr')].filter(r=>r.style.display!=='none');const csv=rows.map(r=>[...r.children].slice(0,8).map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\\n/g,' · ')+'"').join(';')).join('\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='liquidaciones_personal.csv';a.click();URL.revokeObjectURL(a.href)}
+
+function openExportModal(){document.getElementById('exportModal').classList.remove('hidden')}
+function closeExportModal(){document.getElementById('exportModal').classList.add('hidden')}
+function downloadExcelHtml(filename,tableHtml,heading=''){
+ const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#172f45}table{border-collapse:collapse;width:100%}th,td{border:1px solid #222;padding:7px;font-size:11px}th{font-weight:bold;background:#e8eef5}.title{font-size:22px;font-weight:bold;text-align:center}.subtitle{background:#31558a;color:white;font-weight:bold;text-align:center;padding:8px}.yellow{background:#ffc400;font-weight:bold;text-align:center;padding:8px}.money{background:#f7d0f5;text-align:right}.total{background:#fff200;font-weight:bold;text-align:right}</style></head><body>'+heading+tableHtml+'</body></html>';
+ const blob=new Blob(['\\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8;'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);closeExportModal();
+}
+function exportPersonnelList(){
+ const rows=[...document.querySelectorAll('#payTable tbody tr')];
+ const header=[...document.querySelectorAll('#payTable thead th')].map(x=>x.innerText);
+ const table='<table><thead><tr>'+header.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr>'+[...r.children].slice(0,8).map(c=>'<td>'+c.innerText.replace(/\\n/g,' - ')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ downloadExcelHtml('lista_completa_personal.xls',table,'<h2 class="title">DIRECTORIO DE PERSONAL</h2><p>H-ISP · Gestión de personas</p>');
+}
+function exportCashRequest(){
+ const items=[
+  ['1','RECIBO X HONORARIOS','Feb-26','BRIGITTE','',1500],
+  ['3','RECIBO X HONORARIOS','Feb-26','HAMES LLACZA','',3500],
+  ['5','RECIBO X HONORARIOS','Feb-26','JOSUE - 4 DIAS Y SU AYUDANTE 1 DIA','480+50',530],
+  ['6','RECIBO X HONORARIOS','Feb-26','ROSARIO','',1400],
+  ['7','RECIBO X HONORARIOS','Feb-26','THALIA 1200+200 INCENTIVOS','',1400],
+  ['8','RECIBO X HONORARIOS','Feb-26','SR. MANUEL 10 DIAS *80','',1000],
+  ['9','RECIBO X HONORARIOS','Feb-26','JORGE - RETENER 70 X 50% POR PLANCHADO DE PINTURA DEL CARRO','',1000]
+ ];
+ const total=items.reduce((a,x)=>a+x[5],0);
+ const money=n=>'S/ '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const table='<table><tr><th colspan="6" class="title">REQUERIMIENTO DE CAJA CHICA</th></tr>'+
+ '<tr><td colspan="6" class="subtitle">SOLICITUD DE APERTURA, REPOSICIÓN Y CIERRE DE CAJA CHICA NRO.06-2026</td></tr>'+
+ '<tr><th colspan="4">Unidad Administrativa</th><th colspan="2">Monto total</th></tr>'+
+ '<tr><td colspan="4" style="text-align:center;font-weight:bold">Jefatura de Administración</td><td colspan="2" class="total">'+money(total)+'</td></tr>'+
+ '<tr><th colspan="3">Responsable de fondo de caja chica</th><th>Fecha</th><th colspan="2">Periodo</th></tr>'+
+ '<tr><td colspan="3" style="text-align:center;font-weight:bold">Jhuliana López Salcedo</td><td>28/02/2026</td><td colspan="2">2026-III</td></tr>'+
+ '<tr><td colspan="6" class="subtitle">RELACIÓN DE GASTOS A EFECTUAR</td></tr>'+
+ '<tr><td colspan="6" class="yellow">TERCER REQUERIMIENTO DE FEBRERO 2026 - PAGO DE HONORARIOS</td></tr>'+
+ '<tr><th>N°</th><th>TIPO DE GASTO</th><th>PERIODO</th><th>DETALLE</th><th>N° DE DOC.</th><th>MONTO</th></tr>'+
+ items.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td><td class="money">'+money(x[5])+'</td></tr>').join('')+
+ '<tr><td colspan="5" style="text-align:right;font-weight:bold">TOTAL</td><td class="total">'+money(total)+'</td></tr></table>';
+ downloadExcelHtml('requerimiento_caja_chica.xls',table);
+}
+document.addEventListener('DOMContentLoaded',()=>{filterRows()});
+</script></body></html>

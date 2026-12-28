@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { clearFormDraft, readFormDraft, writeFormDraft } from '../drafts/form-drafts.ts'
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 
@@ -48,10 +49,6 @@ export function UsersPage() {
   return <Directory kind="accounts" />
 }
 
-export function PersonnelPage() {
-  return <Directory kind="staff" />
-}
-
 function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
   const { load } = useSession()
   const canManage = load.phase === 'ready' && load.session.permissions.includes('users.manage')
@@ -79,6 +76,45 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', companyId: '', roleCode: '' })
+  const [step, setStep] = useState(1)
+  const [extraPermissions, setExtraPermissions] = useState<string[]>([])
+  const userId = load.phase === 'ready' ? load.session.user.id : null
+  const restored = useRef(false)
+  const keepDraft = useRef(true)
+  const snapshot = useRef(form)
+  snapshot.current = form
+
+  useEffect(() => {
+    if (!userId || restored.current || kind !== 'accounts') return
+    restored.current = true
+    void readFormDraft<typeof form>(userId, 'users-create').then((draft) => {
+      if (!draft?.fields.firstName && !draft?.fields.lastName && !draft?.fields.email) return
+      setForm(draft.fields)
+      setScreen('create')
+    }).catch(() => undefined)
+  }, [userId, kind])
+
+  useEffect(() => {
+    if (!userId || screen !== 'create') return
+    const timer = window.setTimeout(() => { void flushUserDraft() }, 300)
+    return () => {
+      window.clearTimeout(timer)
+      void flushUserDraft()
+    }
+  })
+
+  async function flushUserDraft() {
+    if (!userId || !keepDraft.current || screen !== 'create') return
+    const current = snapshot.current
+    if (!current.firstName && !current.lastName && !current.email && !current.phone) return
+    await writeFormDraft(userId, 'users-create', { updatedAt: Date.now(), fields: current, files: {} })
+  }
+
+  async function discardUserDraft() {
+    keepDraft.current = false
+    if (userId) await clearFormDraft(userId, 'users-create')
+    setForm({ firstName: '', lastName: '', email: '', phone: '', companyId: '', roleCode: '' })
+  }
 
   async function reload() {
     const body = await apiClient.getJson(endpoint)
@@ -140,8 +176,10 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
   const pageRows = filtered.slice(safePage * pageSize, safePage * pageSize + pageSize)
 
   function openCreate() {
-    setForm({ firstName: '', lastName: '', email: '', phone: '', companyId: '', roleCode: '' })
+    keepDraft.current = true
     setError(null)
+    setStep(1)
+    setExtraPermissions([])
     setScreen('create')
   }
 
@@ -165,7 +203,7 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
     setError(null)
     try {
       if (screen === 'create') {
-        await apiClient.postJson('/api/v1/users', {
+        const created = await apiClient.postJson('/api/v1/users', {
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           email: form.email.trim(),
@@ -173,7 +211,16 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
           companyId: form.companyId,
           roleCode: form.roleCode,
         })
+        const createdId = typeof created === 'object' && created !== null && 'id' in created && typeof created.id === 'string' ? created.id : null
+        if (createdId) {
+          for (const permissionCode of extraPermissions) {
+            await apiClient.postJson(`/api/v1/users/${createdId}/grants`, { permissionCode, companyId: form.companyId || undefined })
+          }
+        }
+        setStep(1)
+        setExtraPermissions([])
         setNotice('El registro quedó pendiente de activación y se envió la invitación.')
+        await discardUserDraft()
       } else if (selected) {
         await apiClient.patchJson(`/api/v1/users/${selected.id}`, {
           firstName: form.firstName.trim(),
@@ -212,35 +259,23 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
     }
   }
 
-  if (screen !== 'list' && canManage) {
+  if (screen === 'edit' && canManage) {
     return (
       <Workspace title={title}>
-        <form className="mx-auto max-w-2xl rounded-2xl border border-[#E3EAF1] bg-white p-6 shadow-sm" onSubmit={(event) => void save(event)}>
+        <form className="w-full rounded-2xl border border-[#E3EAF1] bg-white px-6 py-6 shadow-sm md:px-8" onSubmit={(event) => void save(event)}>
           <button type="button" className="text-[13px] font-semibold text-tech" onClick={() => setScreen('list')}>Volver al listado</button>
-          <h2 className="mt-3 text-[24px] font-semibold text-navy">{screen === 'create' ? (kind === 'staff' ? 'Registrar personal' : 'Registrar usuario') : 'Editar registro'}</h2>
-          <p className="mt-2 text-[14px] leading-6 text-muted">
-            {screen === 'create'
-              ? 'La persona y su cuenta de acceso son el mismo registro. Al guardar queda pendiente y recibe la invitación por correo, sin contraseña.'
-              : 'El correo identifica la cuenta y se mantiene. La activación pendiente se resuelve desde la invitación.'}
-          </p>
+          <h2 className="mt-3 text-[24px] font-semibold text-navy">Editar registro</h2>
+          <p className="mt-2 text-[14px] leading-6 text-muted">El correo identifica la cuenta y se mantiene. La activación pendiente se resuelve desde la invitación.</p>
           <fieldset className="mt-6">
             <legend className="text-[13px] font-semibold tracking-wide text-muted uppercase">Datos de la persona</legend>
             <Field label="Nombres" value={form.firstName} onChange={(value) => setForm({ ...form, firstName: value })} required />
             <Field label="Apellidos" value={form.lastName} onChange={(value) => setForm({ ...form, lastName: value })} required />
-            {screen === 'create' ? <Field label="Correo electrónico" value={form.email} onChange={(value) => setForm({ ...form, email: value })} required type="email" /> : <p className="mt-3 text-sm text-muted">{form.email}</p>}
+            <p className="mt-3 text-sm text-muted">{form.email}</p>
             <Field label="Teléfono" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
           </fieldset>
-          {screen === 'create' ? (
-            <fieldset className="mt-6">
-              <legend className="text-[13px] font-semibold tracking-wide text-muted uppercase">Configuración de acceso</legend>
-              <Select label="Empresa" value={form.companyId} onChange={(value) => setForm({ ...form, companyId: value })} options={companies.map((company) => ({ value: company.id, label: company.legalName }))} />
-              <Select label="Rol inicial" value={form.roleCode} onChange={(value) => setForm({ ...form, roleCode: value })} options={roles.map((role) => ({ value: role.code, label: role.name }))} />
-              <p className="mt-3 text-[13px] text-muted">Estado inicial: pendiente de activación. La cuenta no puede ingresar hasta aceptar la invitación.</p>
-            </fieldset>
-          ) : null}
           {error ? <p role="alert" className="mt-4 text-sm text-red-800">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
-            <button type="button" className="h-10 rounded-lg border border-[#D5DEE8] px-4 text-[14px] font-semibold text-navy" onClick={() => setScreen('list')}>Cancelar</button>
+            <button type="button" className="h-11 rounded-lg border border-[#D5DEE8] px-4 text-[14px] font-semibold text-navy" onClick={() => void discardUserDraft().then(() => setScreen('list'))}>Cancelar</button>
             <button type="submit" className="h-10 rounded-lg bg-tech px-4 text-[14px] font-semibold text-white">Guardar</button>
           </div>
         </form>
@@ -372,6 +407,21 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
           onError={setError}
         />
       ) : null}
+      {screen === 'create' && canManage ? (
+        <UserWizard
+          step={step}
+          form={form}
+          companies={companies}
+          roles={roles}
+          extraPermissions={extraPermissions}
+          error={error}
+          onForm={setForm}
+          onExtra={setExtraPermissions}
+          onStep={setStep}
+          onClose={() => { setStep(1); setScreen('list') }}
+          onSubmit={(event) => void save(event)}
+        />
+      ) : null}
       {confirm ? (
         <ConfirmDialog
           title={confirm.isActive ? 'Desactivar registro' : 'Activar registro'}
@@ -383,6 +433,80 @@ function Directory({ kind }: { kind: 'staff' | 'accounts' }) {
         />
       ) : null}
     </Workspace>
+  )
+}
+
+function UserWizard({
+  step, form, companies, roles, extraPermissions, error, onForm, onExtra, onStep, onClose, onSubmit,
+}: {
+  step: number
+  form: { firstName: string; lastName: string; email: string; phone: string; companyId: string; roleCode: string }
+  companies: CompanyOption[]
+  roles: RoleOption[]
+  extraPermissions: string[]
+  error: string | null
+  onForm: (value: { firstName: string; lastName: string; email: string; phone: string; companyId: string; roleCode: string }) => void
+  onExtra: (value: string[]) => void
+  onStep: (value: number) => void
+  onClose: () => void
+  onSubmit: (event: FormEvent) => void
+}) {
+  const role = roles.find((item) => item.code === form.roleCode)
+  const choices = [...new Set(roles.flatMap((item) => item.permissions))].sort()
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy/40 p-0 sm:items-center sm:p-6">
+      <form className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:max-w-4xl sm:rounded-2xl" onSubmit={onSubmit}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-navy">Registrar usuario</h2>
+            <p className="mt-1 text-sm text-muted">Paso {step} de 3. La cuenta queda pendiente hasta aceptar la invitación.</p>
+          </div>
+          <button type="button" className="text-sm font-semibold text-navy" onClick={() => {
+            if ((form.firstName || form.email) && !window.confirm('Hay datos sin enviar. ¿Cierra el asistente y conserva el borrador?')) return
+            onClose()
+          }}>Cerrar</button>
+        </div>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#E7EEF5]"><div className="h-full bg-tech transition-all duration-200" style={{ width: `${step * 33.3}%` }} /></div>
+        {step === 1 ? (
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <Field label="Nombres" value={form.firstName} onChange={(value) => onForm({ ...form, firstName: value })} required />
+            <Field label="Apellidos" value={form.lastName} onChange={(value) => onForm({ ...form, lastName: value })} required />
+            <Field label="Correo de acceso" value={form.email} onChange={(value) => onForm({ ...form, email: value })} required type="email" />
+            <Field label="Teléfono" value={form.phone} onChange={(value) => onForm({ ...form, phone: value })} />
+            <p className="md:col-span-2 text-sm text-muted">Si la persona ya tiene ficha de personal, no registre otra ficha desde aquí. Esta invitación solo crea la cuenta de acceso.</p>
+          </div>
+        ) : null}
+        {step === 2 ? (
+          <div className="mt-5 grid gap-4">
+            <Select label="Empresa" value={form.companyId} onChange={(value) => onForm({ ...form, companyId: value })} options={companies.map((company) => ({ value: company.id, label: company.legalName }))} />
+            <Select label="Rol" value={form.roleCode} onChange={(value) => onForm({ ...form, roleCode: value })} options={roles.map((item) => ({ value: item.code, label: item.name }))} />
+            <p className="text-sm text-muted">{role ? `Este rol incluye: ${role.permissions.join(', ')}` : 'Seleccione un rol. Los permisos no se conceden por defecto.'}</p>
+            <div className="grid max-h-48 gap-2 overflow-y-auto md:grid-cols-2">
+              {choices.map((code) => (
+                <label key={code} className="flex items-center gap-2 text-sm text-navy">
+                  <input type="checkbox" checked={extraPermissions.includes(code) || Boolean(role?.permissions.includes(code))} disabled={Boolean(role?.permissions.includes(code))} onChange={(event) => onExtra(event.target.checked ? [...extraPermissions, code] : extraPermissions.filter((item) => item !== code))} />
+                  {code}
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {step === 3 ? (
+          <dl className="mt-5 grid gap-3 text-sm md:grid-cols-2">
+            <div><dt className="text-muted">Persona</dt><dd className="font-semibold text-navy">{form.firstName} {form.lastName}</dd></div>
+            <div><dt className="text-muted">Correo</dt><dd className="font-semibold text-navy">{form.email}</dd></div>
+            <div><dt className="text-muted">Rol</dt><dd className="font-semibold text-navy">{role?.name ?? 'Sin rol'}</dd></div>
+            <div><dt className="text-muted">Permisos adicionales</dt><dd className="font-semibold text-navy">{extraPermissions.length ? extraPermissions.join(', ') : 'Ninguno'}</dd></div>
+            <p className="md:col-span-2 text-muted">No se envía contraseña. La invitación es de un solo uso y la cuenta permanece pendiente hasta aceptarla.</p>
+          </dl>
+        ) : null}
+        {error ? <p role="alert" className="mt-4 text-sm text-red-800">{error}</p> : null}
+        <div className="mt-6 flex justify-end gap-2">
+          {step > 1 ? <button type="button" className="h-11 rounded-lg border px-4 text-sm font-semibold" onClick={() => onStep(step - 1)}>Atrás</button> : null}
+          {step < 3 ? <button type="button" className="h-11 rounded-lg bg-tech px-4 text-sm font-semibold text-white" onClick={() => onStep(step + 1)}>Continuar</button> : <button type="submit" className="h-11 rounded-lg bg-tech px-4 text-sm font-semibold text-white">Confirmar invitación</button>}
+        </div>
+      </form>
+    </div>
   )
 }
 

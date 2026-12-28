@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H-ISP | Resumen de almacén</title>
+<style>
+:root{
+ --navy:#0c2942;--navy-2:#123d5c;--blue:#14749b;--blue-soft:#eaf4f8;
+ --ink:#183247;--muted:#71818c;--line:#e5edf1;--canvas:#f3f7f9;--white:#fff;
+ --green:#16836a;--green-bg:#eaf6f1;--amber:#b7791f;--amber-bg:#fff5e6;
+ --red:#bd5b54;--red-bg:#fff0ed;--violet:#7661a6;--violet-bg:#f2eff9;
+ --shadow:0 12px 34px rgba(17,48,70,.055)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select{font:inherit}
+.app{display:flex;min-height:100vh}
+.sidebar{width:265px;flex:0 0 265px;background:linear-gradient(155deg,#071b32 0%,#0b2b49 58%,#071b31 100%);color:#eaf4fa;padding:18px 8px;position:relative;overflow:hidden}
+.sidebar:before{content:"";position:absolute;width:470px;height:180px;left:-180px;top:280px;transform:rotate(-27deg);border-top:1px solid #28a4dc55;border-bottom:1px solid #28a4dc30;box-shadow:0 0 35px #1685bd20;pointer-events:none}
+.brand{height:82px;padding:0 18px 16px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.brandmark{font-size:42px;font-weight:800;color:#28a4dc;line-height:1;transform:skew(-14deg)}
+.brandname{font-size:30px;font-weight:800;letter-spacing:-1.5px;color:#fff}.brandname small{display:block;color:#d18a45;font-size:9px;letter-spacing:3px;margin-top:-4px}
+.nav{position:relative;z-index:1;padding-top:12px}.navitem,.navheading{padding:11px 16px;border-radius:9px;margin:2px 6px;color:#e4eff6}
+.navheading{font-size:12px;font-weight:760;line-height:1.5;margin-top:12px;letter-spacing:.025em}
+.navitem{display:flex;gap:12px;align-items:center;font-size:13px}.navitem.active{background:#ffffff25;box-shadow:inset 3px 0 #38a6d8}.navitem .ico{width:17px;text-align:center;font-size:16px}
+.main{min-width:0;flex:1}.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:5}
+.crumb{font-size:11px;color:#8b99a2}.top-title{font-size:15px;font-weight:720;margin-top:2px}.user{display:flex;align-items:center;gap:11px}.avatar{width:36px;height:36px;border-radius:50%;background:#12658d;color:#fff;display:grid;place-items:center;font-weight:750}
+.user strong{display:block;font-size:12px}.user span{font-size:11px;color:var(--muted)}
+.content{padding:25px 28px 34px;max-width:1840px;margin:auto}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:19px}
+.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.pagehead h1{font-size:25px;letter-spacing:-.8px;margin:5px 0 5px;font-weight:760}
+.pagehead p{margin:0;color:var(--muted);font-size:12px;max-width:760px;line-height:1.55}
+.head-actions{display:flex;gap:9px;align-items:center}.select{border:1px solid #dfe8ed;border-radius:9px;background:#fff;color:var(--ink);padding:10px 13px;font-size:12px;outline:none}
+.hero{position:relative;overflow:hidden;border-radius:17px;padding:22px 25px;margin-bottom:19px;color:white;background:linear-gradient(112deg,#0c2942 0%,#10496b 58%,#147a9b 100%);box-shadow:0 12px 28px rgba(13,57,82,.14)}
+.hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff13;border-radius:50%;pointer-events:none}
+.hero:before{width:340px;height:340px;right:5%;top:-245px}.hero:after{width:430px;height:430px;right:-8%;top:-285px}
+.hero-inner{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:22px}
+.hero-kicker{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:#b8dce9}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#6ed1a8;box-shadow:0 0 0 4px #6ed1a822}
+.hero h2{font-size:19px;letter-spacing:-.3px;margin:9px 0 5px}.hero p{margin:0;color:#d0e1e9;font-size:11px;line-height:1.5}
+.hero-meta{display:flex;gap:22px;align-items:center}.hero-meta-item{padding-left:19px;border-left:1px solid #ffffff28}.hero-meta-item span{display:block;font-size:10px;color:#b8d2de}.hero-meta-item strong{display:block;font-size:17px;margin-top:4px;font-weight:720}
+.section-heading{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 11px}.section-heading h2{font-size:13px;margin:0;font-weight:760}.section-heading span{font-size:10px;color:#87969f}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{--accent:#176d95;--tint:#eaf3f8;background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px 17px 13px;min-height:126px;position:relative;overflow:hidden;box-shadow:0 3px 12px rgba(17,48,70,.025);transition:transform .18s,border-color .18s,box-shadow .18s}
+.kpi:hover{transform:translateY(-2px);border-color:#cbdde6;box-shadow:var(--shadow)}
+.kpi:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 4px 4px 0;background:var(--accent)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.kpi-label{font-size:11px;color:#667985;font-weight:650}
+.kpi-icon{width:33px;height:33px;border-radius:10px;background:var(--tint);color:var(--accent);display:grid;place-items:center;font-size:16px}
+.kpi-value-row{display:flex;align-items:baseline;gap:8px;margin-top:9px}.kpi-value{font-size:29px;line-height:1;font-weight:790;letter-spacing:-1.1px;color:#17354a}.kpi-unit{font-size:10px;color:#87969e}
+.kpi-foot{font-size:10px;color:#8b989f;margin-top:7px}.kpi-track{height:3px;background:#edf2f5;border-radius:5px;margin-top:11px;overflow:hidden}.kpi-track span{display:block;width:0;height:100%;background:var(--accent);border-radius:5px}
+.charts-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(360px,.88fr);gap:14px;margin-bottom:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 19px;min-width:0;box-shadow:0 3px 12px rgba(17,48,70,.025)}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+.panel-title{display:flex;align-items:center;gap:9px}.panel-mark{width:28px;height:28px;border-radius:8px;background:#edf5f8;color:#287897;display:grid;place-items:center;font-size:13px}
+.panel-head h3{font-size:12px;margin:0 0 3px;font-weight:760}.panel-head p{font-size:10px;color:#89979f;margin:0}
+.text-link{border:0;background:transparent;color:#176b8d;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer;padding:5px 0}
+.composition{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:center;min-height:196px}
+.donut-wrap{display:grid;place-items:center;position:relative}
+.donut{width:164px;height:164px;border-radius:50%;background:conic-gradient(#16836a 0 97.85%, #5474b8 97.85% 99.73%, #c56b48 99.73% 100%);display:grid;place-items:center;position:relative;filter:drop-shadow(0 4px 7px #17354a0c)}
+.donut:before{content:"";position:absolute;inset:15px;background:#fff;border-radius:50%;box-shadow:inset 0 0 0 1px #eef2f4}
+.donut-center{position:relative;text-align:center}.donut-center strong{display:block;font-size:27px;letter-spacing:-.8px}.donut-center span{font-size:9px;color:#8a989f;letter-spacing:.1em;font-weight:700}
+.legend{display:grid;gap:13px}.legend-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #f0f3f5}.legend-item:last-of-type{border:0;padding-bottom:0}
+.legend-left{display:flex;align-items:center;gap:9px;font-size:11px;color:#526675;font-weight:600}.dot{width:9px;height:9px;border-radius:3px}
+.legend-values{text-align:right}.legend-values strong{font-size:12px}.legend-values small{display:block;color:#97a3aa;font-size:9px;margin-top:2px}
+.chart-empty{font-size:10px;line-height:1.45;color:#7c8c96;background:#f8fafb;border:1px dashed #dce6eb;border-radius:9px;padding:9px 11px;margin-top:4px}
+.warehouse-list{display:grid;gap:11px}.warehouse-empty{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;border:1px dashed #dce6eb;border-radius:11px;background:linear-gradient(180deg,#fbfcfd,#f7fafb)}
+.empty-symbol{width:42px;height:42px;border-radius:13px;background:#eaf3f7;color:#347d9b;display:grid;place-items:center;font-size:18px;margin-bottom:10px}
+.warehouse-empty strong{font-size:11px;color:#536a79;margin-bottom:4px}.warehouse-empty span{font-size:10px;color:#8b989f;max-width:260px;line-height:1.5}
+.lower-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(330px,.9fr);gap:14px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:480px}th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#89979f;padding:10px 9px;border-bottom:1px solid var(--line)}td{padding:12px 9px;border-bottom:1px solid #f0f3f5;font-size:10px;color:#526675}
+.empty-table{text-align:center;padding:25px 10px!important;color:#82919a}.empty-icon{width:39px;height:39px;border-radius:12px;background:#edf5f8;color:#367a98;display:grid;place-items:center;margin:0 auto 9px;font-size:17px}
+.empty-table strong{display:block;color:#526675;font-size:11px;margin-bottom:4px}.empty-table span{font-size:10px}
+.activity{display:grid}.activity-row{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #eff3f5}.activity-row:last-child{border:0}
+.activity-icon{width:31px;height:31px;border-radius:9px;background:#edf5f8;color:#267596;display:grid;place-items:center;flex:0 0 auto;font-size:14px}
+.activity-copy strong{display:block;font-size:10px;margin:1px 0 4px}.activity-copy span{font-size:10px;color:#87969f;line-height:1.45}
+.footer-note{margin-top:14px;color:#8b989f;font-size:9px;text-align:right}
+@media(max-width:1150px){.sidebar{width:225px;flex-basis:225px}.content{padding:20px}.charts-grid,.lower-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.sidebar{display:none}.topbar{padding:0 15px}.content{padding:15px}.pagehead{display:block}.head-actions{margin-top:13px}.hero-inner{display:block}.hero-meta{margin-top:18px;gap:16px}.hero-meta-item:first-child{padding-left:0;border:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:13px;min-height:120px}.kpi-value{font-size:25px}.composition{grid-template-columns:1fr;justify-items:center}.legend{width:100%}.panel{padding:15px}.charts-grid{grid-template-columns:1fr}}
+@media(max-width:430px){.kpis{grid-template-columns:1fr}.hero{padding:19px}.hero-meta{justify-content:space-between}.hero-meta-item{padding-left:10px}.user>div:last-child{display:none}}
+
+.warehouse-item{padding:13px 13px 11px;border:1px solid #e9eff2;border-radius:11px;background:#fff}
+.warehouse-row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.warehouse-row strong{display:block;font-size:11px;color:#29465a}
+.warehouse-row span{display:block;font-size:9px;color:#8a989f;margin-top:4px}
+.warehouse-row b{font-size:17px;white-space:nowrap;color:#17384e}
+.warehouse-row b small{font-size:9px;font-weight:500;color:#89979f}
+.warehouse-bar{height:6px;background:#edf2f5;border-radius:8px;overflow:hidden;margin-top:12px}
+.warehouse-bar span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#176d95,#36a1bb)}
+.warehouse-foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:9px;color:#89979f}
+.alert-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#fff4e6;color:#a66c17;font-size:9px;font-weight:700;white-space:nowrap}
+.activity-row{align-items:flex-start}
+.activity-copy{flex:1;min-width:0}
+.activity-copy small{display:block;font-size:9px;color:#9aa6ad;margin-top:5px}
+.activity-tag{font-size:8px;font-weight:800;letter-spacing:.04em;padding:4px 6px;border-radius:5px;white-space:nowrap;margin-top:2px}
+.activity-tag.entry{background:#eaf6f1;color:#16836a}.activity-tag.exit{background:#edf2fb;color:#5474b8}.activity-tag.transfer{background:#eaf3f8;color:#176d95}.activity-tag.pending{background:#fff5e6;color:#a66c17}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brandmark">∿</div><div class="brandname">ISONet<small>CORPORATION</small></div></div>
+  <nav class="nav">
+    <div class="navitem"><span class="ico">▤</span>Contratos</div>
+    <div class="navheading">GESTIÓN DE PERSONAL Y<br>OPERACIONES</div>
+    <div class="navitem"><span class="ico">♙</span>Personal</div>
+    <div class="navitem"><span class="ico">▣</span>Tareas y órdenes de trabajo</div>
+    <div class="navheading">GESTIÓN LOGÍSTICA</div>
+    <div class="navitem active"><span class="ico">⌂</span>Almacén e inventario</div>
+    <div class="navitem active"><span class="ico">◷</span>Resumen</div>
+    <div class="navitem"><span class="ico">▦</span>Productos</div>
+    <div class="navitem"><span class="ico">▤</span>Categorías</div>
+    <div class="navitem"><span class="ico">◇</span>Marcas</div>
+    <div class="navitem"><span class="ico">▱</span>Unidades</div>
+    <div class="navitem"><span class="ico">▣</span>Almacenes</div>
+    <div class="navitem"><span class="ico">⇄</span>Movimientos</div>
+    <div class="navitem"><span class="ico">▥</span>Existencias</div>
+    <div class="navheading">GESTIÓN ADMINISTRATIVA Y<br>FINANCIERA</div>
+    <div class="navitem"><span class="ico">♧</span>Proveedores</div>
+    <div class="navitem"><span class="ico">▤</span>Facturación</div>
+    <div class="navitem"><span class="ico">▣</span>Cobranza</div>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div><div class="crumb">H-ISP</div><div class="top-title">Almacén e inventario</div></div>
+  <div class="user"><span>♧</span><div class="avatar">AG</div><div><strong>desarrolladorcotas</strong><span>Administrador general</span></div></div>
+</header>
+<div class="content">
+  <div class="pagehead">
+    <div><div class="eyebrow">Gestión logística / Control de inventario</div><h1>Resumen de almacén</h1><p>Consulta el estado de las existencias, la distribución por almacén y las alertas que requieren atención.</p></div>
+    <div class="head-actions"><select class="select" id="period"><option>Todo el período</option><option>Últimos 30 días</option><option>Últimos 7 días</option></select></div>
+  </div>
+<div class="section-heading"><h2>Indicadores principales</h2><span>Valores actuales · Actualización desde el servidor</span></div>
+  <section class="kpis">
+    <article class="kpi" style="--accent:#176d95;--tint:#eaf3f8"><div class="kpi-top"><span class="kpi-label">Productos registrados</span><span class="kpi-icon">▦</span></div><div class="kpi-value-row"><strong class="kpi-value">133</strong><span class="kpi-unit">productos</span></div><div class="kpi-foot">Productos activos en el catálogo</div><div class="kpi-track"><span style="width:100%"></span></div></article>
+    <article class="kpi" style="--accent:#16836a;--tint:#eaf6f1"><div class="kpi-top"><span class="kpi-label">Unidades nuevas</span><span class="kpi-icon">◇</span></div><div class="kpi-value-row"><strong class="kpi-value">11,100</strong><span class="kpi-unit">unidades</span></div><div class="kpi-foot">97.9 % del inventario de referencia</div><div class="kpi-track"><span style="width:97.9%"></span></div></article>
+    <article class="kpi" style="--accent:#5474b8;--tint:#edf2fb"><div class="kpi-top"><span class="kpi-label">Unidades usadas</span><span class="kpi-icon">◉</span></div><div class="kpi-value-row"><strong class="kpi-value">213</strong><span class="kpi-unit">unidades</span></div><div class="kpi-foot">1.9 % del inventario de referencia</div><div class="kpi-track"><span style="width:1.9%"></span></div></article>
+    <article class="kpi" style="--accent:#c56b48;--tint:#fff2ed"><div class="kpi-top"><span class="kpi-label">Unidades dañadas</span><span class="kpi-icon">△</span></div><div class="kpi-value-row"><strong class="kpi-value">41</strong><span class="kpi-unit">unidades</span></div><div class="kpi-foot">0.4 % del inventario de referencia</div><div class="kpi-track"><span style="width:.4%"></span></div></article>
+    <article class="kpi" style="--accent:#b7791f;--tint:#fff5e6"><div class="kpi-top"><span class="kpi-label">Bajo stock mínimo</span><span class="kpi-icon">⚑</span></div><div class="kpi-value-row"><strong class="kpi-value">5</strong><span class="kpi-unit">productos</span></div><div class="kpi-foot">Por debajo del mínimo configurado</div><div class="kpi-track"><span style="width:38%"></span></div></article>
+    <article class="kpi" style="--accent:#7661a6;--tint:#f2eff9"><div class="kpi-top"><span class="kpi-label">Movimientos pendientes</span><span class="kpi-icon">◷</span></div><div class="kpi-value-row"><strong class="kpi-value">3</strong><span class="kpi-unit">registros</span></div><div class="kpi-foot">Pendientes de revisión del responsable</div><div class="kpi-track"><span style="width:24%"></span></div></article>
+  </section>
+
+  <section class="charts-grid">
+    <article class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><span class="panel-mark">◉</span><div><h3>Composición del inventario</h3><p>Distribución de unidades por condición operativa</p></div></div>
+        <button class="text-link">Consultar existencias ↗</button>
+      </div>
+      <div class="composition">
+        <div class="donut-wrap"><div class="donut"><div class="donut-center"><strong>11,354</strong><span>UNIDADES</span></div></div></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-left"><i class="dot" style="background:#16836a"></i>Nuevas</div><div class="legend-values"><strong>11,100</strong><small>97.8 % del total</small></div></div>
+          <div class="legend-item"><div class="legend-left"><i class="dot" style="background:#5474b8"></i>Usadas</div><div class="legend-values"><strong>213</strong><small>1.9 % del total</small></div></div>
+          <div class="legend-item"><div class="legend-left"><i class="dot" style="background:#c56b48"></i>Dañadas</div><div class="legend-values"><strong>41</strong><small>0.4 % del total</small></div></div>
+          <div class="chart-empty">Distribución calculada con las cantidades del inventario de referencia importado.</div>
+        </div>
+      </div>
+    </article>
+    <article class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><span class="panel-mark">▥</span><div><h3>Existencias por almacén</h3><p>Distribución del stock entre almacenes registrados</p></div></div>
+        <button class="text-link">Consultar almacenes ↗</button>
+      </div>
+      <div class="warehouse-list">
+        <div class="warehouse-item">
+          <div class="warehouse-row"><div><strong>Almacén del sótano</strong><span>ALM-01 · Almacén principal</span></div><b>7,240 <small>unidades</small></b></div>
+          <div class="warehouse-bar"><span style="width:63.8%"></span></div>
+          <div class="warehouse-foot"><span>63.8 % del inventario</span><span>Distribución referencial</span></div>
+        </div>
+        <div class="warehouse-item">
+          <div class="warehouse-row"><div><strong>Almacén del piso</strong><span>ALM-02 · Almacén secundario</span></div><b>4,114 <small>unidades</small></b></div>
+          <div class="warehouse-bar"><span style="width:36.2%"></span></div>
+          <div class="warehouse-foot"><span>36.2 % del inventario</span><span>Distribución referencial</span></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="lower-grid">
+    <article class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><span class="panel-mark">⚑</span><div><h3>Alertas de stock mínimo</h3><p>Productos que necesitan reposición</p></div></div>
+        <button class="text-link">Ver catálogo ↗</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Existencia</th><th>Stock mínimo</th><th>Situación</th></tr></thead><tbody>
+<tr><td><strong>Router Wi-Fi doble banda</strong><br><span style="color:#91a0a8">PRD-0001 · Routers</span></td><td><strong>8 UND</strong></td><td>15 UND</td><td><span class="alert-pill">Stock bajo</span></td></tr>
+<tr><td><strong>ONU GPON 1 puerto</strong><br><span style="color:#91a0a8">PRD-0018 · ONU / ONT</span></td><td><strong>12 UND</strong></td><td>20 UND</td><td><span class="alert-pill">Stock bajo</span></td></tr>
+<tr><td><strong>Patch cord SC/APC</strong><br><span style="color:#91a0a8">PRD-0032 · Fibra óptica</span></td><td><strong>25 UND</strong></td><td>30 UND</td><td><span class="alert-pill">Por reponer</span></td></tr>
+<tr><td><strong>Conector mecánico SC/APC</strong><br><span style="color:#91a0a8">PRD-0046 · Conectores</span></td><td><strong>18 UND</strong></td><td>25 UND</td><td><span class="alert-pill">Stock bajo</span></td></tr>
+</tbody></table></div>
+    </article>
+    <article class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><span class="panel-mark">↔</span><div><h3>Actividad reciente</h3><p>Últimos movimientos del inventario</p></div></div>
+        <button class="text-link">Ver historial ↗</button>
+      </div>
+      <div class="activity">
+        <div class="activity-row"><div class="activity-icon">↓</div><div class="activity-copy"><strong>Entrada de materiales confirmada</strong><span>Ingreso de 120 unidades · Almacén del sótano</span><small>Hoy · 09:42 · MOV-2026-0148</small></div><span class="activity-tag entry">ENTRADA</span></div>
+        <div class="activity-row"><div class="activity-icon">↑</div><div class="activity-copy"><strong>Salida para instalación</strong><span>Entrega de 18 unidades a cuadrilla técnica</span><small>Hoy · 08:15 · MOV-2026-0147</small></div><span class="activity-tag exit">SALIDA</span></div>
+        <div class="activity-row"><div class="activity-icon">⇄</div><div class="activity-copy"><strong>Transferencia entre almacenes</strong><span>Traslado de 35 unidades al almacén del piso</span><small>Ayer · 16:30 · MOV-2026-0146</small></div><span class="activity-tag transfer">TRASLADO</span></div>
+        <div class="activity-row"><div class="activity-icon">◷</div><div class="activity-copy"><strong>Movimiento pendiente de confirmación</strong><span>Salida de materiales · Revisión del responsable</span><small>Ayer · 15:10 · MOV-2026-0145</small></div><span class="activity-tag pending">PENDIENTE</span></div>
+      </div>
+    </article>
+  </section>
+  <div class="footer-note">Vista demostrativa con datos de ejemplo. En producción, los valores se calcularán desde PostgreSQL y movimientos CONFIRMED.</div>
+</div>
+</main>
+</div>
+</body>
+</html>

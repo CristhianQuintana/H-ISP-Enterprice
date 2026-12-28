@@ -2,11 +2,12 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 
 const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{12,128}$/;
 
+export const PASSWORD_POLICY_MESSAGE =
+  'La contraseña debe tener entre 12 y 128 caracteres e incluir al menos una letra y un número.';
+
 export function assertPasswordPolicy(password: string): void {
-  if (!PASSWORD_PATTERN.test(password)) {
-    throw new Error(
-      'La contraseña debe tener entre 12 y 128 caracteres e incluir al menos una letra y un número.',
-    );
+  if (typeof password !== 'string' || !PASSWORD_PATTERN.test(password)) {
+    throw new Error(PASSWORD_POLICY_MESSAGE);
   }
 }
 

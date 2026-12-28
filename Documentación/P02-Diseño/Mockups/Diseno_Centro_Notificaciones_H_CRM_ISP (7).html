@@ -1,0 +1,125 @@
+ahora <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centro de notificaciones | H-CRM ISP</title>
+<style>
+:root{--navy:#102b43;--blue:#087eae;--cyan:#35b5c5;--ink:#1b2e40;--muted:#748697;--line:#e6edf2;--surface:#fff;--bg:#f3f6f9}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.topbar{height:72px;background:#fff;border-bottom:1px solid #e8edf1;display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.brand{font-size:18px;font-weight:800;color:#142d43;letter-spacing:-.4px}.brand span{color:#087eae}.right{display:flex;align-items:center;gap:20px}.user{font-size:12px;color:#697b8b}
+.bell-wrap{position:relative}.bell-button{width:44px;height:44px;border:0;border-radius:13px;background:#f1f6f9;color:#163c56;display:grid;place-items:center;cursor:pointer;position:relative}.bell-button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.badge{position:absolute;top:-3px;right:-3px;background:#e64f59;color:#fff;border:2px solid white;border-radius:20px;min-width:19px;height:19px;padding:0 5px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.hover-pop{position:absolute;right:0;top:54px;width:360px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 18px 45px #17344b24;opacity:0;visibility:hidden;transform:translateY(8px);transition:.2s;z-index:10;overflow:hidden}.bell-wrap:hover .hover-pop,.hover-pop:hover{opacity:1;visibility:visible;transform:translateY(0)}
+.pop-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.pop-head strong{font-size:13px}.pop-head span{font-size:11px;color:var(--muted)}.mini-list{padding:4px 10px}.notice{display:flex;gap:10px;padding:11px 8px;border-bottom:1px solid #f0f3f6}.notice:last-child{border:0}.n-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:15px;font-weight:700}.n-icon.blue{background:#e6f3fa;color:#087eae}.n-icon.green{background:#e5f6ef;color:#168a62}.n-icon.amber{background:#fff2df;color:#bf7b1e}.n-icon.purple{background:#f0eafe;color:#7653bb}.n-copy{flex:1;min-width:0}.n-title{font-size:12px;font-weight:750;margin:1px 0 3px}.n-desc{font-size:11px;color:#718293;line-height:1.4}.n-time{font-size:10px;color:#9aa7b2;margin-top:4px}.pop-foot{padding:12px;text-align:center;border-top:1px solid var(--line)}button{font-family:inherit}.pop-foot button{border:0;background:none;color:#087eae;font-size:12px;font-weight:750;cursor:pointer}
+.page{max-width:1180px;margin:42px auto;padding:0 28px}.page h1{font-size:25px;color:#17334b;margin:0 0 7px}.page p{margin:0;color:#80909e;font-size:13px}.sample{margin-top:28px;padding:25px;background:#fff;border:1px solid var(--line);border-radius:15px}.skeleton{height:12px;background:#edf2f5;border-radius:8px;margin:15px 0;width:70%}
+.drawer{position:fixed;right:0;top:0;height:100vh;width:560px;max-width:96vw;z-index:30;background:#f5f8fb;box-shadow:-24px 0 70px #102b4330;border-left:1px solid #dce6ed;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:translateX(0)}
+.hero{position:relative;overflow:hidden;padding:28px 30px 24px;color:#fff;background:linear-gradient(115deg,#102c45 0%,#124f70 62%,#087eae 100%)}
+.hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff18;border-radius:50%;pointer-events:none}.hero:before{width:270px;height:270px;right:-70px;top:-170px}.hero:after{width:190px;height:190px;right:25px;top:-120px}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;position:relative;z-index:1}.hero h2{font-size:24px;letter-spacing:-.7px;margin:0;font-weight:800}.hero p{font-size:12px;color:#c4dce8;margin:7px 0 0}.close{width:36px;height:36px;border:1px solid #ffffff35;background:#ffffff16;color:white;border-radius:11px;font-size:20px;cursor:pointer}.close:hover{background:#ffffff2b}
+.hero-stats{display:flex;gap:9px;margin-top:22px;position:relative;z-index:1}.stat{padding:9px 12px;border:1px solid #ffffff25;background:#ffffff12;border-radius:10px;min-width:100px}.stat strong{font-size:17px;display:block;line-height:1.1}.stat span{font-size:10px;color:#c5dce7}
+.toolbar{padding:14px 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}.filter{border:1px solid #e4ebf0;background:#fff;color:#718293;padding:8px 13px;border-radius:9px;font-size:11px;cursor:pointer}.filter.active{background:#eaf5fa;border-color:#cce5f1;color:#0875a4;font-weight:750}.toolbar .spacer{flex:1}.mark{border:0;background:#f0f7fb;color:#0877a6;border-radius:8px;padding:9px 11px;font-size:11px;font-weight:750;cursor:pointer}
+.content{overflow:auto;flex:1;padding:18px 23px 28px;background:linear-gradient(150deg,#f5f8fb,#f1f5f8)}
+.section-label{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:850;letter-spacing:1.5px;color:#8798a7;margin:11px 3px 10px}.section-label:after{content:"";height:1px;background:#dce5eb;flex:1}.section-label .count{font-size:10px;letter-spacing:0;font-weight:650;color:#9ba9b5}
+.card{display:grid;grid-template-columns:44px 1fr auto;gap:13px;align-items:start;padding:15px 15px 14px;margin:9px 0;border:1px solid #e3eaf0;border-radius:14px;background:#fff;box-shadow:0 3px 10px #183a5208;transition:.18s;cursor:pointer;position:relative}.card:hover{transform:translateY(-2px);border-color:#c4dce9;box-shadow:0 10px 24px #183a5214}.card.unread{background:linear-gradient(110deg,#f0f8fc,#fff 78%);border-color:#d4e8f2}.card.unread:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(#087eae,#43bdc3)}
+.card .n-icon{width:44px;height:44px;border-radius:13px;font-size:17px}.card-main{min-width:0}.card-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card .n-title{font-size:13px;margin:2px 0 0;color:#1b3347}.tag{font-size:9px;font-weight:800;letter-spacing:.25px;padding:4px 7px;border-radius:5px;background:#edf4f8;color:#6c8495}.tag.urgent{background:#fff0ed;color:#c45e4c}.card .n-desc{font-size:11.5px;line-height:1.5;color:#6e8090;margin-top:6px}.meta{display:flex;align-items:center;gap:10px;margin-top:9px;color:#91a0ad;font-size:10px}.meta .time{display:inline-flex;align-items:center;gap:5px}.meta .module{color:#6e8b9e;font-weight:650}.unread-dot{width:8px;height:8px;border-radius:50%;background:#0788b7;box-shadow:0 0 0 4px #e2f2f8;margin:5px 3px 0 0}
+.empty{padding:35px 20px;text-align:center;color:#8192a0;font-size:12px}
+.drawer-foot{background:#fff;border-top:1px solid #e5edf2;padding:13px;text-align:center;color:#9aa7b2;font-size:10px;letter-spacing:.2px}
+@media(max-width:600px){.topbar{padding:0 17px}.user{display:none}.page{padding:0 15px;margin:28px auto}.drawer{width:100%;max-width:100vw}.hero{padding:25px 21px 21px}.toolbar{padding:12px 14px;flex-wrap:wrap}.toolbar .spacer{display:none}.mark{margin-left:auto}.content{padding:13px 12px 22px}.card{grid-template-columns:39px 1fr auto;padding:13px 11px;gap:10px}.card .n-icon{width:39px;height:39px}.hero-stats{gap:7px}.stat{min-width:0;flex:1;padding:8px 9px}}
+
+/* Iconografía SVG unificada */
+.n-icon{
+ width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+ flex:none;font-size:0;box-shadow:inset 0 0 0 1px rgba(25,65,90,.045);
+}
+.n-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;
+ stroke-linecap:round;stroke-linejoin:round;display:block}
+.card .n-icon{width:44px;height:44px;border-radius:13px}
+.card .n-icon svg{width:22px;height:22px;stroke-width:1.7}
+.notice .n-icon{width:34px;height:34px;border-radius:10px}
+.notice .n-icon svg{width:17px;height:17px;stroke-width:1.75}
+.n-icon.blue{background:linear-gradient(145deg,#e7f3fa,#f2f8fc);color:#197ba7}
+.n-icon.green{background:linear-gradient(145deg,#e5f5ed,#f2faf6);color:#238a68}
+.n-icon.amber{background:linear-gradient(145deg,#fff1df,#fff8ef);color:#c18a39}
+.n-icon.purple{background:linear-gradient(145deg,#f0eafb,#f8f5fd);color:#8064b7}
+
+
+.n-icon{display:grid;place-items:center;flex:none}
+.n-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.card .n-icon{width:46px;height:46px;border-radius:14px}
+.card .n-icon svg{width:22px;height:22px}
+.n-icon.blue{background:linear-gradient(145deg,#e8f4fb,#dceef7);color:#0878a8}
+.n-icon.green{background:linear-gradient(145deg,#e8f7f0,#d9f0e6);color:#17815e}
+.n-icon.amber{background:linear-gradient(145deg,#fff5e7,#ffecd0);color:#b97720}
+.n-icon.purple{background:linear-gradient(145deg,#f2edfc,#e8e0f8);color:#7756b4}
+
+</style></head>
+<body>
+<header class="topbar"><div class="brand">COTAS <span>H-CRM ISP</span></div><div class="right"><div class="user">Administrador</div><div class="bell-wrap"><button class="bell-button" id="bell" aria-label="Notificaciones"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="badge" id="badge">8</span></button><div class="hover-pop"><div class="pop-head"><strong>Actividad reciente</strong><span>Últimas 5</span></div><div class="mini-list" id="mini"></div><div class="pop-foot"><button id="showAll">Abrir centro de notificaciones →</button></div></div></div></div></header>
+<main class="page"><h1>Panel de control</h1><p>Resumen general de la operación y actividad de COTAS.</p><section class="sample"><b>Resumen operativo</b><div class="skeleton"></div><div class="skeleton" style="width:42%"></div><div class="skeleton" style="width:62%"></div></section></main>
+<aside class="drawer" id="drawer"><div class="hero"><div class="hero-top"><div><h2>Centro de actividad</h2><p>Notificaciones y eventos de tu organización</p></div><button class="close" id="close">×</button></div><div class="hero-stats"><div class="stat"><strong id="total">8</strong><span>Total de avisos</span></div><div class="stat"><strong id="unreadCount">8</strong><span>Pendientes de leer</span></div><div class="stat"><strong>02</strong><span>Días recientes</span></div></div></div>
+<div class="toolbar"><button class="filter active" data-filter="all">Todas</button><button class="filter" data-filter="unread">Sin leer</button><button class="filter" data-filter="read">Leídas</button><span class="spacer"></span><button class="mark" id="markAll">Marcar todas como leídas</button></div>
+<div class="content" id="list"></div><div class="drawer-foot">H-CRM ISP · Centro de notificaciones</div></aside>
+<script>
+const notifications = [
+ {kind:'amber',icon:'wallet',title:'Pago registrado',desc:'Se registró un pago de S/ 185.00 para el cliente CL-00248.',time:'Hace 4 minutos',module:'Facturación',group:'HOY',tag:'PAGO'},
+ {kind:'green',icon:'clipboard-check',title:'Orden de trabajo completada',desc:'La orden OT-00182 fue marcada como completada por el técnico asignado.',time:'Hace 18 minutos',module:'Operaciones',group:'HOY',tag:'COMPLETADO'},
+ {kind:'blue',icon:'user-plus',title:'Nuevo cliente registrado',desc:'Se creó el registro del cliente María Fernanda Rojas.',time:'Hace 35 minutos',module:'Clientes',group:'HOY',tag:'NUEVO'},
+ {kind:'amber',icon:'file-alert',title:'Factura pendiente de emisión',desc:'Existe una operación pendiente de generar su comprobante electrónico.',time:'Hace 1 hora',module:'Facturación',group:'HOY',tag:'PENDIENTE',urgent:true},
+ {kind:'purple',icon:'alert-wrench',title:'Incidencia técnica reportada',desc:'Se reportó pérdida intermitente de señal en el nodo NODO-SAN-CARLOS. Prioridad alta.',time:'Hace 2 horas',module:'Soporte técnico',group:'HOY',tag:'INCIDENCIA'},
+ {kind:'green',icon:'building-check',title:'Proveedor actualizado',desc:'Se actualizaron el contacto, teléfono y condiciones comerciales de Fibra Óptica Perú.',time:'Ayer · 16:42',module:'Proveedores',group:'AYER',tag:'ACTUALIZADO'},
+ {kind:'blue',icon:'file-text',title:'Nuevo contrato generado',desc:'El contrato CT-00451 fue generado para el cliente CL-00261 y espera aprobación.',time:'Ayer · 14:20',module:'Contratos',group:'AYER',tag:'CONTRATO'},
+ {kind:'amber',icon:'package-alert',title:'Stock mínimo alcanzado',desc:'Quedan 12 conectores SC/APC disponibles. El mínimo configurado es de 15 unidades.',time:'Ayer · 10:05',module:'Almacén',group:'AYER',tag:'STOCK BAJO',urgent:true}
+];
+const iconPaths = {
+ wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 9V7a2 2 0 0 1 2-2h13M16 14h5"/>',
+ 'clipboard-check':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="m8.5 14 2.2 2.2 4.8-5"/>',
+ 'user-plus':'<path d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20"/><circle cx="10" cy="7" r="3.5"/><path d="M19 8v6M16 11h6"/>',
+ 'file-alert':'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7"/><path d="M12 13v3M12 18h.01"/>',
+ 'alert-wrench':'<path d="M14.5 6.5a4.5 4.5 0 0 0-5.8 5.8L3.5 17.5a2.1 2.1 0 0 0 3 3l5.2-5.2a4.5 4.5 0 0 0 5.8-5.8l-2.7 2.7-3-3z"/>',
+ 'building-check':'<path d="M4 21V5l8-2v18M12 8h8v13M2 21h20"/><path d="m15 15 2 2 4-4"/>',
+ 'file-text':'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7"/><path d="M8 14h8M8 17h8"/>',
+ 'package-alert':'<path d="m12 3 9 5v9l-9 5-9-5V8zM3.5 8.5l8.5 5 8.5-5M12 13.5V22"/><path d="M12 5v3M12 10h.01"/>'
+};
+function iconSvg(name){return `<svg viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name]||iconPaths['file-text']}</svg>`;}
+let unread = new Set(notifications.map((_,i)=>i));
+let currentFilter = 'all';
+function notificationCard(n,i){
+ return `<article class="card ${unread.has(i)?'unread':''}" data-notification="${i}">
+  <div class="n-icon ${n.kind}">${iconSvg(n.icon)}</div>
+  <div class="card-main"><div class="card-heading"><div class="n-title">${n.title}</div><span class="tag ${n.urgent?'urgent':''}">${n.tag}</span></div>
+  <div class="n-desc">${n.desc}</div><div class="meta"><span class="time">◷ ${n.time}</span><span>·</span><span class="module">${n.module}</span></div></div>
+  ${unread.has(i)?'<span class="unread-dot"></span>':'<span></span>'}
+ </article>`;
+}
+function renderNotifications(){
+ const visible = notifications.map((n,i)=>i).filter(i=>currentFilter==='all'||(currentFilter==='unread'?unread.has(i):!unread.has(i)));
+ let html='', lastGroup='';
+ visible.forEach(i=>{
+  const n=notifications[i];
+  if(n.group!==lastGroup){html+=`<div class="section-label">${n.group}<span class="count">${notifications.filter(x=>x.group===n.group).length} avisos</span></div>`;lastGroup=n.group;}
+  html+=notificationCard(n,i);
+ });
+ document.getElementById('list').innerHTML=html||'<div class="empty">No hay notificaciones en esta categoría.</div>';
+ document.getElementById('mini').innerHTML=notifications.slice(0,5).map(n=>`<div class="notice"><div class="n-icon ${n.kind}">${iconSvg(n.icon)}</div><div class="n-copy"><div class="n-title">${n.title}</div><div class="n-desc">${n.desc}</div><div class="n-time">${n.time}</div></div></div>`).join('');
+ document.getElementById('badge').textContent=unread.size;
+ document.getElementById('badge').style.display=unread.size?'flex':'none';
+ document.getElementById('total').textContent=notifications.length;
+ document.getElementById('unreadCount').textContent=unread.size;
+ document.querySelectorAll('[data-notification]').forEach(el=>el.addEventListener('click',()=>{
+   unread.delete(Number(el.dataset.notification));renderNotifications();
+ }));
+}
+function openNotificationPanel(){document.getElementById('drawer').classList.add('open');renderNotifications();}
+function closeNotificationPanel(){document.getElementById('drawer').classList.remove('open');}
+document.getElementById('bell').addEventListener('click',openNotificationPanel);
+document.getElementById('showAll').addEventListener('click',openNotificationPanel);
+document.getElementById('close').addEventListener('click',closeNotificationPanel);
+document.getElementById('markAll').addEventListener('click',()=>{unread.clear();renderNotifications();});
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+ currentFilter=button.dataset.filter;
+ document.querySelectorAll('[data-filter]').forEach(item=>item.classList.toggle('active',item===button));
+ renderNotifications();
+}));
+renderNotifications();
+</script></body></html>
