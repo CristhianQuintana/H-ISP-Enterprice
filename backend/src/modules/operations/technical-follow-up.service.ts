@@ -8,7 +8,6 @@ import { AppError } from '../../shared/errors/app-error';
 import { getCorrelationId } from '../../shared/kernel/correlation';
 import { canAccessCompany, hasPermission, isGeneralAdministrator, type ActorContext } from '../identity/domain/authorization';
 import { limaDayKey } from './operations-dashboard.period';
-import { resolveMarkerColor } from '../personnel/marker-color';
 
 const GPS_STALE_MS = 60 * 60 * 1000;
 const COMPLETED = new Set(['COMPLETED', 'DONE']);

@@ -1077,8 +1077,6 @@ function evaluatePending(
   let formRequired = 0;
   let docsRequired = 0;
   let docsDone = 0;
-  let approvalsDone = 0;
-  let approvalsTotal = 0;
 
   for (const block of definition.blocks) {
     const config = block.configuration ?? {};
@@ -1124,8 +1122,8 @@ function evaluatePending(
   }
 
   const approvals = execution.approvals ?? [];
-  approvalsTotal = approvals.length;
-  approvalsDone = approvals.filter((item) => item.status === 'APPROVED').length;
+  const approvalsTotal = approvals.length;
+  const approvalsDone = approvals.filter((item) => item.status === 'APPROVED').length;
 
   if (stage.advanceRule === 'ALL_REQUIREMENTS') {
     if (checklistTotal > checklistDone) blocking.push(`Checklist incompleto (${checklistDone}/${checklistTotal}).`);

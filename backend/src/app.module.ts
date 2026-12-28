@@ -37,6 +37,7 @@ import { ErrorsModule } from './shared/errors/errors.module';
     WarehouseModule,
     InfrastructureModule,
     ActivitiesModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

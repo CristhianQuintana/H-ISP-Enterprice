@@ -23,7 +23,7 @@ async function loadCatalog() {
   }
 }
 
-const { ACCESS_MODULES, ACCESS_PERMISSIONS, ROLE_DEFINITIONS, MOBILE_APP_PERMISSIONS } = await loadCatalog()
+const { ACCESS_MODULES, ACCESS_PERMISSIONS, ROLE_DEFINITIONS } = await loadCatalog()
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),

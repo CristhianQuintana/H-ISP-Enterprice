@@ -54,7 +54,7 @@ export function documentNumberError(value: string | null | undefined): string | 
   if (value == null || value.trim() === '') return null;
   const text = value.trim();
   if (text.length > 80) return 'El texto no puede superar 80 caracteres.';
-  if (!/^[A-Za-z0-9][A-Za-z0-9 \-\/_.]*$/.test(text)) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9 \-_/_.]*$/.test(text)) {
     return 'El número de comprobante admite letras, números, espacios, guiones y barras.';
   }
   return null;

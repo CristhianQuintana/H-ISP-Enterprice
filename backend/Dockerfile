@@ -21,6 +21,7 @@ RUN apt-get update \
 COPY --from=build --chown=hisp:hisp /app/node_modules ./node_modules
 COPY --from=build --chown=hisp:hisp /app/dist ./dist
 COPY --from=build --chown=hisp:hisp /app/prisma ./prisma
+COPY --from=build --chown=hisp:hisp /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=hisp:hisp /app/package.json ./package.json
 USER hisp
 EXPOSE 3000

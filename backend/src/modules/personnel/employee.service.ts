@@ -11,7 +11,7 @@ import { AppError } from '../../shared/errors/app-error';
 import { getCorrelationId } from '../../shared/kernel/correlation';
 import { detectImage } from './employee-photo';
 import { resolveSalary, resolveSchedule } from './employee-schedule';
-import { personFieldError, scheduleError, type DayInput } from './week-schedule';
+import { scheduleError, type DayInput } from './week-schedule';
 import { lookupFactiliza, type NormalizedLookup } from './factiliza-client';
 import { allocateMarkerColor } from './marker-color';
 

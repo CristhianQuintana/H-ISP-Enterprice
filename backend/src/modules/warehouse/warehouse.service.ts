@@ -14,7 +14,6 @@ import {
   categoryCycle,
   movementError,
   projectStock,
-  quantityCents,
   stockDeltas,
   type MovementDraft,
   type MovementStatus,

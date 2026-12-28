@@ -5,7 +5,6 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/database/prisma.service';
 import { createSessionToken, hashSessionToken } from '../../../platform/security/session-token';
 import {
-  activeTimeoutMs,
   isSessionAbsoluteExpired,
   isSessionIdleExpired,
   nearestIdleTimeoutMinutes,
