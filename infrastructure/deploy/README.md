@@ -11,9 +11,9 @@ El CI existente no cambia y sigue en `ubuntu-latest`. El despliegue no corre en 
 1. GitHub Actions espera a que `ci` termine.
 2. Comprueba rama `main`, evento `push`, repositorio esperado y conclusión `success`.
 3. Evita despliegues simultáneos con `concurrency`.
-4. El runner del VPS, con etiquetas `self-hosted`, `linux` y `x64`, toma el job.
-5. Se comprueba que exista `/opt/h-isp-enterprise` y su `.env`, sin mostrar el contenido.
-6. Se ejecuta `infrastructure/deploy/vps-deploy.sh`.
+4. El runner `crm-isn-deploy`, con etiquetas `self-hosted`, `linux`, `x64` y `hisp-production`, toma el job.
+5. Se comprueba que el directorio de trabajo sea `/opt/h-isp-enterprise` y que exista `.env`, sin mostrar su contenido.
+6. Se ejecuta `bash /opt/h-isp-enterprise/infrastructure/deploy/vps-deploy.sh`.
 
 El script actualiza el código con `git pull --ff-only origin main`, valida Compose, reconstruye los servicios y deja que el servicio `migrate` ejecute `prisma migrate deploy` una sola vez. Después comprueba healthchecks, PostgreSQL, Redis, la API y el frontend.
 
@@ -24,7 +24,7 @@ No se copian secretos desde GitHub, no se imprime `.env` y no se eliminan volúm
 El repositorio es público. GitHub recomienda no usar runners propios en repositorios públicos, porque un pull request podría intentar ejecutar código en esa máquina. Por eso:
 
 - El runner se registra solo en este repositorio, no a nivel de organización ni de empresa.
-- Solo `deploy.yml` usa `runs-on: [self-hosted, linux, x64]`.
+- Solo `deploy.yml` usa `runs-on: [self-hosted, linux, x64, hisp-production]`.
 - `ci.yml` permanece en `ubuntu-latest`.
 - El job de despliegue solo arranca tras un CI exitoso de un `push` a `main` de este mismo repositorio.
 - No se hace checkout de código de pull requests ni de forks.
@@ -66,10 +66,10 @@ Descargar e instalar el runner con los comandos que muestra GitHub en Settings �
 Ejemplo de configuración, sustituyendo el token:
 
 ```bash
-./config.sh --url https://github.com/CristhianQuintana/H-ISP-Enterprice --token TOKEN_DE_REGISTRO --name hisp-vps --labels linux,x64 --unattended
+./config.sh --url https://github.com/CristhianQuintana/H-ISP-Enterprice --token TOKEN_DE_REGISTRO --name crm-isn-deploy --labels linux,x64,hisp-production --unattended
 ```
 
-Las etiquetas por defecto ya incluyen `self-hosted`, `linux` y `x64`. El `config.sh` debe ejecutarse para este repositorio únicamente.
+Las etiquetas por defecto ya incluyen `self-hosted`, `linux` y `x64`. Hay que añadir `hisp-production`. El `config.sh` debe ejecutarse para este repositorio únicamente. El runner de producción registrado es `crm-isn-deploy`.
 
 Instalar y arrancar el servicio con el usuario `isonet`:
 
@@ -108,7 +108,7 @@ test -f /opt/h-isp-enterprise/.env && echo ".env presente"
 ## Requisitos del VPS
 
 - Ubuntu 24.04 con Git, Docker Engine y el plugin Compose.
-- Self-Hosted Runner registrado solo en este repositorio, en línea y con las etiquetas `self-hosted`, `linux` y `x64`.
+- Self-Hosted Runner `crm-isn-deploy` registrado solo en este repositorio, en línea y con las etiquetas `self-hosted`, `linux`, `x64` y `hisp-production`.
 - El repositorio ya está clonado en `/opt/h-isp-enterprise`, en la rama `main`.
 - Existe `/opt/h-isp-enterprise/.env` con las variables de `.env.example`. Ese archivo no se modifica desde el pipeline.
 - Nginx publica el frontend en `HTTP_PORT` (8080 si no se define).

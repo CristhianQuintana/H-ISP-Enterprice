@@ -24,42 +24,34 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_repository.full_name == 'CristhianQuintana/H-ISP-Enterprice' &&
       github.repository == 'CristhianQuintana/H-ISP-Enterprice'
-    runs-on: [self-hosted, linux, x64]
+    runs-on: [self-hosted, linux, x64, hisp-production]
     timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: /opt/h-isp-enterprise
     steps:
-      - name: Confirm trusted production runner
+      - name: Verify production working directory
         run: |
           set -euo pipefail
-          if [ ! -d /opt/h-isp-enterprise ]; then
-            echo "Este runner no tiene /opt/h-isp-enterprise. El despliegue solo puede ejecutarse en el VPS de producción."
+          expected="/opt/h-isp-enterprise"
+          actual="$(pwd)"
+          if [ "$actual" != "$expected" ]; then
+            echo "El directorio de trabajo es ${actual} y debe ser ${expected}."
             exit 1
           fi
-          if [ ! -f /opt/h-isp-enterprise/.env ]; then
-            echo "Falta /opt/h-isp-enterprise/.env. El pipeline no crea ni modifica ese archivo."
+          if [ ! -d "$expected" ]; then
+            echo "No existe ${expected}."
             exit 1
           fi
-
-      - name: Checkout the commit validated by CI
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-
-      - name: Verify the checked-out commit
-        env:
-          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          actual_sha="$(git rev-parse HEAD)"
-          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
-            echo "El checkout no corresponde al commit validado por CI."
+          if [ ! -f "$expected/.env" ]; then
+            echo "Falta ${expected}/.env. El pipeline no crea ni modifica ese archivo."
             exit 1
           fi
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$EXPECTED_SHA" origin/main; then
-            echo "El commit validado por CI no pertenece a origin/main."
+          if [ ! -f "$expected/infrastructure/deploy/vps-deploy.sh" ]; then
+            echo "No existe ${expected}/infrastructure/deploy/vps-deploy.sh."
             exit 1
           fi
+          echo "Directorio de trabajo verificado: ${actual}"
 
       - name: Deploy on the VPS
-        run: bash infrastructure/deploy/vps-deploy.sh
+        run: bash /opt/h-isp-enterprise/infrastructure/deploy/vps-deploy.sh
