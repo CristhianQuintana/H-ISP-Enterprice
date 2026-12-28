@@ -55,12 +55,16 @@ jobs:
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           install -m 700 -d "${HOME}/.ssh"
-          printf '%s\n' "$VPS_SSH_KEY" > "${HOME}/.ssh/hisp_deploy_key"
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "${HOME}/.ssh/hisp_deploy_key"
           chmod 600 "${HOME}/.ssh/hisp_deploy_key"
-          printf '%s\n' "$VPS_KNOWN_HOSTS" > "${HOME}/.ssh/known_hosts"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "${HOME}/.ssh/known_hosts"
           chmod 644 "${HOME}/.ssh/known_hosts"
           if ! grep -qE '[[:space:]](ssh-|ecdsa-)' "${HOME}/.ssh/known_hosts"; then
             echo "VPS_KNOWN_HOSTS no contiene una clave de host SSH válida."
+            exit 1
+          fi
+          if ! ssh-keygen -y -P "" -f "${HOME}/.ssh/hisp_deploy_key" >/dev/null; then
+            echo "VPS_SSH_KEY no es una clave privada OpenSSH válida o está protegida con passphrase."
             exit 1
           fi
 
@@ -77,7 +81,10 @@ jobs:
             -o StrictHostKeyChecking=yes
             -o UserKnownHostsFile="${HOME}/.ssh/known_hosts"
           )
-          ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" "bash -s" < infrastructure/deploy/vps-deploy.sh
+          if ! ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" "bash -s" < infrastructure/deploy/vps-deploy.sh; then
+            echo "No se pudo completar el despliegue por SSH. Si el error es Permission denied, VPS_SSH_KEY debe ser la clave privada sin passphrase y su clave pública debe estar en authorized_keys de VPS_USER."
+            exit 1
+          fi
 
       - name: Remove SSH material
         if: always()

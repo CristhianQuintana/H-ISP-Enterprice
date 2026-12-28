@@ -24,10 +24,12 @@ Configurarlos en el repositorio, en Settings → Secrets and variables → Actio
 | --- | --- |
 | `VPS_HOST` | IP o nombre del servidor. |
 | `VPS_USER` | Usuario SSH. |
-| `VPS_SSH_KEY` | Clave privada SSH del despliegue. |
+| `VPS_SSH_KEY` | Clave privada OpenSSH del despliegue, sin passphrase. |
 | `VPS_KNOWN_HOSTS` | Línea de `known_hosts` del servidor. |
 
-La verificación de host permanece activa. El workflow no usa `StrictHostKeyChecking=no`.
+La clave pública correspondiente debe estar en `authorized_keys` de `VPS_USER`. El workflow valida el formato de la clave privada y mantiene `StrictHostKeyChecking=yes`.
+
+La verificación de host permanece activa. El workflow no usa `StrictHostKeyChecking=no`. Si SSH responde `Permission denied (publickey)`, hay que corregir `VPS_SSH_KEY` o `authorized_keys` en el servidor.
 
 ## Requisitos del VPS
 
