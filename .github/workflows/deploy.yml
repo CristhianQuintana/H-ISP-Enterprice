@@ -16,77 +16,50 @@ jobs:
   deploy:
     name: deploy-vps
     if: >-
+      github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.name == 'ci' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_repository.full_name == 'CristhianQuintana/H-ISP-Enterprice' &&
       github.repository == 'CristhianQuintana/H-ISP-Enterprice'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     timeout-minutes: 60
     steps:
+      - name: Confirm trusted production runner
+        run: |
+          set -euo pipefail
+          if [ ! -d /opt/h-isp-enterprise ]; then
+            echo "Este runner no tiene /opt/h-isp-enterprise. El despliegue solo puede ejecutarse en el VPS de producción."
+            exit 1
+          fi
+          if [ ! -f /opt/h-isp-enterprise/.env ]; then
+            echo "Falta /opt/h-isp-enterprise/.env. El pipeline no crea ni modifica ese archivo."
+            exit 1
+          fi
+
       - name: Checkout the commit validated by CI
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
-      - name: Validate required secrets
+      - name: Verify the checked-out commit
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          missing=0
-          for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
-            if [ -z "${!name}" ]; then
-              echo "Falta el secreto ${name}."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
+            echo "El checkout no corresponde al commit validado por CI."
             exit 1
           fi
-
-      - name: Configure SSH with host verification
-        env:
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d "${HOME}/.ssh"
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "${HOME}/.ssh/hisp_deploy_key"
-          chmod 600 "${HOME}/.ssh/hisp_deploy_key"
-          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "${HOME}/.ssh/known_hosts"
-          chmod 644 "${HOME}/.ssh/known_hosts"
-          if ! grep -qE '[[:space:]](ssh-|ecdsa-)' "${HOME}/.ssh/known_hosts"; then
-            echo "VPS_KNOWN_HOSTS no contiene una clave de host SSH válida."
-            exit 1
-          fi
-          if ! ssh-keygen -y -P "" -f "${HOME}/.ssh/hisp_deploy_key" >/dev/null; then
-            echo "VPS_SSH_KEY no es una clave privada OpenSSH válida o está protegida con passphrase."
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$EXPECTED_SHA" origin/main; then
+            echo "El commit validado por CI no pertenece a origin/main."
             exit 1
           fi
 
       - name: Deploy on the VPS
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          ssh_opts=(
-            -i "${HOME}/.ssh/hisp_deploy_key"
-            -o IdentitiesOnly=yes
-            -o BatchMode=yes
-            -o ConnectTimeout=20
-            -o StrictHostKeyChecking=yes
-            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts"
-          )
-          if ! ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" "bash -s" < infrastructure/deploy/vps-deploy.sh; then
-            echo "No se pudo completar el despliegue por SSH. Si el error es Permission denied, VPS_SSH_KEY debe ser la clave privada sin passphrase y su clave pública debe estar en authorized_keys de VPS_USER."
-            exit 1
-          fi
-
-      - name: Remove SSH material
-        if: always()
-        run: |
-          rm -f "${HOME}/.ssh/hisp_deploy_key" "${HOME}/.ssh/known_hosts"
+        run: bash infrastructure/deploy/vps-deploy.sh

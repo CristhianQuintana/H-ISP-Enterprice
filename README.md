@@ -72,7 +72,7 @@ Nginx escucha en `HTTP_PORT` (8080 por defecto) dentro de la red privada. Postgr
 
 Antes de exponer el servicio a una red no confiable hace falta terminación TLS. Este Compose no incluye certificados ni los inventa.
 
-El despliegue automático al VPS está en `.github/workflows/deploy.yml`. Se activa solo después de un CI exitoso en `main`. Los secretos, requisitos del servidor y comprobaciones están en `infrastructure/deploy/README.md`.
+El despliegue automático al VPS está en `.github/workflows/deploy.yml`. Se activa solo después de un CI exitoso en `main` y corre en el Self-Hosted Runner del servidor. La instalación del runner, los requisitos y las comprobaciones están en `infrastructure/deploy/README.md`.
 
 ## Verificación
 
