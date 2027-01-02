@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 export interface DraftFile {
   name: string
   type: string
@@ -25,7 +26,7 @@ function openDatabase(): Promise<IDBDatabase> {
       }
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('No se pudo abrir el borrador.'))
+    request.onerror = () => reject(request.error ?? new Error(tx('No se pudo abrir el borrador.')))
   })
 }
 
@@ -46,7 +47,7 @@ export async function readFormDraft<T>(userId: string, formKey: string): Promise
       }
       resolve(draft)
     }
-    request.onerror = () => reject(request.error ?? new Error('No se pudo leer el borrador.'))
+    request.onerror = () => reject(request.error ?? new Error(tx('No se pudo leer el borrador.')))
   })
 }
 
@@ -55,7 +56,7 @@ export async function writeFormDraft<T>(userId: string, formKey: string, draft: 
   await new Promise<void>((resolve, reject) => {
     const request = database.transaction(STORE, 'readwrite').objectStore(STORE).put(draft, draftKey(userId, formKey))
     request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error ?? new Error('No se pudo guardar el borrador.'))
+    request.onerror = () => reject(request.error ?? new Error(tx('No se pudo guardar el borrador.')))
   })
   database.close()
 }
@@ -65,7 +66,7 @@ export async function clearUserDrafts(userId: string): Promise<void> {
   const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
     const request = database.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys()
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('No se pudieron leer los borradores.'))
+    request.onerror = () => reject(request.error ?? new Error(tx('No se pudieron leer los borradores.')))
   })
   const prefix = `${userId}:`
   await new Promise<void>((resolve, reject) => {
@@ -74,7 +75,7 @@ export async function clearUserDrafts(userId: string): Promise<void> {
       if (typeof key === 'string' && key.startsWith(prefix)) store.delete(key)
     }
     store.transaction.oncomplete = () => resolve()
-    store.transaction.onerror = () => reject(store.transaction.error ?? new Error('No se pudieron descartar los borradores.'))
+    store.transaction.onerror = () => reject(store.transaction.error ?? new Error(tx('No se pudieron descartar los borradores.')))
   })
   database.close()
 }
@@ -84,7 +85,7 @@ export async function clearFormDraft(userId: string, formKey: string): Promise<v
   await new Promise<void>((resolve, reject) => {
     const request = database.transaction(STORE, 'readwrite').objectStore(STORE).delete(draftKey(userId, formKey))
     request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error ?? new Error('No se pudo descartar el borrador.'))
+    request.onerror = () => reject(request.error ?? new Error(tx('No se pudo descartar el borrador.')))
   })
   database.close()
 }

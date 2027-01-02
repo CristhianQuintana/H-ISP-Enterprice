@@ -42,7 +42,7 @@ export class WarehouseService {
   ) {}
 
   async summary(actor: ActorContext, companyId?: string, period?: string) {
-    if (companyId) this.assert(actor, companyId, 'warehouse.view');
+    if (companyId) this.assert(actor, companyId, 'warehouse.summary.view');
     const scope = this.scope(actor, companyId);
     const since = periodStart(period);
     const [products, stock, pendingConfirmation, sites, movements] = await Promise.all([
@@ -99,17 +99,17 @@ export class WarehouseService {
   }
 
   async stock(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'warehouse.view');
+    if (companyId) this.assert(actor, companyId, ['warehouse.products.records.view', 'warehouse.summary.view']);
     return (await this.balances(actor, companyId)).rows;
   }
 
   async listCategories(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'warehouse.view');
+    if (companyId) this.assert(actor, companyId, ['warehouse.products.records.view', 'warehouse.products.view']);
     return this.prisma.productCategory.findMany({ where: this.scope(actor, companyId), orderBy: { name: 'asc' } });
   }
 
   async saveCategory(actor: ActorContext, input: { id?: string; companyId: string; code: string; name: string; parentId?: string | null; description?: string | null; isActive?: boolean }, meta: RequestMeta) {
-    this.assert(actor, input.companyId, 'warehouse.manage');
+    this.assert(actor, input.companyId, 'warehouse.products.manage');
     if (input.id) await this.owned(this.prisma.productCategory, input.id, input.companyId, 'La categoría no pertenece a la empresa.');
     if (input.parentId) {
       const parent = await this.prisma.productCategory.findFirst({ where: { id: input.parentId, companyId: input.companyId } });
@@ -141,12 +141,12 @@ export class WarehouseService {
   }
 
   async listBrands(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'warehouse.view');
+    if (companyId) this.assert(actor, companyId, ['warehouse.products.records.view', 'warehouse.products.view']);
     return this.prisma.brand.findMany({ where: this.scope(actor, companyId), orderBy: { name: 'asc' } });
   }
 
   async saveBrand(actor: ActorContext, input: { id?: string; companyId: string; name: string; description?: string | null; isActive?: boolean }, meta: RequestMeta) {
-    this.assert(actor, input.companyId, 'warehouse.manage');
+    this.assert(actor, input.companyId, 'warehouse.products.manage');
     if (input.id) await this.owned(this.prisma.brand, input.id, input.companyId, 'La marca no pertenece a la empresa.');
     const data = { companyId: input.companyId, name: input.name.trim(), description: clean(input.description), ...(input.isActive === undefined ? {} : { isActive: input.isActive }) };
     try {
@@ -176,7 +176,10 @@ export class WarehouseService {
 
   async listWarehouses(actor: ActorContext, companyId?: string) {
     if (companyId) {
-      const allowed = hasPermission(actor, 'warehouse.view', companyId)
+      const allowed = hasPermission(actor, 'warehouse.products.records.view', companyId)
+        || hasPermission(actor, 'warehouse.movements.records.view', companyId)
+        || hasPermission(actor, 'warehouse.products.view', companyId)
+        || hasPermission(actor, 'warehouse.movements.view', companyId)
         || hasPermission(actor, 'mobile.inventory.read', companyId)
         || hasPermission(actor, 'mobile.admin.inventory.view', companyId)
         || hasPermission(actor, 'mobile.admin.inventory.manage', companyId)
@@ -190,7 +193,7 @@ export class WarehouseService {
   }
 
   async saveWarehouse(actor: ActorContext, input: { id?: string; companyId: string; code: string; name: string; description?: string | null; address?: string | null; isActive?: boolean }, meta: RequestMeta) {
-    this.assert(actor, input.companyId, 'warehouse.manage');
+    this.assert(actor, input.companyId, ['warehouse.products.manage', 'warehouse.movements.manage']);
     if (input.id) await this.owned(this.prisma.warehouse, input.id, input.companyId, 'El almacén no pertenece a la empresa.');
     const data = { companyId: input.companyId, code: input.code.trim().toUpperCase(), name: input.name.trim(), description: clean(input.description), address: clean(input.address), ...(input.isActive === undefined ? {} : { isActive: input.isActive }) };
     try {
@@ -203,7 +206,7 @@ export class WarehouseService {
   }
 
   async listProducts(actor: ActorContext, query: { companyId?: string; q?: string; categoryId?: string; brandId?: string; page?: string; pageSize?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'warehouse.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'warehouse.products.records.view');
     const pageSize = Math.min(50, Math.max(1, Number(query.pageSize) || 20));
     const page = Math.max(0, Number(query.page) || 0);
     const where = this.productWhere(actor, query);
@@ -231,7 +234,7 @@ export class WarehouseService {
   }
 
   async exportProducts(actor: ActorContext, query: { companyId?: string; q?: string; categoryId?: string; brandId?: string; columns?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'warehouse.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'warehouse.products.records.view');
     const rows = await this.prisma.product.findMany({
       where: this.productWhere(actor, query),
       include: productInclude,
@@ -260,9 +263,9 @@ export class WarehouseService {
   }
 
   async saveProduct(actor: ActorContext, input: {
-    id?: string; companyId: string; code?: string; name: string; description?: string | null; categoryId: string; subcategoryId?: string | null; brandId?: string | null; model?: string | null; unitId: string; barcode?: string | null; minimumStock?: string | null; requiresSerial?: boolean; observations?: string | null; isActive?: boolean;
+    id?: string; companyId: string; code?: string; name: string; description?: string | null; categoryId: string; subcategoryId?: string | null; brandId?: string | null; brandName?: string | null; model?: string | null; unitId: string; barcode?: string | null; minimumStock?: string | null; initialStock?: string | null; warehouseId?: string | null; requiresSerial?: boolean; observations?: string | null; isActive?: boolean;
   }, meta: RequestMeta) {
-    const canEdit = hasPermission(actor, 'warehouse.manage', input.companyId)
+    const canEdit = hasPermission(actor, 'warehouse.products.manage', input.companyId)
       || hasPermission(actor, 'mobile.admin.inventory.manage', input.companyId)
       || (Boolean(input.id) && hasPermission(actor, 'mobile.inventory.edit', input.companyId))
       || isGeneralAdministrator(actor);
@@ -270,27 +273,30 @@ export class WarehouseService {
       throw new AppError('FORBIDDEN', 'No tiene acceso al almacén de esta empresa.', 403);
     }
     await assertMobileAppIfNeeded(this.prisma, actor, input.companyId, ['warehouse.manage']);
-    if (input.id) await this.owned(this.prisma.product, input.id, input.companyId, 'El producto no pertenece a la empresa.');
+    const current = input.id
+      ? await this.prisma.product.findFirst({ where: { id: input.id, companyId: input.companyId, deletedAt: null } })
+      : null;
+    if (input.id && !current) throw new AppError('NOT_FOUND', 'El producto no pertenece a la empresa.', 404);
     const categoryId = await this.resolveProductCategory(input.companyId, input.categoryId, input.subcategoryId);
-    if (input.brandId) {
-      const brand = await this.prisma.brand.findFirst({ where: { id: input.brandId, companyId: input.companyId, isActive: true } });
-      if (!brand) throw new AppError('NOT_FOUND', 'La marca no pertenece a la empresa o no está activa.', 404);
-    }
+    const brandId = await this.resolveProductBrand(input.companyId, input.brandId, input.brandName);
     const unit = await this.prisma.unitOfMeasure.findUnique({ where: { id: input.unitId } });
     if (!unit || !unit.isActive) throw new AppError('NOT_FOUND', 'La unidad de medida no está disponible.', 404);
-    const minimum = input.minimumStock?.trim() ? input.minimumStock.trim() : '0';
-    if (!/^\d+(\.\d{1,2})?$/.test(minimum)) throw new AppError('INVALID_PRODUCT', 'El stock mínimo debe ser cero o mayor, con hasta dos decimales.', 400);
+    const minimum = parseStockInteger(input.minimumStock, false);
+    const initial = input.id || input.initialStock === undefined || input.initialStock === null
+      ? 0
+      : parseStockInteger(input.initialStock, true);
+    const destinationId = !input.id && initial > 0 ? await this.resolveInitialWarehouse(input.companyId, input.warehouseId) : null;
     const data = {
       companyId: input.companyId,
       name: input.name.trim(),
       description: clean(input.description),
       categoryId,
-      brandId: input.brandId ?? null,
+      brandId,
       model: clean(input.model),
       unitId: input.unitId,
-      barcode: clean(input.barcode),
+      barcode: input.barcode === undefined ? (current?.barcode ?? null) : clean(input.barcode),
       minimumStock: new Prisma.Decimal(minimum),
-      requiresSerial: input.requiresSerial === true,
+      requiresSerial: input.requiresSerial === undefined ? (current?.requiresSerial ?? false) : input.requiresSerial === true,
       observations: clean(input.observations),
       ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
     };
@@ -302,9 +308,34 @@ export class WarehouseService {
       }
       for (let attempt = 0; attempt < 5; attempt += 1) {
         try {
-          const row = await this.prisma.product.create({ data: { ...data, code: await this.nextProductCode(input.companyId) }, include: productInclude });
-          await this.audit(meta, actor, 'warehouse.product_created', row.id, row.companyId, { code: row.code });
-          return this.presentProduct(row);
+          const created = await this.prisma.$transaction(async (tx) => {
+            const row = await tx.product.create({ data: { ...data, code: await this.nextProductCode(input.companyId) }, include: productInclude });
+            if (initial > 0 && destinationId) {
+              const movement = await tx.inventoryMovement.create({
+                data: {
+                  companyId: input.companyId,
+                  movementCode: `MOV-${randomBytes(4).toString('hex').toUpperCase()}`,
+                  movementType: 'ENTRY',
+                  productId: row.id,
+                  warehouseDestinationId: destinationId,
+                  quantity: new Prisma.Decimal(initial),
+                  operationalStatus: 'NEW',
+                  status: 'CONFIRMED',
+                  registeredByUserId: actor.userId,
+                  confirmedAt: new Date(),
+                  reason: 'Stock inicial al registrar el producto',
+                  reference: row.code,
+                },
+              });
+              return { row, movement };
+            }
+            return { row, movement: null };
+          });
+          await this.audit(meta, actor, 'warehouse.product_created', created.row.id, created.row.companyId, { code: created.row.code, initialStock: initial, minimumStock: minimum });
+          if (created.movement) {
+            await this.audit(meta, actor, 'warehouse.movement_created', created.movement.id, created.row.companyId, { movementCode: created.movement.movementCode, movementType: 'ENTRY', status: 'CONFIRMED', initialStock: true });
+          }
+          return this.presentProduct(created.row);
         } catch (error) {
           if (attempt < 4 && this.uniqueTargets(error).includes('code') && !this.uniqueTargets(error).includes('barcode')) continue;
           throw error;
@@ -317,7 +348,7 @@ export class WarehouseService {
   }
 
   async saveProductImage(actor: ActorContext, id: string, file: { buffer: Buffer; mimeType: string; originalName: string }, meta: RequestMeta) {
-    const current = await this.productOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.productOrThrow(actor, id, 'warehouse.products.manage');
     const mime = detectImage(file.buffer);
     if (!mime || mime !== file.mimeType || file.buffer.length > PRODUCT_IMAGE_LIMIT || file.originalName.length > 180) {
       throw new AppError('INVALID_PHOTO', 'La imagen debe ser JPEG, PNG o WebP de hasta 5 MB.', 400);
@@ -339,7 +370,7 @@ export class WarehouseService {
   }
 
   async removeProductImage(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.productOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.productOrThrow(actor, id, 'warehouse.products.manage');
     if (current.imagePath) await rm(this.productFile(current.imagePath), { force: true });
     await this.prisma.product.update({ where: { id: current.id }, data: { imagePath: null } });
     await this.audit(meta, actor, 'warehouse.product_image_removed', current.id, current.companyId, { imageRemoved: true });
@@ -347,7 +378,7 @@ export class WarehouseService {
   }
 
   async readProductImage(actor: ActorContext, id: string) {
-    const current = await this.productOrThrow(actor, id, 'warehouse.view');
+    const current = await this.productOrThrow(actor, id, 'warehouse.products.records.view');
     if (!current.imagePath) throw new AppError('NOT_FOUND', 'El producto no tiene imagen.', 404);
     const buffer = await readFile(this.productFile(current.imagePath));
     const mime = current.imagePath.endsWith('.png') ? 'image/png' : current.imagePath.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
@@ -355,14 +386,14 @@ export class WarehouseService {
   }
 
   async deactivateProduct(actor: ActorContext, id: string, meta: RequestMeta) {
-    const product = await this.productOrThrow(actor, id, 'warehouse.manage');
+    const product = await this.productOrThrow(actor, id, 'warehouse.products.delete');
     await this.prisma.product.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
     await this.audit(meta, actor, 'warehouse.product_deactivated', id, product.companyId, { code: product.code });
     return { status: 'deactivated' as const };
   }
 
   async listMovements(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'warehouse.view');
+    if (companyId) this.assert(actor, companyId, 'warehouse.movements.records.view');
     const rows = await this.prisma.inventoryMovement.findMany({
       where: this.scope(actor, companyId),
       orderBy: { createdAt: 'desc' },
@@ -375,14 +406,14 @@ export class WarehouseService {
   async createMovement(actor: ActorContext, input: MovementDraft & {
     companyId: string; productId: string; reference?: string | null; reason?: string | null; observations?: string | null; technicianId?: string | null; taskId?: string | null; deviceId?: string | null; idempotencyKey?: string | null;
   }, meta: RequestMeta) {
-    this.assert(actor, input.companyId, 'warehouse.manage');
+    this.assert(actor, input.companyId, 'warehouse.movements.manage');
     const error = movementError(input);
     if (error) throw new AppError('INVALID_MOVEMENT', error, 400);
     if (input.idempotencyKey) {
       const existing = await this.prisma.inventoryMovement.findFirst({ where: { companyId: input.companyId, idempotencyKey: input.idempotencyKey } });
       if (existing) return { ...existing, quantity: existing.quantity.toFixed(2), idempotent: true };
     }
-    const product = await this.productOrThrow(actor, input.productId, 'warehouse.manage');
+    const product = await this.productOrThrow(actor, input.productId, 'warehouse.movements.manage');
     if (product.companyId !== input.companyId) throw new AppError('COMPANY_MISMATCH', 'El producto pertenece a otra empresa.', 409);
     await this.assertWarehouse(input.companyId, input.originId);
     await this.assertWarehouse(input.companyId, input.destinationId);
@@ -423,7 +454,7 @@ export class WarehouseService {
   }
 
   async confirmMovement(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.movementOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.movementOrThrow(actor, id, 'warehouse.movements.manage');
     if (current.status !== 'DRAFT') throw new AppError('INVALID_MOVEMENT', 'Solo se confirma un movimiento en borrador.', 409);
     const draft = this.draft(current, 'CONFIRMED');
     await this.prisma.$transaction(async (tx) => {
@@ -435,7 +466,7 @@ export class WarehouseService {
   }
 
   async voidMovement(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.movementOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.movementOrThrow(actor, id, 'warehouse.movements.delete');
     if (current.status !== 'CONFIRMED') throw new AppError('INVALID_MOVEMENT', 'Solo se anula un movimiento confirmado.', 409);
     const reverse = stockDeltas(this.draft(current, 'CONFIRMED')).map((delta) => ({ ...delta, deltaCents: -delta.deltaCents }));
     await this.prisma.$transaction(async (tx) => {
@@ -554,6 +585,17 @@ export class WarehouseService {
     if (!warehouse) throw new AppError('NOT_FOUND', 'El almacén no pertenece a la empresa o está inactivo.', 404);
   }
 
+  private async resolveInitialWarehouse(companyId: string, warehouseId?: string | null) {
+    if (warehouseId) {
+      await this.assertWarehouse(companyId, warehouseId);
+      return warehouseId;
+    }
+    const sites = await this.prisma.warehouse.findMany({ where: { companyId, isActive: true }, select: { id: true }, orderBy: { name: 'asc' } });
+    if (sites.length === 1) return sites[0]!.id;
+    if (sites.length === 0) throw new AppError('INVALID_PRODUCT', 'No hay un almacén activo para registrar el stock inicial.', 400);
+    throw new AppError('INVALID_PRODUCT', 'Indique el almacén que recibe el stock inicial.', 400);
+  }
+
   private async productOrThrow(actor: ActorContext, id: string, permission: string) {
     const row = await this.prisma.product.findFirst({ where: { id, deletedAt: null } });
     if (!row || !canAccessCompany(actor, row.companyId) || !hasPermission(actor, permission, row.companyId)) {
@@ -578,6 +620,29 @@ export class WarehouseService {
       if (match) max = Math.max(max, Number(match[1]));
     }
     return `PRD-${String(max + 1).padStart(5, '0')}`;
+  }
+
+  private async resolveProductBrand(companyId: string, brandId?: string | null, brandName?: string | null): Promise<string | null> {
+    const name = brandName?.trim() ?? '';
+    if (name) {
+      const existing = await this.prisma.brand.findFirst({ where: { companyId, name: { equals: name, mode: 'insensitive' } } });
+      if (existing) {
+        if (!existing.isActive) await this.prisma.brand.update({ where: { id: existing.id }, data: { isActive: true } });
+        return existing.id;
+      }
+      try {
+        const created = await this.prisma.brand.create({ data: { companyId, name } });
+        return created.id;
+      } catch (error) {
+        const duplicate = await this.prisma.brand.findFirst({ where: { companyId, name: { equals: name, mode: 'insensitive' } } });
+        if (duplicate) return duplicate.id;
+        throw error;
+      }
+    }
+    if (!brandId) return null;
+    const brand = await this.prisma.brand.findFirst({ where: { id: brandId, companyId, isActive: true } });
+    if (!brand) throw new AppError('NOT_FOUND', 'La marca no pertenece a la empresa o no está activa.', 404);
+    return brand.id;
   }
 
   private async resolveProductCategory(companyId: string, categoryId: string, subcategoryId?: string | null): Promise<string> {
@@ -657,14 +722,15 @@ export class WarehouseService {
     return { companyId: { in: actor.memberships.map((membership) => membership.companyId) } };
   }
 
-  private assert(actor: ActorContext, companyId: string, permission: string) {
-    if (!canAccessCompany(actor, companyId) || !hasPermission(actor, permission, companyId)) {
+  private assert(actor: ActorContext, companyId: string, permission: string | readonly string[]) {
+    const codes = typeof permission === 'string' ? [permission] : permission;
+    if (!canAccessCompany(actor, companyId) || !codes.some((code) => hasPermission(actor, code, companyId))) {
       throw new AppError('FORBIDDEN', 'No tiene acceso al almacén de esta empresa.', 403);
     }
   }
 
   private assertManageAny(actor: ActorContext) {
-    const allowed = isGeneralAdministrator(actor) || actor.memberships.some((membership) => hasPermission(actor, 'warehouse.manage', membership.companyId));
+    const allowed = isGeneralAdministrator(actor) || actor.memberships.some((membership) => hasPermission(actor, 'warehouse.products.manage', membership.companyId));
     if (!allowed) throw new AppError('FORBIDDEN', 'No tiene permiso para administrar unidades de medida.', 403);
   }
 
@@ -678,6 +744,22 @@ export class WarehouseService {
       data: { action, entityType: 'warehouse', entityId, companyId, userId: actor.userId, newValues: values, ipAddress: meta.ipAddress, userAgent: meta.userAgent, correlationId: getCorrelationId() ?? null },
     });
   }
+}
+
+function parseStockInteger(value: string | null | undefined, required: boolean): number {
+  const text = value?.trim() ?? '';
+  if (!text) {
+    if (required) throw new AppError('INVALID_PRODUCT', 'El stock inicial es obligatorio.', 400);
+    return 0;
+  }
+  if (!/^\d+$/.test(text) && !/^\d+\.0+$/.test(text)) {
+    throw new AppError('INVALID_PRODUCT', 'Solo se permiten números enteros iguales o mayores que 0.', 400);
+  }
+  const amount = Number(text);
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 9_999_999_999) {
+    throw new AppError('INVALID_PRODUCT', 'Ingresa una cantidad válida.', 400);
+  }
+  return amount;
 }
 
 function periodStart(period?: string): Date | undefined {

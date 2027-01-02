@@ -1,4 +1,5 @@
 import type { SessionState } from './session.tsx'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export function accountName(session: SessionState): string {
   const local = session.user.email.split('@')[0]?.trim() ?? ''
@@ -6,7 +7,7 @@ export function accountName(session: SessionState): string {
     return local
   }
   const person = `${session.user.firstName} ${session.user.lastName}`.trim()
-  return person || 'Usuario'
+  return person || tx('Usuario')
 }
 
 export function activeRoleName(session: SessionState): string {
@@ -15,5 +16,5 @@ export function activeRoleName(session: SessionState): string {
     return general.name
   }
   const scoped = session.roles.find((role) => role.companyId === session.activeCompanyId)
-  return scoped?.name ?? session.roles[0]?.name ?? 'Usuario'
+  return scoped?.name ?? session.roles[0]?.name ?? tx('Usuario')
 }

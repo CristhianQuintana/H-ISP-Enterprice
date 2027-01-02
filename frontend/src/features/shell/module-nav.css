@@ -31,10 +31,11 @@
   color: #728391;
   font: inherit;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 650;
   line-height: 1.3;
   white-space: nowrap;
   cursor: pointer;
+  transition: color .16s ease, border-color .16s ease;
 }
 
 .hisp-module-nav button::before,
@@ -44,12 +45,15 @@
 }
 
 .hisp-module-nav button:hover {
-  color: var(--nav-accent, #087da5);
+  color: #3d8fb3;
+  background: transparent;
 }
 
 .hisp-module-nav button.active {
   color: var(--nav-accent, #087da5);
+  background: transparent;
   border-bottom-color: var(--nav-accent, #087da5);
+  font-weight: 800;
 }
 
 .hisp-module-nav button:focus-visible {

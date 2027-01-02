@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getGoogleMapsApi, loadGoogleMapsApi, type GoogleMapsNamespace } from '../../services/maps/google-maps-loader.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export type FollowUpMapTechnician = {
   id: string
@@ -32,21 +33,17 @@ type FollowBounds = {
 const DEFAULT_CENTER = { lat: -12.0464, lng: -77.0428 }
 const DEFAULT_ZOOM = 6
 
-function markerIcon(maps: GoogleMapsNamespace, tone: string, color: string, initials: string, selected: boolean) {
+function markerIcon(maps: GoogleMapsNamespace, tone: string, initials: string, selected: boolean) {
   const size = selected ? 48 : 40
   const radius = selected ? 17 : 14
-  const badge = selected ? 6.2 : 5.2
   const cx = size / 2 - 1
   const cy = size / 2 - 1
-  const badgeX = cx + radius * 0.72
-  const badgeY = cy + radius * 0.72
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
     <circle cx="${cx}" cy="${cy}" r="${radius}" fill="${tone}" stroke="#ffffff" stroke-width="${selected ? 3 : 2.5}"/>
     <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#ffffff" font-family="Manrope,Arial,sans-serif" font-size="${selected ? 12 : 10}" font-weight="700">${initials}</text>
-    <circle cx="${badgeX}" cy="${badgeY}" r="${badge}" fill="${color}" stroke="#ffffff" stroke-width="1.6"/>
   </svg>`
   return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    url: `data:image/svg+xml;charset="UTF-8,${encodeURIComponent(svg)}`,
     scaledSize: new maps.Size(size, size),
     anchor: new maps.Point(cx, cy),
   }
@@ -71,7 +68,8 @@ export function TechnicalFollowUpMap({
 
   useEffect(() => {
     let cancelled = false
-    void loadGoogleMapsApi()
+    void
+  loadGoogleMapsApi()
       .then(() => {
         if (!cancelled) {
           setMapsReady(true)
@@ -81,7 +79,7 @@ export function TechnicalFollowUpMap({
       .catch((caught: unknown) => {
         if (!cancelled) {
           setMapsReady(false)
-          setMapsError(caught instanceof Error ? caught.message : 'No se pudo cargar el mapa.')
+          setMapsError(caught instanceof Error ? caught.message : tx('No se pudo cargar el mapa.'))
         }
       })
     return () => {
@@ -128,7 +126,7 @@ export function TechnicalFollowUpMap({
         map,
         position: { lat: item.location!.latitude, lng: item.location!.longitude },
         title: item.fullName,
-        icon: markerIcon(maps, item.tone, item.mapColor, item.initials, selected),
+        icon: markerIcon(maps, item.tone, item.initials, selected),
         zIndex: selected ? 1000 : 1,
         opacity: item.location?.stale ? 0.72 : 1,
       }) as unknown as FollowMarker
@@ -165,15 +163,15 @@ export function TechnicalFollowUpMap({
 
   return (
     <div className="map-wrap">
-      <div ref={mapRef} className="map-canvas" role="img" aria-label="Mapa central de técnicos" />
+      <div ref={mapRef} className="map-canvas" role="img" aria-label={tx('Mapa central de técnicos')} />
       <div className="map-note">
-        <b>Ubicación del equipo en campo</b>
-        <small>{located.length ? 'Marcadores con GPS reportado' : 'Sin coordenadas autorizadas aún'}</small>
+        <b>{tx('Ubicación del equipo en campo')}</b>
+        <small>{located.length ? tx('Marcadores con GPS reportado') : tx('Sin coordenadas autorizadas aún')}</small>
       </div>
-      {!mapsReady && !mapsError ? <div className="map-overlay">Cargando mapa…</div> : null}
+      {!mapsReady && !mapsError ? <div className="map-overlay">{tx('Cargando mapa…')}</div> : null}
       {mapsError ? (
         <div className="map-overlay error">
-          {mapsError}. El listado de técnicos sigue disponible.
+          {mapsError}{tx('. El listado de técnicos sigue disponible.')}
         </div>
       ) : null}
     </div>

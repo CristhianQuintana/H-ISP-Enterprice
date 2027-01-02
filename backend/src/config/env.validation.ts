@@ -123,6 +123,8 @@ export function parseAppConfig(source: EnvSource): AppConfig {
     companyFilesDir: source.COMPANY_FILES_DIR?.trim() || 'var/company-files',
     userFilesDir: source.USER_FILES_DIR?.trim() || 'var/user-files',
     taxCredentialsKey,
+    whatsappServiceUrl: source.WHATSAPP_SERVICE_URL?.trim() ?? '',
+    whatsappServiceToken: source.WHATSAPP_SERVICE_TOKEN?.trim() ?? '',
   };
 }
 

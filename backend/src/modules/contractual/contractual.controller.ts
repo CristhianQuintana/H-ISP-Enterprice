@@ -79,7 +79,12 @@ export class ContractualController {
     return this.contractual.getContract(actor(request), id);
   }
 
-  @Patch('commercial-contracts/:id')
+  @Delete('commercial-contracts/:id')
+  @RequirePermission('contracts.delete')
+  deleteContract(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.contractual.deleteContract(actor(request), id, meta(request));
+  }
+
   @Post('commercial-contracts/:id/files')
   @RequirePermission('contracts.manage')
   async uploadContractFile(
@@ -201,6 +206,13 @@ export class ContractualController {
     return this.processes.get(actor(request), id);
   }
 
+  @Delete('contractual-processes/:id')
+  @RequirePermission('contracts.manage')
+  deleteProcess(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.processes.remove(actor(request), id, meta(request));
+  }
+
+  @Patch('commercial-contracts/:id')
   @RequirePermission('contracts.manage')
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -211,7 +223,7 @@ export class ContractualController {
   }
 
   @Get('flow-templates/search')
-  @RequirePermission('contracts.view', 'flow_templates.view')
+  @RequirePermission('flow_templates.view')
   searchTemplates(
     @Req() request: AuthenticatedRequest,
     @Query('q') q?: string,
@@ -221,7 +233,7 @@ export class ContractualController {
   }
 
   @Get('flow-templates')
-  @RequirePermission('contracts.view', 'flow_templates.view')
+  @RequirePermission('flow_templates.view')
   listTemplates(
     @Req() request: AuthenticatedRequest,
     @Query('q') q?: string,
@@ -231,19 +243,25 @@ export class ContractualController {
   }
 
   @Post('flow-templates')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.manage')
   createTemplate(@Body() body: FlowTemplateDto, @Req() request: AuthenticatedRequest) {
     return this.contractual.createFlowTemplate(actor(request), body, meta(request));
   }
 
+  @Get('flow-templates/:id/versions')
+  @RequirePermission('flow_templates.view')
+  listTemplateVersions(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.contractual.listFlowTemplateVersions(actor(request), id);
+  }
+
   @Get('flow-templates/:id')
-  @RequirePermission('contracts.view', 'flow_templates.view')
+  @RequirePermission('flow_templates.view')
   getTemplate(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.contractual.getFlowTemplate(actor(request), id);
   }
 
   @Patch('flow-templates/:id')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.manage')
   updateTemplate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: FlowTemplateUpdateDto,
@@ -253,19 +271,19 @@ export class ContractualController {
   }
 
   @Post('flow-templates/:id/duplicate')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.manage')
   duplicateTemplate(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.contractual.duplicateFlowTemplate(actor(request), id, meta(request));
   }
 
   @Delete('flow-templates/:id')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.delete')
   deleteTemplate(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.contractual.deleteFlowTemplate(actor(request), id, meta(request));
   }
 
   @Post('flow-templates/:id/draft')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.manage')
   saveDraft(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: FlowBuilderSaveDto,
@@ -275,25 +293,25 @@ export class ContractualController {
   }
 
   @Post('flow-templates/:id/publish')
-  @RequirePermission('contracts.manage', 'flow_templates.manage')
+  @RequirePermission('flow_templates.manage')
   publish(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.contractual.publishFlowTemplate(actor(request), id, meta(request));
   }
 
   @Get('commercial-contracts/:id/follow-up')
-  @RequirePermission('contracts.view')
+  @RequirePermission('contract_followups.view')
   followUpDetail(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.followUp.getFollowUp(actor(request), id);
   }
 
   @Get('contract-flow-stages/:stageId')
-  @RequirePermission('contracts.view')
+  @RequirePermission('contract_followups.view')
   stageDetail(@Param('stageId', ParseUUIDPipe) stageId: string, @Req() request: AuthenticatedRequest) {
     return this.followUp.getStage(actor(request), stageId);
   }
 
   @Patch('contract-flow-stages/:stageId/execution')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   saveStageExecution(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Body() body: StageExecutionDto,
@@ -303,7 +321,7 @@ export class ContractualController {
   }
 
   @Post('contract-flow-stages/:stageId/observations')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   addObservation(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Body() body: StageObservationDto,
@@ -313,13 +331,13 @@ export class ContractualController {
   }
 
   @Post('contract-flow-stages/:stageId/approvals/request')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   requestApproval(@Param('stageId', ParseUUIDPipe) stageId: string, @Req() request: AuthenticatedRequest) {
     return this.followUp.requestApproval(actor(request), stageId, meta(request));
   }
 
   @Post('contract-flow-stages/:stageId/approvals/:approvalId/decision')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   decideApproval(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Param('approvalId', ParseUUIDPipe) approvalId: string,
@@ -330,19 +348,19 @@ export class ContractualController {
   }
 
   @Post('contract-flow-stages/:stageId/complete')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   completeStage(@Param('stageId', ParseUUIDPipe) stageId: string, @Req() request: AuthenticatedRequest) {
     return this.followUp.completeStage(actor(request), stageId, meta(request));
   }
 
   @Post('contract-flow-stages/:stageId/submit')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   submitStage(@Param('stageId', ParseUUIDPipe) stageId: string, @Req() request: AuthenticatedRequest) {
     return this.followUp.submitStage(actor(request), stageId, meta(request));
   }
 
   @Patch('contract-flow-stages/:stageId/people')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   saveStagePeople(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Body() body: StagePeopleDto,
@@ -352,7 +370,7 @@ export class ContractualController {
   }
 
   @Post('contract-flow-stages/:stageId/files')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.edit')
   async uploadStageFile(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Query('blockId') blockId: string,
@@ -377,7 +395,7 @@ export class ContractualController {
   }
 
   @Get('contract-flow-stages/:stageId/files/:fileId')
-  @RequirePermission('contracts.view')
+  @RequirePermission('contract_followups.view')
   async downloadStageFile(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Param('fileId', ParseUUIDPipe) fileId: string,
@@ -392,7 +410,7 @@ export class ContractualController {
   }
 
   @Delete('contract-flow-stages/:stageId/files/:fileId')
-  @RequirePermission('contracts.manage')
+  @RequirePermission('contract_followups.delete')
   removeStageFile(
     @Param('stageId', ParseUUIDPipe) stageId: string,
     @Param('fileId', ParseUUIDPipe) fileId: string,

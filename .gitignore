@@ -8,3 +8,8 @@ coverage/
 .DS_Store
 backend/.env
 frontend/.env
+whatsapp-service/.env
+whatsapp-service/storage/**
+!whatsapp-service/storage/.gitkeep
+var/
+backups/

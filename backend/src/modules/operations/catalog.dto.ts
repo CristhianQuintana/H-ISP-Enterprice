@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -14,7 +13,7 @@ import {
 } from 'class-validator';
 
 export const CATALOG_CATEGORIES = ['Conectividad', 'Televisión', 'Telefonía', 'Paquete combinado', 'Otros'] as const;
-export const CATALOG_SEGMENTS = ['DOMESTIC', 'CORPORATE', 'BOTH'] as const;
+export const CATALOG_SEGMENTS = ['DOMESTIC', 'CORPORATE', 'BOTH', 'OTHER'] as const;
 export const CATALOG_PERIODS = ['MONTHLY', 'WEEKLY', 'YEARLY', 'ONE_TIME'] as const;
 export const CATALOG_UNITS = ['Kbps', 'Mbps', 'Gbps', 'Canales', 'Dispositivos', 'Líneas', 'Minutos', 'No aplica'] as const;
 
@@ -39,6 +38,6 @@ export class CatalogServiceDto {
   @IsIn(CATALOG_CATEGORIES) category!: (typeof CATALOG_CATEGORIES)[number];
   @IsOptional() @IsString() @MaxLength(2000) description?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(40) @ValidateNested({ each: true }) @Type(() => CatalogPlanDto)
+  @IsArray() @ArrayMaxSize(40) @ValidateNested({ each: true }) @Type(() => CatalogPlanDto)
   plans!: CatalogPlanDto[];
 }

@@ -76,7 +76,10 @@ El despliegue automático al VPS está en `.github/workflows/deploy.yml`. Se act
 
 ## Verificación
 
+El servicio interno de WhatsApp se documenta en `whatsapp-service/README.md`. En desarrollo local debe escucharse en `127.0.0.1:3010` y NestJS lo consume con `WHATSAPP_SERVICE_URL` y `WHATSAPP_SERVICE_TOKEN`. El Compose de producción no incluye este servicio hasta aprobar las pruebas locales.
+
 ```bash
 cd backend && npm run lint && npm run typecheck && npm test && npm run build
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+cd whatsapp-service && npm run check
 ```

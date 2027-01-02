@@ -27,6 +27,8 @@ dump_diagnostics() {
   "${COMPOSE[@]}" logs --tail=80 worker || true
   log "----- Últimos registros de web -----"
   "${COMPOSE[@]}" logs --tail=40 web || true
+  log "----- Últimos registros de whatsapp-service -----"
+  "${COMPOSE[@]}" logs --tail=40 whatsapp-service || true
 }
 
 require_command() {
@@ -173,6 +175,13 @@ installed_subject="$(git log -1 --pretty=%s)"
 log "Commit instalado: ${installed_commit}"
 log "Mensaje: ${installed_subject}"
 
+log "Creando copia de seguridad previa a migraciones."
+if [ -x "${PROJECT_DIR}/infrastructure/deploy/hisp-backup.sh" ] || [ -f "${PROJECT_DIR}/infrastructure/deploy/hisp-backup.sh" ]; then
+  bash "${PROJECT_DIR}/infrastructure/deploy/hisp-backup.sh"
+else
+  fail "No existe infrastructure/deploy/hisp-backup.sh. El despliegue no continúa sin respaldo."
+fi
+
 log "Validando la configuración de Docker Compose."
 "${COMPOSE[@]}" config --quiet
 
@@ -190,6 +199,7 @@ wait_for_healthy postgres
 wait_for_healthy redis
 wait_for_healthy api
 wait_for_healthy worker
+wait_for_healthy whatsapp-service
 
 web_id="$("${COMPOSE[@]}" ps -q web)"
 [ -n "$web_id" ] || fail "El servicio web no está en ejecución."

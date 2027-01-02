@@ -10,6 +10,7 @@ import {
   isGeneralAdministrator,
   type ActorContext,
 } from '../identity/domain/authorization';
+import { IntegrationsService } from '../integrations/integrations.service';
 import type {
   CreateActivityDto,
   PreviewSegmentDto,
@@ -46,18 +47,46 @@ const SOURCE_LABEL: Record<string, string> = {
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly integrations: IntegrationsService,
+  ) {}
 
   async summary(actor: ActorContext, companyId?: string) {
     if (companyId) this.assert(actor, companyId, 'notifications.view');
     const scope = { deletedAt: null, ...this.scope(actor, companyId) };
+    const autoScope = this.scope(actor, companyId);
     const now = new Date();
     const startOfDay = startOfLocalDay(now);
     const endOfDay = endOfLocalDay(now);
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const todayKey = formatDateOnly(now);
+    const monthStartKey = `${todayKey.slice(0, 7)}-01`;
+    const year = Number(todayKey.slice(0, 4));
+    const month = Number(todayKey.slice(5, 7));
+    const nextMonthKey = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    const startOfMonth = composeStartAt(monthStartKey, null);
+    const endOfMonth = new Date(composeStartAt(nextMonthKey, null).getTime() - 1);
 
-    const [today, pending, overdue, doneMonth] = await Promise.all([
+    const [
+      todayStored,
+      pendingStored,
+      overdueStored,
+      doneMonth,
+      todayServices,
+      pendingServices,
+      overdueServices,
+      todayContracts,
+      pendingContracts,
+      overdueContracts,
+      todayNodes,
+      pendingNodes,
+      todayObligations,
+      pendingObligations,
+      overdueObligations,
+      todayTasks,
+      pendingTasks,
+      overdueTasks,
+    ] = await Promise.all([
       this.prisma.activity.count({
         where: { ...scope, startAt: { gte: startOfDay, lte: endOfDay }, status: { not: 'CANCELLED' } },
       }),
@@ -77,9 +106,50 @@ export class ActivitiesService {
       this.prisma.activity.count({
         where: { ...scope, status: 'DONE', updatedAt: { gte: startOfMonth, lte: endOfMonth } },
       }),
+      this.prisma.customerService.count({ where: { ...autoScope, validUntil: { gte: startOfDay, lte: endOfDay } } }),
+      this.prisma.customerService.count({ where: { ...autoScope, validUntil: { gte: startOfDay } } }),
+      this.prisma.customerService.count({ where: { ...autoScope, validUntil: { lt: startOfDay } } }),
+      this.prisma.commercialContract.count({
+        where: { ...autoScope, deletedAt: null, expirationDate: { gte: startOfDay, lte: endOfDay } },
+      }),
+      this.prisma.commercialContract.count({
+        where: { ...autoScope, deletedAt: null, expirationDate: { gte: startOfDay } },
+      }),
+      this.prisma.commercialContract.count({
+        where: { ...autoScope, deletedAt: null, expirationDate: { lt: startOfDay } },
+      }),
+      this.prisma.networkNode.count({
+        where: { ...autoScope, deletedAt: null, agreementEndedOn: { gte: startOfDay, lte: endOfDay } },
+      }),
+      this.prisma.networkNode.count({
+        where: { ...autoScope, deletedAt: null, agreementEndedOn: { not: null } },
+      }),
+      this.prisma.collectionObligation.count({
+        where: { ...autoScope, status: { not: 'PAID' }, dueOn: { gte: startOfDay, lte: endOfDay } },
+      }),
+      this.prisma.collectionObligation.count({
+        where: { ...autoScope, status: { notIn: ['PAID', 'OVERDUE'] } },
+      }),
+      this.prisma.collectionObligation.count({
+        where: { ...autoScope, status: 'OVERDUE' },
+      }),
+      this.prisma.workTask.count({
+        where: { ...autoScope, deletedAt: null, dueAt: { gte: startOfDay, lte: endOfDay }, status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+      }),
+      this.prisma.workTask.count({
+        where: { ...autoScope, deletedAt: null, dueAt: { gte: now }, status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+      }),
+      this.prisma.workTask.count({
+        where: { ...autoScope, deletedAt: null, dueAt: { lt: now }, status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+      }),
     ]);
 
-    return { today, pending, overdue, doneMonth };
+    return {
+      today: todayStored + todayServices + todayContracts + todayNodes + todayObligations + todayTasks,
+      pending: pendingStored + pendingServices + pendingContracts + pendingNodes + pendingObligations + pendingTasks,
+      overdue: overdueStored + overdueServices + overdueContracts + overdueObligations + overdueTasks,
+      doneMonth,
+    };
   }
 
   async list(actor: ActorContext, query: { companyId?: string; status?: string; q?: string }) {
@@ -247,16 +317,45 @@ export class ActivitiesService {
       where: { id, deletedAt: null, ...this.scope(actor) },
       include: {
         company: { select: { id: true, legalName: true, tradeName: true } },
+        createdBy: { select: { firstName: true, lastName: true, email: true } },
+        updatedBy: { select: { firstName: true, lastName: true, email: true } },
         recipients: { orderBy: { createdAt: 'asc' } },
         channels: true,
         reminders: { orderBy: { leadMinutes: 'asc' } },
         segments: true,
-        deliveries: { orderBy: { scheduledAt: 'asc' }, take: 100 },
+        deliveries: { orderBy: { scheduledAt: 'desc' }, take: 100, include: { recipient: true, reminder: true } },
       },
     });
     if (!row) throw new AppError('NOT_FOUND', 'No se encontró la actividad.', 404);
     this.assert(actor, row.companyId, 'notifications.view');
-    return this.presentDetail(row);
+    const audit = await this.prisma.auditLog.findMany({
+      where: { entityType: 'activity', entityId: id },
+      include: { user: { select: { firstName: true, lastName: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return this.presentDetail(row, audit);
+  }
+
+  async whatsappSender(actor: ActorContext, companyId: string) {
+    if (!companyId) throw new AppError('VALIDATION', 'Debe indicar la empresa.', 400);
+    this.assert(actor, companyId, 'notifications.view');
+    const sessions = await this.prisma.whatsAppSession.findMany({
+      where: { companyId, deletedAt: null },
+      orderBy: { updatedAt: 'desc' },
+    });
+    const preferred = sessions.find((item) => item.status === 'CONNECTED') ?? sessions[0] ?? null;
+    if (!preferred) {
+      return { configured: false, phone: null, status: null, label: null };
+    }
+    const live = await this.integrations.syncLive(preferred.id);
+    const row = live ?? preferred;
+    return {
+      configured: Boolean(row.phoneE164),
+      phone: row.phoneE164,
+      status: row.status,
+      label: row.label,
+    };
   }
 
   async create(actor: ActorContext, body: CreateActivityDto, meta: RequestMeta) {
@@ -1290,7 +1389,7 @@ export class ActivitiesService {
       desc: row.description || 'Sin descripción adicional',
       priority: row.priority,
       recipients: row.recipients.map((item) => item.displayName),
-      channels: row.channels.filter((item) => item.enabled).map((item) => (item.channelType === 'EMAIL' ? 'Correo electrónico' : 'Sistema')),
+      channels: row.channels.filter((item) => item.enabled).map((item) => channelLabel(item.channelType)),
       lead: [...new Set(row.reminders.map((item) => item.leadMinutes))],
       allDay: row.allDay,
       auto: false,
@@ -1299,49 +1398,69 @@ export class ActivitiesService {
     };
   }
 
-  private presentDetail(row: {
-    id: string;
-    companyId: string;
-    title: string;
-    description: string | null;
-    category: string;
-    priority: string;
-    startAt: Date;
-    allDay: boolean;
-    timezone: string;
-    recurrenceRule: string;
-    recurrenceUntil: Date | null;
-    responsibleAreaId: string | null;
-    responsibleAreaLabel: string | null;
-    audienceType: string;
-    recipientMode: string;
-    segmentResolution: string;
-    sourceType: string;
-    sourceModule: string | null;
-    sourceRecordId: string | null;
-    sourceRecordLabel: string | null;
-    sourceScope: string;
-    sourceFiltersJson: Prisma.JsonValue;
-    recipientFiltersJson: Prisma.JsonValue;
-    status: string;
-    emailSubject: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-    company: { id: string; legalName: string; tradeName: string | null };
-    recipients: Array<{
+  private presentDetail(
+    row: {
       id: string;
-      recipientType: string;
-      recipientId: string | null;
-      displayName: string;
-      email: string | null;
-      roleLabel: string | null;
-      areaLabel: string | null;
-    }>;
-    channels: Array<{ channelType: string; enabled: boolean }>;
-    reminders: Array<{ leadMinutes: number; scheduledAt: Date; status: string }>;
-    segments: Array<{ targetType: string; module: string | null; scopeType: string; filtersJson: Prisma.JsonValue }>;
-    deliveries: Array<{ id: string; channel: string; status: string; scheduledAt: Date; sentAt: Date | null }>;
-  }) {
+      companyId: string;
+      title: string;
+      description: string | null;
+      category: string;
+      priority: string;
+      startAt: Date;
+      allDay: boolean;
+      timezone: string;
+      recurrenceRule: string;
+      recurrenceUntil: Date | null;
+      responsibleAreaId: string | null;
+      responsibleAreaLabel: string | null;
+      audienceType: string;
+      recipientMode: string;
+      segmentResolution: string;
+      sourceType: string;
+      sourceModule: string | null;
+      sourceRecordId: string | null;
+      sourceRecordLabel: string | null;
+      sourceScope: string;
+      sourceFiltersJson: Prisma.JsonValue;
+      recipientFiltersJson: Prisma.JsonValue;
+      status: string;
+      emailSubject: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+      company: { id: string; legalName: string; tradeName: string | null };
+      createdBy: { firstName: string; lastName: string; email: string };
+      updatedBy: { firstName: string; lastName: string; email: string } | null;
+      recipients: Array<{
+        id: string;
+        recipientType: string;
+        recipientId: string | null;
+        displayName: string;
+        email: string | null;
+        roleLabel: string | null;
+        areaLabel: string | null;
+      }>;
+      channels: Array<{ channelType: string; enabled: boolean }>;
+      reminders: Array<{ leadMinutes: number; scheduledAt: Date; status: string }>;
+      segments: Array<{ targetType: string; module: string | null; scopeType: string; filtersJson: Prisma.JsonValue }>;
+      deliveries: Array<{
+        id: string;
+        channel: string;
+        status: string;
+        scheduledAt: Date;
+        sentAt: Date | null;
+        errorMessage: string | null;
+        recipient: { displayName: string } | null;
+        reminder: { leadMinutes: number } | null;
+      }>;
+    },
+    audit: Array<{
+      action: string;
+      createdAt: Date;
+      oldValues: Prisma.JsonValue;
+      newValues: Prisma.JsonValue;
+      user: { firstName: string; lastName: string; email: string } | null;
+    }>,
+  ) {
     const calendar = this.presentCalendar({
       ...row,
       company: row.company,
@@ -1357,16 +1476,37 @@ export class ActivitiesService {
       recipientMode: row.recipientMode,
       segmentResolution: row.segmentResolution,
       sourceScope: row.sourceScope,
+      sourceRecordLabel: row.sourceRecordLabel,
       sourceFilters: asStringRecord(row.sourceFiltersJson),
       recipientFilters: asStringRecord(row.recipientFiltersJson),
       emailSubject: row.emailSubject,
       dbStatus: row.status,
+      dbCategory: row.category,
+      dbPriority: row.priority,
+      channelTypes: row.channels.filter((item) => item.enabled).map((item) => item.channelType),
       recipientsDetail: row.recipients,
       reminders: row.reminders,
       segments: row.segments,
-      deliveries: row.deliveries,
+      deliveries: row.deliveries.map((item) => ({
+        id: item.id,
+        channel: item.channel,
+        status: item.status,
+        scheduledAt: item.scheduledAt,
+        sentAt: item.sentAt,
+        errorMessage: item.errorMessage,
+        recipientName: item.recipient?.displayName ?? null,
+        leadMinutes: item.reminder?.leadMinutes ?? null,
+      })),
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      createdByName: personName(row.createdBy),
+      updatedByName: row.updatedBy ? personName(row.updatedBy) : null,
+      audit: audit.map((item) => ({
+        action: item.action,
+        at: item.createdAt,
+        actor: item.user ? personName(item.user) : null,
+        summary: auditSummary(item.action, item.oldValues, item.newValues),
+      })),
     };
   }
 
@@ -1438,7 +1578,49 @@ function normalizeLeads(leads: number[], allDay: boolean) {
 }
 
 function uniqueChannels(channels: string[]) {
-  return [...new Set(channels.map((item) => item.toUpperCase()).filter((item) => item === 'SYSTEM' || item === 'EMAIL'))];
+  return [...new Set(channels.map((item) => item.toUpperCase()).filter((item) => item === 'SYSTEM' || item === 'EMAIL' || item === 'WHATSAPP'))];
+}
+
+function channelLabel(type: string) {
+  if (type === 'EMAIL') return 'Correo electrónico';
+  if (type === 'WHATSAPP') return 'WhatsApp';
+  return 'Sistema';
+}
+
+function personName(user: { firstName: string; lastName: string; email: string }) {
+  const name = `${user.firstName} ${user.lastName}`.trim();
+  return name || user.email;
+}
+
+function auditSummary(action: string, oldValues: Prisma.JsonValue, newValues: Prisma.JsonValue) {
+  if (action === 'ACTIVITY_CREATED') return 'Recordatorio registrado';
+  if (action === 'ACTIVITY_UPDATED') return 'Registro actualizado';
+  if (action === 'ACTIVITY_CANCELLED') return 'Recordatorio eliminado';
+  if (action === 'ACTIVITY_STATUS') {
+    const next = asRecord(newValues)?.status;
+    const previous = asRecord(oldValues)?.status;
+    if (typeof next === 'string' && typeof previous === 'string') {
+      return `Estado actualizado de ${statusLabel(previous)} a ${statusLabel(next)}`;
+    }
+    if (typeof next === 'string') return `Estado actualizado a ${statusLabel(next)}`;
+    return 'Cambio de estado';
+  }
+  return action;
+}
+
+function statusLabel(value: string) {
+  const map: Record<string, string> = {
+    PENDING: 'Pendiente',
+    IN_PROGRESS: 'En proceso',
+    DONE: 'Completado',
+    CANCELLED: 'Cancelado',
+    OVERDUE: 'Vencido',
+  };
+  return map[value] ?? value;
+}
+
+function asRecord(value: Prisma.JsonValue): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function uiCategoryToDb(value: string) {

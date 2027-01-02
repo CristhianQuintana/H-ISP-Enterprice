@@ -12,6 +12,11 @@ import {
   type SessionControlPolicy,
   DEFAULT_SESSION_CONTROL_POLICY,
 } from '../../../platform/security/session-policy';
+import {
+  parsePlatformLanguage,
+  parsePlatformTimezone,
+  type PlatformPreferences,
+} from '../../../platform/settings/platform-preferences';
 import { getCorrelationId } from '../../../shared/kernel/correlation';
 import { AppError } from '../../../shared/errors/app-error';
 import {
@@ -23,7 +28,7 @@ import {
   isGeneralAdministrator,
   permissionsFor,
 } from '../domain/authorization';
-import { ADMINISTRATOR_ROLE, GENERAL_ADMINISTRATOR_ROLE } from '../domain/access-catalog';
+import { ADMINISTRATOR_ROLE, GENERAL_ADMINISTRATOR_ROLE, SUPERSEDED_REGISTRATION_KEYS, registrationTemplate } from '../domain/access-catalog';
 import {
   canAssignGeneralRole,
   canManageUsersIn,
@@ -331,10 +336,20 @@ export class IdentityRepository {
     csrfToken: string | undefined,
     now: Date,
     requireCsrf: boolean,
-  ): Promise<ActorContext | 'missing' | 'expired' | 'csrf'> {
-    const session = await this.prisma.userSession.findUnique({ where: { sessionTokenHash: tokenHash } });
+  ): Promise<ActorContext | 'missing' | 'expired' | 'csrf' | 'inactive'> {
+    const session = await this.prisma.userSession.findUnique({
+      where: { sessionTokenHash: tokenHash },
+      include: { user: { select: { isActive: true, accountStatus: true } } },
+    });
     if (!session || session.revokedAt) {
       return 'missing';
+    }
+    if (!session.user.isActive || session.user.accountStatus !== 'ACTIVE') {
+      await this.prisma.userSession.update({
+        where: { id: session.id },
+        data: { revokedAt: now },
+      });
+      return 'inactive';
     }
     const policy = await this.getSessionControlPolicy();
     const expired =
@@ -497,6 +512,10 @@ export class IdentityRepository {
       taxpayerStatus?: string | null;
       taxpayerCondition?: string | null;
       taxpayerType?: string | null;
+      retentionAgent?: string | null;
+      perceptionAgent?: string | null;
+      fuelPerceptionAgent?: string | null;
+      goodTaxpayer?: string | null;
       isActive?: boolean;
     },
     meta: RequestMeta,
@@ -536,6 +555,10 @@ export class IdentityRepository {
       taxpayerStatus?: string | null;
       taxpayerCondition?: string | null;
       taxpayerType?: string | null;
+      retentionAgent?: string | null;
+      perceptionAgent?: string | null;
+      fuelPerceptionAgent?: string | null;
+      goodTaxpayer?: string | null;
       billingEnvironment?: 'SANDBOX' | 'PRODUCTION';
       isActive?: boolean;
     },
@@ -672,7 +695,7 @@ export class IdentityRepository {
           description: role.description,
           requiresCompany: true,
           canSelectAllCompanies: true,
-          permissions: role.permissions.filter((item) => item.isGranted).map((item) => item.permission.code),
+          permissions: registrationTemplate(role.code, role.permissions.filter((item) => item.isGranted).map((item) => item.permission.code)),
         })),
       ...catalog,
     };
@@ -774,6 +797,9 @@ export class IdentityRepository {
       const selectedSet = new Set(selected);
       const baseSet = new Set(basePermissions);
       const overrides = rows.flatMap((permission) => {
+        if (SUPERSEDED_REGISTRATION_KEYS.includes(permission.code) && baseSet.has(permission.code)) {
+          return [{ permissionId: permission.id, isGranted: false }];
+        }
         const inBase = baseSet.has(permission.code);
         const inSelected = selectedSet.has(permission.code);
         return inBase === inSelected ? [] : [{ permissionId: permission.id, isGranted: inSelected }];
@@ -1192,7 +1218,7 @@ export class IdentityRepository {
     query: { page: number; pageSize: number; period?: string; category?: string; eventType?: string; severity?: string; companyId?: string; search?: string },
   ) {
     const indicatorWhere = { AND: [this.auditScope(actor, query.companyId), auditPeriodWhere(query.period)] };
-    const listWhere = { AND: [indicatorWhere, auditCategoryWhere(query.category), auditEventWhere(query.eventType), auditSeverityWhere(query.severity), auditSearchWhere(query.search)] };
+    const listWhere = { AND: [indicatorWhere, auditCategoryWhere(query.category), auditEventWhere(query.eventType), auditSeverityWhere(query.severity), await this.auditSearchWhere(query.search)] };
     const administrative = { OR: [
       { action: { startsWith: 'user.' } },
       { action: { startsWith: 'company.' } },
@@ -1234,7 +1260,7 @@ export class IdentityRepository {
     actor: ActorContext,
     query: { period?: string; category?: string; eventType?: string; severity?: string; companyId?: string; search?: string },
   ) {
-    const where = { AND: [this.auditScope(actor, query.companyId), auditPeriodWhere(query.period), auditCategoryWhere(query.category), auditEventWhere(query.eventType), auditSeverityWhere(query.severity), auditSearchWhere(query.search)] };
+    const where = { AND: [this.auditScope(actor, query.companyId), auditPeriodWhere(query.period), auditCategoryWhere(query.category), auditEventWhere(query.eventType), auditSeverityWhere(query.severity), await this.auditSearchWhere(query.search)] };
     const total = await this.prisma.auditLog.count({ where });
     if (total > 5000) {
       throw new AppError('EXPORT_TOO_LARGE', 'La exportación supera 5000 eventos. Acote el periodo o los filtros.', 413);
@@ -1390,6 +1416,74 @@ export class IdentityRepository {
     return minutes * 60_000;
   }
 
+  async getPlatformPreferences(): Promise<PlatformPreferences> {
+    const [timezone, language] = await Promise.all([
+      this.prisma.platformSetting.findUnique({ where: { settingKey: 'platform.timezone' } }),
+      this.prisma.platformSetting.findUnique({ where: { settingKey: 'platform.language' } }),
+    ]);
+    return {
+      timezone: parsePlatformTimezone(timezone?.settingValue),
+      language: parsePlatformLanguage(language?.settingValue),
+    };
+  }
+
+  async savePlatformPreferences(
+    actor: ActorContext,
+    next: PlatformPreferences,
+    meta: RequestMeta,
+  ): Promise<PlatformPreferences> {
+    const previous = await this.getPlatformPreferences();
+    await this.prisma.$transaction([
+      this.prisma.platformSetting.upsert({
+        where: { settingKey: 'platform.timezone' },
+        create: { settingKey: 'platform.timezone', settingValue: { iana: next.timezone }, updatedByUserId: actor.userId },
+        update: { settingValue: { iana: next.timezone }, updatedByUserId: actor.userId },
+      }),
+      this.prisma.platformSetting.upsert({
+        where: { settingKey: 'platform.language' },
+        create: { settingKey: 'platform.language', settingValue: { locale: next.language }, updatedByUserId: actor.userId },
+        update: { settingValue: { locale: next.language }, updatedByUserId: actor.userId },
+      }),
+    ]);
+    await this.audit(this.prisma, meta, {
+      action: 'settings.preferences.updated',
+      entityType: 'platform_setting',
+      userId: actor.userId,
+      oldValues: { timezone: previous.timezone, language: previous.language },
+      newValues: { timezone: next.timezone, language: next.language },
+    });
+    return next;
+  }
+
+  async internalNotificationsEnabled(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { internalNotificationsEnabled: true },
+    });
+    return user?.internalNotificationsEnabled ?? true;
+  }
+
+  async saveInternalNotificationsEnabled(
+    actor: ActorContext,
+    enabled: boolean,
+    meta: RequestMeta,
+  ): Promise<boolean> {
+    const previous = await this.internalNotificationsEnabled(actor.userId);
+    await this.prisma.user.update({
+      where: { id: actor.userId },
+      data: { internalNotificationsEnabled: enabled },
+    });
+    await this.audit(this.prisma, meta, {
+      action: 'settings.notifications.updated',
+      entityType: 'user',
+      entityId: actor.userId,
+      userId: actor.userId,
+      oldValues: { internalNotificationsEnabled: previous },
+      newValues: { internalNotificationsEnabled: enabled },
+    });
+    return enabled;
+  }
+
   async issueInvitation(
     userId: string,
     pepper: string,
@@ -1491,6 +1585,18 @@ export class IdentityRepository {
     if (isGeneralAdministrator(actor)) return {};
     const ids = actor.memberships.map((membership) => membership.companyId);
     return { OR: [{ companyId: { in: ids } }, { userId: actor.userId }] };
+  }
+
+  private async auditSearchWhere(search?: string): Promise<Prisma.AuditLogWhereInput> {
+    const text = search?.trim();
+    if (!text) return {};
+    const ipRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM audit_logs
+      WHERE ip_address IS NOT NULL
+        AND position(lower(${text}) in lower(ip_address::text)) > 0
+    `;
+    return auditSearchWhere(text, ipRows.map((row) => row.id));
   }
 
   private canReadAudit(actor: ActorContext, companyId: string | null, userId: string | null): boolean {
@@ -1687,7 +1793,7 @@ export class IdentityRepository {
         }
       }
       if (assignment.role.code === ADMINISTRATOR_ROLE && assignment.companyId) {
-        const remaining = await this.prisma.userRoleAssignment.count({
+        const remainingCompanyAdmins = await this.prisma.userRoleAssignment.count({
           where: {
             roleId: assignment.roleId,
             companyId: assignment.companyId,
@@ -1696,7 +1802,16 @@ export class IdentityRepository {
             user: { isActive: true, accountStatus: 'ACTIVE' },
           },
         });
-        if (remaining === 0) {
+        const remainingGeneralAdmins = await this.prisma.userRoleAssignment.count({
+          where: {
+            isActive: true,
+            companyId: null,
+            userId: { not: userId },
+            role: { code: GENERAL_ADMINISTRATOR_ROLE, isActive: true },
+            user: { isActive: true, accountStatus: 'ACTIVE', scopedAccess: false },
+          },
+        });
+        if (remainingCompanyAdmins === 0 && remainingGeneralAdmins === 0) {
           throw new AppError('LAST_ADMINISTRATOR', 'Debe permanecer al menos un administrador activo en la empresa.', 409);
         }
       }
@@ -1733,7 +1848,7 @@ export class IdentityRepository {
         },
       },
     });
-    if (!session || !session.user.isActive) {
+    if (!session || !session.user.isActive || session.user.accountStatus !== 'ACTIVE') {
       return null;
     }
     const memberships: MembershipView[] = session.user.memberships
@@ -1990,13 +2105,12 @@ function auditSeverityWhere(severity?: string): Prisma.AuditLogWhereInput {
   return { NOT: { OR: [critical, warning] } };
 }
 
-function auditSearchWhere(search?: string): Prisma.AuditLogWhereInput {
+function auditSearchWhere(search?: string, ipIds: string[] = []): Prisma.AuditLogWhereInput {
   const text = search?.trim();
   if (!text) return {};
   const or: Prisma.AuditLogWhereInput[] = [
     { action: { contains: text, mode: 'insensitive' } },
     { entityType: { contains: text, mode: 'insensitive' } },
-    { ipAddress: { contains: text, mode: 'insensitive' } },
     { user: { is: { OR: [
       { email: { contains: text, mode: 'insensitive' } },
       { firstName: { contains: text, mode: 'insensitive' } },
@@ -2004,6 +2118,7 @@ function auditSearchWhere(search?: string): Prisma.AuditLogWhereInput {
     ] } } },
     { company: { is: { legalName: { contains: text, mode: 'insensitive' } } } },
   ];
+  if (ipIds.length > 0) or.push({ id: { in: ipIds } });
   const titled = actionsMatchingTitle(text);
   if (titled.length > 0) or.push({ action: { in: titled } });
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) {

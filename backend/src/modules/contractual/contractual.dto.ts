@@ -191,8 +191,9 @@ export class ContractualProcessLookupDto {
 export class CommercialContractUpdateDto extends CommercialContractDto {}
 
 export class FlowTemplateDto {
+  @IsOptional()
   @IsIn(FLOW_TYPES)
-  flowType!: (typeof FLOW_TYPES)[number];
+  flowType?: (typeof FLOW_TYPES)[number];
 
   @IsString()
   @Length(1, 160)

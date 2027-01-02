@@ -242,7 +242,7 @@ async function renderDocx(columns: typeof COMPANY_SERVICE_EXPORT_COLUMNS[number]
       }),
   );
   const document = new Document({
-    creator: 'H-ISP',
+    creator: 'COTAS PERÚ S.A.C.',
     sections: [
       {
         properties: {
@@ -253,7 +253,7 @@ async function renderDocx(columns: typeof COMPANY_SERVICE_EXPORT_COLUMNS[number]
         },
         headers: {
           default: new Header({
-            children: [new Paragraph({ children: [new TextRun({ text: 'H-ISP · Listado de servicios', size: 18, color: '54758A' })] })],
+            children: [new Paragraph({ children: [new TextRun({ text: 'Listado de servicios', size: 18, color: '54758A' })] })],
           }),
         },
         children: [

@@ -25,7 +25,7 @@ export function moneyPairError(amount: string | null | undefined, currency: stri
   const hasCurrency = Boolean(currency?.trim());
   if (hasAmount && !hasCurrency) return `${label}: indique la moneda.`;
   if (hasCurrency && currency !== 'PEN' && currency !== 'USD') return `${label}: solo PEN o USD.`;
-  if (hasAmount && !/^\d+(\.\d{1,2})?$/.test(amount!.trim())) return `${label}: monto inválido.`;
+  if (hasAmount && !/^\d+(\.\d{1,2})?$/.test(amount!.trim().replace(',', '.'))) return `${label}: monto inválido.`;
   return null;
 }
 

@@ -16,6 +16,7 @@ import { WarehouseModule } from './modules/warehouse/warehouse.module';
 import { InfrastructureModule } from './modules/infrastructure/infrastructure.module';
 import { ActivitiesModule } from './modules/activities/activities.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { ErrorsModule } from './shared/errors/errors.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { ErrorsModule } from './shared/errors/errors.module';
     InfrastructureModule,
     ActivitiesModule,
     NotificationsModule,
+    IntegrationsModule,
   ],
 })
 export class AppModule {}

@@ -14,6 +14,8 @@ import { createSessionToken, hashSessionToken } from '../src/platform/security/s
 import {
   ACCESS_MODULES,
   ACCESS_PERMISSIONS,
+  REGISTRATION_GROUPS,
+  REGISTRATION_PERMISSION_CODES,
   ROLE_DEFINITIONS,
   permissionDependencies,
 } from '../src/modules/identity/domain/access-catalog';
@@ -41,6 +43,33 @@ describe('registro de usuarios: catálogo y DTO', () => {
     credentialMode: 'invitation',
   };
   const validate = (value: unknown) => pipe.transform(value, { type: 'body', metatype: CreateUserDto });
+
+  it('expone el catálogo de registro con los módulos y sin claves retiradas', () => {
+    const names = REGISTRATION_GROUPS.map((group) => group.name);
+    expect(names).toEqual([
+      'Inicio y dashboard',
+      'Clientes',
+      'Catálogo de servicios',
+      'Personal',
+      'Tareas y órdenes de trabajo',
+      'Almacén e inventario',
+      'Proveedores',
+      'Facturación',
+      'Cobranza',
+      'Infraestructura de red',
+      'Centro de actividad',
+      'Integraciones',
+      'Administración del sistema',
+      'Auditoría',
+    ]);
+    expect(REGISTRATION_PERMISSION_CODES).not.toContain('platform.health');
+    expect(REGISTRATION_PERMISSION_CODES).not.toContain('customers.equipment.view');
+    expect(REGISTRATION_PERMISSION_CODES).toContain('customers.delete');
+    expect(REGISTRATION_PERMISSION_CODES).toContain('contract_followups.view');
+    expect(permissionDependencies('contract_followups.view')).toContain('flow_templates.view');
+    expect(permissionDependencies('customers.delete')).toEqual(['customers.view']);
+    expect(permissionDependencies('customers.manage')).not.toContain('customers.delete');
+  });
 
   it('mantiene dependencias coherentes en las plantillas de roles', () => {
     for (const role of ROLE_DEFINITIONS) {
@@ -167,7 +196,7 @@ integration('registro de usuarios: integración con PostgreSQL aislado', () => {
       config as never,
       mobile,
     );
-    commercial = new CommercialService(db as never, config as never);
+    commercial = new CommercialService(db as never, config as never, {} as never, {} as never);
 
     const legacy = await db.user.create({
       data: { firstName: 'Root', lastName: 'Existente', email: 'root@example.test', isActive: true, accountStatus: 'ACTIVE' },

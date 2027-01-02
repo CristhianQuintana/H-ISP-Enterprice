@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
 import './collections-page.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 interface CustomerHit {
   id: string
@@ -75,6 +77,7 @@ export function CollectionsPaymentModal({
   onClose: () => void
   onSaved: () => Promise<void> | void
 }) {
+  const { ask, dialog } = useConfirmDialog()
   const fileRef = useRef<HTMLInputElement>(null)
   const [options, setOptions] = useState<PaymentOptions | null>(null)
   const [query, setQuery] = useState('')
@@ -87,8 +90,8 @@ export function CollectionsPaymentModal({
   const [amountReceived, setAmountReceived] = useState('')
   const [paidAt, setPaidAt] = useState(nowLocal)
   const [method, setMethod] = useState('')
-  const [accountId, setAccountId] = useState('')
   const [charges, setCharges] = useState<ChargeRow[]>([])
+  const [dragging, setDragging] = useState(false)
   const [observations, setObservations] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -97,23 +100,25 @@ export function CollectionsPaymentModal({
 
   const selectedObligation = context?.obligations.find((row) => row.id === obligationId) ?? null
   const extraTotal = useMemo(() => charges.reduce((sum, row) => sum + (validMoney(row.amount) ? Number(normalizeMoney(row.amount)) : 0), 0), [charges])
-  const matchingAccounts = (options?.accounts ?? []).filter((row) => !method || row.acceptedMethods.includes(method))
   const dirty = Boolean(context || query || amountReceived || observations || file || charges.length || method)
 
   useEffect(() => {
-    void apiClient.getJson(`/api/v1/collections/payment-options?companyId=${companyId}`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/collections/payment-options?companyId=${companyId}`).then((body) => {
       if (isOptions(body)) setOptions(body)
     }).catch((caught: unknown) => {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudieron cargar las opciones de pago.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudieron cargar las opciones de pago.'))
     })
   }, [companyId])
 
   useEffect(() => {
     if (!initialObligationId || context) return
-    void apiClient.getJson(`/api/v1/collections/obligations?companyId=${companyId}`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/collections/obligations?companyId=${companyId}`).then((body) => {
       if (!Array.isArray(body)) return
       const match = body.find((row) => typeof row === 'object' && row !== null && 'id' in row && row.id === initialObligationId) as { customer?: { id?: string } } | undefined
-      if (match?.customer?.id) void selectCustomer(match.customer.id)
+      if (match?.customer?.id) void
+  selectCustomer(match.customer.id)
     }).catch(() => undefined)
   }, [companyId, initialObligationId, context])
 
@@ -125,11 +130,12 @@ export function CollectionsPaymentModal({
         return
       }
       setSearching(true)
-      void apiClient.getJson(`/api/v1/collections/customers?companyId=${companyId}&q=${encodeURIComponent(term)}`).then((body) => {
+      void
+  apiClient.getJson(`/api/v1/collections/customers?companyId=${companyId}&q=${encodeURIComponent(term)}`).then((body) => {
         setHits(Array.isArray(body) ? body.filter(isCustomerHit) : [])
         setSearchOpen(true)
       }).catch((caught: unknown) => {
-        setError(caught instanceof ApiError ? caught.message : 'No se pudo buscar clientes.')
+        setError(caught instanceof ApiError ? caught.message : tx('No se pudo buscar clientes.'))
       }).finally(() => setSearching(false))
     }, 250)
     return () => window.clearTimeout(timer)
@@ -140,7 +146,8 @@ export function CollectionsPaymentModal({
     setError(null)
     try {
       const body = await apiClient.getJson(`/api/v1/collections/customers/${customerId}/payment-context?companyId=${companyId}`)
-      if (!isContext(body)) throw new Error('invalid')
+      if (!isContext(body))
+  throw new Error('invalid')
       setContext(body)
       setQuery(body.customer.displayName)
       setSearchOpen(false)
@@ -150,11 +157,10 @@ export function CollectionsPaymentModal({
       setAmountReceived('')
       setCharges([])
       setMethod('')
-      setAccountId('')
       setFile(null)
       if (fileRef.current) fileRef.current.value = ''
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar la ficha del cliente.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar la ficha del cliente.'))
     } finally {
       setLoadingContext(false)
     }
@@ -168,14 +174,13 @@ export function CollectionsPaymentModal({
     setAmountReceived('')
     setCharges([])
     setMethod('')
-    setAccountId('')
     setObservations('')
     setFile(null)
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  function requestClose() {
-    if (dirty && !window.confirm('Hay cambios sin guardar. ¿Descartar el registro de pago?')) return
+  async function requestClose() {
+    if (dirty && !(await ask({ title: tx('Cambios sin guardar'), body: tx('Hay cambios sin guardar. ¿Descartar el registro de pago?'), confirmLabel: tx('Descartar') }))) return
     onClose()
   }
 
@@ -191,11 +196,11 @@ export function CollectionsPaymentModal({
     const name = next.name.toLowerCase()
     const allowedName = name.endsWith('.pdf') || name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png')
     if (!allowedName || (next.type && !EVIDENCE_TYPES.includes(next.type) && next.type !== 'image/jpg')) {
-      setError('Adjunta un PDF, JPG o PNG.')
+      setError(tx('Adjunta un PDF, JPG o PNG.'))
       return
     }
     if (next.size > EVIDENCE_LIMIT) {
-      setError('El archivo supera el máximo de 10 MB.')
+      setError(tx('El archivo supera el máximo de 10 MB.'))
       return
     }
     setError(null)
@@ -204,25 +209,24 @@ export function CollectionsPaymentModal({
 
   async function save() {
     setError(null)
-    if (!context) { setError('Selecciona un cliente.'); return }
-    if (!selectedObligation) { setError('Selecciona una obligación pendiente.'); return }
+    if (!context) { setError(tx('Selecciona un cliente.')); return }
+    if (!selectedObligation) { setError(tx('Selecciona una obligación pendiente.')); return }
     const received = normalizeMoney(amountReceived)
-    if (!validPositiveMoney(received)) { setError('El monto recibido debe ser un número mayor que cero, con hasta dos decimales.'); return }
-    if (!paidAt) { setError('Indica la fecha y hora de pago.'); return }
+    if (!validPositiveMoney(received)) { setError(tx('El monto recibido debe ser un número mayor que cero, con hasta dos decimales.')); return }
+    if (!paidAt) { setError(tx('Indica la fecha y hora de pago.')); return }
     const paidDate = new Date(paidAt)
-    if (Number.isNaN(paidDate.getTime())) { setError('La fecha y hora de pago no es válida.'); return }
-    if (!method) { setError('Selecciona el medio de pago.'); return }
-    if (matchingAccounts.length > 0 && !accountId) { setError('Selecciona la cuenta o caja receptora.'); return }
+    if (Number.isNaN(paidDate.getTime())) { setError(tx('La fecha y hora de pago no es válida.')); return }
+    if (!method) { setError(tx('Selecciona el medio de pago.')); return }
     for (const row of charges) {
       if (!row.chargeType || !row.description.trim() || !validPositiveMoney(normalizeMoney(row.amount))) {
-        setError('Completa cada concepto adicional con tipo, descripción e importe mayor que cero.')
+        setError(tx('Completa cada concepto adicional con tipo, descripción e importe mayor que cero.'))
         return
       }
     }
     const receivedNumber = Number(received)
     const balanceNumber = Number(selectedObligation.balanceAmount)
     if (receivedNumber > balanceNumber && Math.abs(extraTotal - (receivedNumber - balanceNumber)) > 0.001) {
-      setError('El monto recibido supera el saldo. Registra el excedente como conceptos adicionales por el mismo importe.')
+      setError(tx('El monto recibido supera el saldo. Registra el excedente como conceptos adicionales por el mismo importe.'))
       return
     }
     setSaving(true)
@@ -236,7 +240,6 @@ export function CollectionsPaymentModal({
         amount: Math.min(receivedNumber, balanceNumber).toFixed(2),
         currency: selectedObligation.currency,
         method,
-        receivingAccountId: accountId || undefined,
         observations: observations.trim() || undefined,
         expectedBalance: selectedObligation.balanceAmount,
         idempotencyKey,
@@ -255,7 +258,7 @@ export function CollectionsPaymentModal({
       await onSaved()
       onClose()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo registrar el pago.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo registrar el pago.'))
     } finally {
       setSaving(false)
     }
@@ -263,31 +266,33 @@ export function CollectionsPaymentModal({
 
   const pendingCaption = context
     ? context.pendingCount === 0
-      ? 'Sin obligaciones pendientes'
-      : `Deuda acumulada · ${context.pendingCount} ${context.pendingCount === 1 ? 'obligación pendiente' : 'obligaciones pendientes'}`
+      ? tx('Sin obligaciones pendientes')
+      : tx('Deuda acumulada · {v0} {v1}', { v0: context.pendingCount, v1: context.pendingCount === 1 ? 'obligación pendiente' : 'obligaciones pendientes' })
     : ''
 
   return (
-    <div className="pay-reg-bg" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose() }}>
+    <div className="pay-reg-bg" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void
+  requestClose() }}>
       <div className="pay-reg payment-modal" role="dialog" aria-modal="true" aria-labelledby="payRegTitle">
         <div className="modal-head payment-head">
           <div>
-            <div className="eyebrow">REGISTRO DE COBRANZA</div>
-            <h2 id="payRegTitle">Registrar pago de cliente</h2>
-            <p>Busca al cliente, selecciona la deuda y registra los datos de la transacción.</p>
+            <div className="eyebrow">{tx('REGISTRO DE COBRANZA')}</div>
+            <h2 id="payRegTitle">{tx('Registrar pago de cliente')}</h2>
+            <p>{tx('Busca al cliente, selecciona la deuda y registra los datos de la transacción.')}</p>
           </div>
-          <button className="close" type="button" onClick={requestClose} aria-label="Cerrar">×</button>
+          <button className="close" type="button" onClick={() => void
+  requestClose()} aria-label={tx('Cerrar')}>×</button>
         </div>
         <div className="modal-body payment-body">
           {error ? <p className="pay-error">{error}</p> : null}
-          <div className="payment-step"><span>01</span><div><strong>Identificación del cliente</strong><small>Busca y selecciona el cliente al que corresponde el pago.</small></div></div>
+          <div className="payment-step"><span>01</span><div><strong>{tx('Identificación del cliente')}</strong><small>{tx('Busca y selecciona el cliente al que corresponde el pago.')}</small></div></div>
           <div className="form-grid">
             <div className="form-group full autocomplete">
-              <label htmlFor="payClientSearch">Cliente *</label>
+              <label htmlFor="payClientSearch">{tx('Cliente *')}</label>
               <input
                 className="field"
                 id="payClientSearch"
-                placeholder="Buscar por nombre, DNI/RUC o código..."
+                placeholder={tx('Buscar por nombre, DNI/RUC o código...')}
                 autoComplete="off"
                 value={query}
                 onChange={(event) => {
@@ -297,10 +302,11 @@ export function CollectionsPaymentModal({
                 }}
               />
               <div className={`suggestions${searchOpen && !context && query.trim() ? ' show' : ''}`}>
-                {searching ? <div className="suggestion"><small>Buscando clientes...</small></div> : null}
-                {!searching && hits.length === 0 && query.trim() ? <div className="suggestion"><small>Sin resultados</small></div> : null}
+                {searching ? <div className="suggestion"><small>{tx('Buscando clientes...')}</small></div> : null}
+                {!searching && hits.length === 0 && query.trim() ? <div className="suggestion"><small>{tx('Sin resultados')}</small></div> : null}
                 {hits.map((hit) => (
-                  <button key={hit.id} type="button" className="suggestion" onClick={() => void selectCustomer(hit.id)}>
+                  <button key={hit.id} type="button" className="suggestion" onClick={() => void
+  selectCustomer(hit.id)}>
                     <strong>{hit.displayName}</strong>
                     <small>{hit.documentType} {hit.documentNumber} · {hit.code}</small>
                   </button>
@@ -314,20 +320,20 @@ export function CollectionsPaymentModal({
                   <div className="sc-content">
                     <div className="sc-title">{context.customer.displayName}</div>
                     <div className="sc-meta">
-                      <span>Documento: {textOrMissing(`${context.customer.documentType} ${context.customer.documentNumber}`.trim())}</span>
-                      <span>Código: {textOrMissing(context.customer.code)}</span>
-                      <span>Plan: {textOrMissing(context.service.planName)}</span>
-                      <span>Zona / nodo: {textOrMissing(context.service.zone ?? context.service.nodeName ?? context.customer.zone)}</span>
+                      <span>{tx('Documento:')} {textOrMissing(`${context.customer.documentType} ${context.customer.documentNumber}`.trim())}</span>
+                      <span>{tx('Código:')} {textOrMissing(context.customer.code)}</span>
+                      <span>{tx('Plan:')} {textOrMissing(context.service.planName)}</span>
+                      <span>{tx('Zona / nodo:')} {textOrMissing(context.service.zone ?? context.service.nodeName ?? context.customer.zone)}</span>
                     </div>
                     <div className="sc-service">
-                      Servicio: {textOrMissing(context.service.serviceName ?? context.service.serviceType)}
-                      {' · '}Equipos: {context.service.equipment.length ? context.service.equipment.join(', ') : 'No registrado'}
-                      {' · '}Estado: {textOrMissing(context.service.status)}
+                      {tx('Servicio:')} {textOrMissing(context.service.serviceName ?? context.service.serviceType)}
+                      {' · '}{tx('Equipos:')} {context.service.equipment.length ? context.service.equipment.join(', ') : tx('No registrado')}
+                      {' · '}{tx('Estado:')} {textOrMissing(context.service.status)}
                     </div>
                   </div>
                 </div>
                 <aside className="debt-highlight">
-                  <span>MONTO PENDIENTE DEL CLIENTE</span>
+                  <span>{tx('MONTO PENDIENTE DEL CLIENTE')}</span>
                   <strong>{context.pending.length ? context.pending.map((row) => money(row.currency, row.amount)).join(' · ') : money('PEN', '0.00')}</strong>
                   <small>{pendingCaption}</small>
                 </aside>
@@ -335,124 +341,138 @@ export function CollectionsPaymentModal({
             ) : null}
           </div>
 
-          {loadingContext ? <p className="pay-note">Cargando datos del cliente...</p> : null}
+          {loadingContext ? <p className="pay-note">{tx('Cargando datos del cliente...')}</p> : null}
 
           {context ? (
             <>
-              <div className="payment-step"><span>02</span><div><strong>Aplicación del pago</strong><small>Selecciona la obligación y define cuánto se está recibiendo.</small></div></div>
+              <div className="payment-step"><span>02</span><div><strong>{tx('Aplicación del pago')}</strong><small>{tx('Selecciona la obligación y define cuánto se está recibiendo.')}</small></div></div>
               <div className="form-grid">
                 <div className="form-group full">
-                  <label htmlFor="payPeriod">Obligación / periodo *</label>
+                  <label htmlFor="payPeriod">{tx('Obligación / periodo *')}</label>
                   <select className="field" id="payPeriod" value={obligationId} onChange={(event) => setObligationId(event.target.value)}>
-                    <option value="">{context.obligations.length ? 'Seleccionar obligación pendiente...' : 'Sin obligaciones pendientes'}</option>
+                    <option value="">{context.obligations.length ? tx('Seleccionar obligación pendiente...') : tx('Sin obligaciones pendientes')}</option>
                     {context.obligations.map((row) => (
                       <option key={row.id} value={row.id}>
-                        {(row.periodLabel ?? row.documentNumber ?? row.conceptKind)} · original {money(row.currency, row.originalAmount)} · pagado {money(row.currency, row.appliedAmount)} · saldo {money(row.currency, row.balanceAmount)}
+                        {(row.periodLabel ?? row.documentNumber ?? row.conceptKind)} {tx('· original')} {money(row.currency, row.originalAmount)} {tx('· pagado')} {money(row.currency, row.appliedAmount)} {tx('· saldo')} {money(row.currency, row.balanceAmount)}
                       </option>
                     ))}
                   </select>
                 </div>
-                {context.obligations.length === 0 ? <p className="form-group full pay-note">Este cliente no tiene obligaciones pendientes. No se puede registrar un pago aplicado a deuda inexistente.</p> : null}
+                {context.obligations.length === 0 ? <p className="form-group full pay-note">{tx('Este cliente no tiene obligaciones pendientes. No se puede registrar un pago aplicado a deuda inexistente.')}</p> : null}
                 <div className="form-group">
-                  <label htmlFor="payAmount">Monto recibido ({selectedObligation?.currency === 'USD' ? 'US$' : 'S/'}) *</label>
+                  <label htmlFor="payAmount">{tx('Monto recibido (')}{selectedObligation?.currency === 'USD' ? tx('US$') : 'S/'}) *</label>
                   <input className="field" id="payAmount" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={amountReceived} onChange={(event) => setAmountReceived(event.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="payBalance">Saldo pendiente</label>
+                  <label htmlFor="payBalance">{tx('Saldo pendiente')}</label>
                   <input className="field" id="payBalance" readOnly value={selectedObligation ? money(selectedObligation.currency, selectedObligation.balanceAmount) : ''} />
                 </div>
                 <div className="form-group full">
-                  <label htmlFor="payDate">Fecha y hora de pago *</label>
+                  <label htmlFor="payDate">{tx('Fecha y hora de pago *')}</label>
                   <input className="field" id="payDate" type="datetime-local" value={paidAt} onChange={(event) => setPaidAt(event.target.value)} />
                 </div>
                 <div className="extra-payment full">
                   <div className="extra-payment-head">
                     <div>
-                      <strong>Otros conceptos cobrados al cliente</strong>
-                      <small>Registra cargos adicionales asociados al servicio: instalación, materiales, equipos, visita técnica u otros conceptos.</small>
+                      <strong>{tx('Otros conceptos cobrados al cliente')}</strong>
+                      <small>{tx('Registra cargos adicionales asociados al servicio: instalación, materiales, equipos, visita técnica u otros conceptos.')}</small>
                     </div>
-                    <button type="button" className="secondary" onClick={addCharge}>＋ Agregar concepto</button>
+                    <button type="button" className="secondary" onClick={addCharge}>{tx('＋ Agregar concepto')}</button>
                   </div>
                   <div className="extra-charge-list">
-                    {charges.length === 0 ? <div className="extra-charge-empty">No se han agregado conceptos adicionales.</div> : null}
+                    {charges.length === 0 ? <div className="extra-charge-empty">{tx('No se han agregado conceptos adicionales.')}</div> : null}
                     {charges.map((row) => (
                       <div key={row.key} className="extra-charge-row">
                         <div className="form-group">
-                          <label>Tipo de cargo *</label>
+                          <label>{tx('Tipo de cargo *')}</label>
                           <select className="field" value={row.chargeType} onChange={(event) => setCharges((rows) => rows.map((item) => item.key === row.key ? { ...item, chargeType: event.target.value } : item))}>
-                            <option value="">Seleccionar...</option>
-                            {(options?.chargeTypes ?? []).map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                            <option value="">{tx('Seleccionar...')}</option>
+                            {(options?.chargeTypes ?? []).map((item) => <option key={item.code} value={item.code}>{tx(item.name)}</option>)}
                           </select>
                         </div>
                         <div className="form-group">
-                          <label>Descripción / detalle *</label>
+                          <label>{tx('Descripción / detalle *')}</label>
                           <input className="field" value={row.description} onChange={(event) => setCharges((rows) => rows.map((item) => item.key === row.key ? { ...item, description: event.target.value } : item))} />
                         </div>
                         <div className="form-group">
-                          <label>Importe (S/) *</label>
+                          <label>{tx('Importe (S/) *')}</label>
                           <input className="field" type="number" min="0.01" step="0.01" inputMode="decimal" value={row.amount} onChange={(event) => setCharges((rows) => rows.map((item) => item.key === row.key ? { ...item, amount: event.target.value } : item))} />
                         </div>
-                        <button type="button" className="remove-extra-charge" onClick={() => setCharges((rows) => rows.filter((item) => item.key !== row.key))} aria-label="Quitar concepto">×</button>
+                        <button type="button" className="remove-extra-charge" onClick={() => setCharges((rows) => rows.filter((item) => item.key !== row.key))} aria-label={tx('Quitar concepto')}>×</button>
                       </div>
                     ))}
                   </div>
-                  <div className="extra-charge-total"><span>Total de conceptos adicionales</span><strong>{money(selectedObligation?.currency ?? 'PEN', extraTotal.toFixed(2))}</strong></div>
+                  <div className="extra-charge-total"><span>{tx('Total de conceptos adicionales')}</span><strong>{money(selectedObligation?.currency ?? 'PEN', extraTotal.toFixed(2))}</strong></div>
                 </div>
               </div>
 
-              <div className="payment-step"><span>03</span><div><strong>Datos de la transacción</strong><small>Información del medio y destino del dinero recibido.</small></div></div>
+              <div className="payment-step"><span>03</span><div><strong>{tx('Datos de la transacción')}</strong><small>{tx('Información del medio y destino del dinero recibido.')}</small></div></div>
               <div className="form-grid">
                 <div className="form-group">
-                  <label htmlFor="payMethod">Medio de pago *</label>
-                  <select className="field" id="payMethod" value={method} onChange={(event) => { setMethod(event.target.value); setAccountId('') }}>
-                    <option value="">Seleccionar...</option>
-                    {(options?.methods ?? []).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="payAccount">Cuenta / caja receptora</label>
-                  <select className="field" id="payAccount" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-                    <option value="">{matchingAccounts.length ? 'Seleccionar cuenta o caja...' : 'No requiere cuenta receptora'}</option>
-                    {matchingAccounts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  <label htmlFor="payMethod">{tx('Medio de pago *')}</label>
+                  <select className="field" id="payMethod" value={method} onChange={(event) => { setMethod(event.target.value) }}>
+                    <option value="">{tx('Seleccionar...')}</option>
+                    {(options?.methods ?? []).map((item) => <option key={item.code} value={item.code}>{tx(item.label)}</option>)}
                   </select>
                 </div>
                 <div className="form-group full">
-                  <label htmlFor="payRegisteredBy">Registrado por</label>
+                  <label htmlFor="payRegisteredBy">{tx('Registrado por')}</label>
                   <input className="field" id="payRegisteredBy" readOnly value={options?.registeredBy.fullName ?? ''} />
-                  <div className="form-hint">Se muestra el nombre completo del usuario autenticado. El backend registra su identificador de sesión.</div>
+                  <div className="form-hint">{tx('Se muestra el nombre completo del usuario autenticado. El backend registra su identificador de sesión.')}</div>
                 </div>
               </div>
 
-              <div className="payment-step"><span>04</span><div><strong>Sustento y observaciones</strong><small>Adjunta el voucher para respaldar el movimiento.</small></div></div>
+              <div className="payment-step"><span>04</span><div><strong>{tx('Sustento y observaciones')}</strong><small>{tx('Adjunta el voucher para respaldar el movimiento.')}</small></div></div>
               <div className="form-grid proof-notes-grid">
                 <div className="form-group">
-                  <label htmlFor="payProof">Subir evidencia (opcional)</label>
-                  <label className="proof-upload" htmlFor="payProof">
-                    <span className="proof-upload-icon">↑</span>
-                    <strong>Seleccionar archivo</strong>
-                    <small>Voucher, constancia o comprobante</small>
-                    <small className="proof-file-name">{file ? `${file.name} · ${fileExt(file.name)} · ${formatSize(file.size)}` : 'PDF, JPG o PNG · Máx. 10 MB'}</small>
-                  </label>
-                  <input ref={fileRef} className="proof-input" id="payProof" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => pickFile(event.target.files?.[0] ?? null)} />
-                  {file ? (
-                    <div className="proof-actions">
-                      <button type="button" className="secondary" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = '' }}>Quitar archivo</button>
+                  <label htmlFor="payProof">{tx('Subir evidencia (opcional)')}</label>
+                  <div
+                    className={`proof-upload${dragging ? ' dragging' : ''}${file ? ' has-file' : ''}`}
+                    onDragEnter={(event) => { event.preventDefault(); setDragging(true) }}
+                    onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+                    onDragLeave={(event) => { event.preventDefault(); setDragging(false) }}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      setDragging(false)
+                      pickFile(event.dataTransfer.files?.[0] ?? null)
+                    }}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <span className="proof-upload-icon" aria-hidden="true">↑</span>
+                    <div className="proof-upload-copy">
+                      <strong>{file ? tx('Archivo seleccionado') : tx('Seleccionar archivo')}</strong>
+                      <small>{file ? tx('Puede reemplazarlo o eliminarlo antes de guardar.') : tx('Haga clic o arrastre el archivo a esta área.')}</small>
+                      <small className="proof-formats">{tx('Formatos admitidos: PDF, JPG o PNG · Máximo 10 MB')}</small>
                     </div>
-                  ) : null}
+                    {file ? (
+                      <div className="proof-file-card">
+                        <b>{file.name}</b>
+                        <span>{fileExt(file.name)} · {formatSize(file.size)}</span>
+                      </div>
+                    ) : null}
+                    <div className="proof-actions">
+                      <button type="button" className="secondary" onClick={(event) => { event.stopPropagation(); fileRef.current?.click() }}>{file ? tx('Reemplazar archivo') : tx('Seleccionar archivo')}</button>
+                      {file ? <button type="button" className="secondary" onClick={(event) => { event.stopPropagation(); setFile(null); if (fileRef.current) fileRef.current.value = '' }}>{tx('Eliminar archivo')}</button> : null}
+                    </div>
+                  </div>
+                  <input ref={fileRef} className="proof-input" id="payProof" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => pickFile(event.target.files?.[0] ?? null)} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="payNotes">Observaciones</label>
-                  <textarea className="field notes-area" id="payNotes" rows={5} placeholder="Describe incidencias, acuerdos o detalles relevantes del pago..." value={observations} onChange={(event) => setObservations(event.target.value)} />
+                  <label htmlFor="payNotes">{tx('Observaciones')}</label>
+                  <textarea className="field notes-area" id="payNotes" rows={5} placeholder={tx('Describe incidencias, acuerdos o detalles relevantes del pago...')} value={observations} onChange={(event) => setObservations(event.target.value)} />
                 </div>
               </div>
             </>
           ) : null}
         </div>
         <div className="modal-foot">
-          <button className="secondary" type="button" onClick={requestClose} disabled={saving}>Cancelar</button>
-          <button className="primary" type="button" onClick={() => void save()} disabled={saving || !context || context.obligations.length === 0}>{saving ? 'Guardando...' : 'Guardar pago'}</button>
+          <button className="secondary" type="button" onClick={() => void
+  requestClose()} disabled={saving}>{tx('Cancelar')}</button>
+          <button className="primary" type="button" onClick={() => void
+  save()} disabled={saving || !context || context.obligations.length === 0}>{saving ? tx('Guardando...') : tx('Guardar pago')}</button>
         </div>
       </div>
+      {dialog}
     </div>
   )
 }
@@ -460,7 +480,7 @@ export function CollectionsPaymentModal({
 function nowLocal() {
   const date = new Date()
   const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return tx('{v0}-{v1}-{v2}T{v3}:{v4}', { v0: date.getFullYear(), v1: pad(date.getMonth() + 1), v2: pad(date.getDate()), v3: pad(date.getHours()), v4: pad(date.getMinutes()) })
 }
 
 function normalizeMoney(value: string) {
@@ -478,11 +498,11 @@ function validPositiveMoney(value: string) {
 function money(currency: string, amount: string) {
   const value = Number(amount)
   const formatted = Number.isFinite(value) ? value.toFixed(2) : '0.00'
-  return currency === 'USD' ? `US$ ${formatted}` : `S/ ${formatted}`
+  return currency === 'USD' ? tx('US$ {v0}', { v0: formatted }) : tx('S/ {v0}', { v0: formatted })
 }
 
 function textOrMissing(value: string | null | undefined) {
-  return value?.trim() ? value : 'No registrado'
+  return value?.trim() ? value : tx('No registrado')
 }
 
 function fileExt(name: string) {
@@ -506,6 +526,7 @@ function isOptions(value: unknown): value is PaymentOptions {
 }
 
 function paymentIdOf(value: unknown) {
-  if (typeof value !== 'object' || value === null || !('payment' in value) || typeof value.payment !== 'object' || value.payment === null || !('id' in value.payment)) return null
+  if (typeof value !== 'object' || value === null || !('payment' in value) || typeof value.payment !== 'object' || value.payment === null || !('id' in value.payment))
+  return null
   return typeof value.payment.id === 'string' ? value.payment.id : null
 }

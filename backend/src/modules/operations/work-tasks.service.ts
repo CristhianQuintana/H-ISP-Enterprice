@@ -218,6 +218,7 @@ export class WorkTasksService {
       statusNote: STATUS_NOTES[display.status] ?? 'Estado operativo de la actividad',
       priority: row.priority,
       priorityLabel: PRIORITY_LABELS[row.priority] ?? row.priority,
+      recordedStatus: row.status,
       progress: row.progress,
       scheduledAt: row.scheduledAt?.toISOString() ?? null,
       dueAt: row.dueAt?.toISOString() ?? null,
@@ -260,7 +261,7 @@ export class WorkTasksService {
         requiredCount: item.requiredCount,
         isRequired: item.isRequired,
       })),
-      permissions: { canEdit: canManage, canDelete: canManage },
+      permissions: { canEdit: canManage, canDelete: hasPermission(actor, 'work_orders.delete', row.companyId) || isGeneralAdministrator(actor) },
       operationalNote: operationalNote(display, row.workOrder?.code ?? null),
     };
   }
@@ -378,9 +379,165 @@ export class WorkTasksService {
     return this.summary(actor, row.id);
   }
 
+  async update(actor: ActorContext, taskId: string, input: Omit<RegisterTaskInput, 'companyId'>, meta: RequestMeta) {
+    const current = await this.prisma.workTask.findFirst({
+      where: { id: taskId, deletedAt: null },
+      include: {
+        assignments: { where: { unassignedAt: null } },
+        checklistItems: { orderBy: { position: 'asc' } },
+        evidenceRequirements: true,
+      },
+    });
+    if (!current || !canAccessCompany(actor, current.companyId)) {
+      throw new AppError('NOT_FOUND', 'La tarea no existe.', 404);
+    }
+    this.assert(actor, current.companyId, 'work_orders.manage');
+
+    const title = input.title?.trim();
+    const description = input.description?.trim();
+    if (!title) throw new AppError('VALIDATION', 'El nombre de la tarea es obligatorio.', 400);
+    if (!description) throw new AppError('VALIDATION', 'La descripción e instrucciones son obligatorias.', 400);
+    if (!TASK_TYPES.includes(input.taskType as (typeof TASK_TYPES)[number])) {
+      throw new AppError('VALIDATION', 'El tipo de tarea no es válido.', 400);
+    }
+    const priority = (input.priority ?? current.priority).toUpperCase();
+    if (!PRIORITIES.includes(priority as (typeof PRIORITIES)[number])) {
+      throw new AppError('VALIDATION', 'La prioridad no es válida.', 400);
+    }
+    const requestedStatus = (input.status ?? current.status).toUpperCase();
+    const editableStatuses = new Set<string>([...CREATE_STATUSES, current.status]);
+    if (!editableStatuses.has(requestedStatus)) {
+      throw new AppError('VALIDATION', 'El estado indicado no se puede aplicar desde la edición de la tarea.', 400);
+    }
+    const scheduledAt = stamp(input.scheduledAt);
+    const dueAt = stamp(input.dueAt);
+    if (!scheduledAt || !dueAt) throw new AppError('VALIDATION', 'Las fechas de inicio y límite son obligatorias.', 400);
+    if (dueAt.getTime() < scheduledAt.getTime()) {
+      throw new AppError('VALIDATION', 'La fecha límite no puede ser anterior a la fecha de inicio.', 400);
+    }
+    const progress = requestedStatus === 'IN_PROGRESS'
+      ? clampProgress(input.progress ?? current.progress)
+      : requestedStatus === 'PENDING'
+        ? 0
+        : current.progress;
+
+    if (input.customerId) await this.assertCustomer(actor, input.customerId, current.companyId);
+    const workOrderId = input.workOrderId === undefined ? current.workOrderId : input.workOrderId;
+    if (workOrderId) await this.assertWorkOrder(actor, workOrderId, current.companyId);
+    if (input.predecessorTaskId) await this.assertPredecessor(actor, input.predecessorTaskId, current.companyId, current.id);
+
+    const assignees = uniqueAssignees(input.assignees ?? []);
+    for (const item of assignees) await this.assertEmployee(actor, item.employeeId, current.companyId);
+    if (assignees.length > 0 && !assignees.some((item) => item.isPrimary)) assignees[0]!.isPrimary = true;
+
+    const checklistItems = input.checklist?.enabled
+      ? (input.checklist.items ?? []).map((itemTitle) => itemTitle.trim()).filter(Boolean)
+      : [];
+    if (input.checklist?.enabled && checklistItems.length === 0) {
+      throw new AppError('VALIDATION', 'El checklist activo no puede quedar vacío.', 400);
+    }
+    const evidence = normalizeEvidence(input.evidenceRequirements);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.workTask.update({
+        where: { id: current.id },
+        data: {
+          title,
+          taskType: input.taskType,
+          description,
+          expectedResult: clean(input.expectedResult),
+          internalNotes: clean(input.internalNotes),
+          customerId: input.customerId || null,
+          workOrderId: workOrderId || null,
+          predecessorTaskId: input.predecessorTaskId || null,
+          priority,
+          status: requestedStatus,
+          progress,
+          scheduledAt,
+          dueAt,
+        },
+      });
+      if (requestedStatus !== current.status) {
+        await tx.taskStatusHistory.create({
+          data: {
+            taskId: current.id,
+            fromStatus: current.status,
+            toStatus: requestedStatus,
+            changedByUserId: actor.userId,
+            source: 'web',
+            observation: 'Tarea actualizada',
+          },
+        });
+      }
+
+      const keepEmployees = new Set(assignees.map((item) => item.employeeId));
+      const removed = current.assignments.filter((item) => !keepEmployees.has(item.employeeId));
+      if (removed.length > 0) {
+        await tx.taskAssignment.updateMany({
+          where: { id: { in: removed.map((item) => item.id) } },
+          data: { unassignedAt: new Date(), isPrimary: false },
+        });
+      }
+      for (const item of assignees) {
+        const existing = current.assignments.find((row) => row.employeeId === item.employeeId);
+        if (existing) {
+          await tx.taskAssignment.update({ where: { id: existing.id }, data: { isPrimary: Boolean(item.isPrimary) } });
+        } else {
+          await tx.taskAssignment.create({
+            data: {
+              taskId: current.id,
+              employeeId: item.employeeId,
+              isPrimary: Boolean(item.isPrimary),
+              assignedByUserId: actor.userId,
+            },
+          });
+        }
+      }
+
+      const unusedChecklist = [...current.checklistItems];
+      for (const [index, itemTitle] of checklistItems.entries()) {
+        const matchIndex = unusedChecklist.findIndex((row) => row.title === itemTitle);
+        if (matchIndex >= 0) {
+          const match = unusedChecklist.splice(matchIndex, 1)[0]!;
+          await tx.taskChecklistItem.update({ where: { id: match.id }, data: { title: itemTitle, position: index + 1 } });
+        } else {
+          await tx.taskChecklistItem.create({
+            data: { taskId: current.id, title: itemTitle, position: index + 1, isRequired: true },
+          });
+        }
+      }
+      if (unusedChecklist.length > 0) {
+        await tx.taskChecklistItem.deleteMany({ where: { id: { in: unusedChecklist.map((item) => item.id) } } });
+      }
+
+      for (const [index, item] of evidence.entries()) {
+        const existing = current.evidenceRequirements.find((row) => row.stage === item.stage);
+        if (existing) {
+          await tx.taskEvidenceRequirement.update({
+            where: { id: existing.id },
+            data: { requiredCount: item.requiredCount, isRequired: item.requiredCount > 0, position: index + 1 },
+          });
+        } else {
+          await tx.taskEvidenceRequirement.create({
+            data: {
+              taskId: current.id,
+              stage: item.stage,
+              requiredCount: item.requiredCount,
+              isRequired: item.requiredCount > 0,
+              position: index + 1,
+            },
+          });
+        }
+      }
+    });
+
+    await this.audit(meta, actor, 'tasks.updated', current.id, current.companyId, { code: current.code, title });
+    return this.summary(actor, current.id);
+  }
+
   async softDelete(actor: ActorContext, taskId: string, meta: RequestMeta) {
     const task = await this.prisma.workTask.findFirst({ where: { id: taskId, deletedAt: null } });
-    if (!task || !canAccessCompany(actor, task.companyId) || !hasPermission(actor, 'work_orders.manage', task.companyId)) {
+    if (!task || !canAccessCompany(actor, task.companyId) || (!hasPermission(actor, 'work_orders.delete', task.companyId) && !isGeneralAdministrator(actor))) {
       throw new AppError('NOT_FOUND', 'La tarea no existe.', 404);
     }
     await this.prisma.workTask.update({ where: { id: taskId }, data: { deletedAt: new Date() } });

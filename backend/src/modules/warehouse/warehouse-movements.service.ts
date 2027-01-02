@@ -97,7 +97,7 @@ export class WarehouseMovementsService {
   }
 
   async get(actor: ActorContext, id: string) {
-    const row = await this.documentOrThrow(actor, id, 'warehouse.view');
+    const row = await this.documentOrThrow(actor, id, 'warehouse.movements.records.view');
     const history = await this.prisma.auditLog.findMany({
       where: { entityType: 'warehouse', entityId: id },
       orderBy: { createdAt: 'asc' },
@@ -275,7 +275,7 @@ export class WarehouseMovementsService {
   }
 
   async returnableItems(actor: ActorContext, id: string) {
-    const row = await this.documentOrThrow(actor, id, 'warehouse.view');
+    const row = await this.documentOrThrow(actor, id, 'warehouse.movements.records.view');
     if (row.movementType !== 'OUT' || row.status !== 'CONFIRMED') {
       throw new AppError('INVALID_MOVEMENT', 'La salida original no está disponible para devolución.', 409);
     }
@@ -305,7 +305,7 @@ export class WarehouseMovementsService {
   }
 
   async createOut(actor: ActorContext, input: MovementOutDto, meta: RequestMeta, confirmNow: boolean) {
-    await this.assertManage(actor, input.companyId, input.origin === 'MOBILE' ? 'mobile.inventory.exit' : 'warehouse.manage');
+    await this.assertManage(actor, input.companyId, input.origin === 'MOBILE' ? 'mobile.inventory.exit' : 'warehouse.movements.manage');
     if (input.idempotencyKey) {
       const existing = await this.prisma.warehouseMovement.findFirst({ where: { companyId: input.companyId, idempotencyKey: input.idempotencyKey } });
       if (existing) return this.get(actor, existing.id);
@@ -318,7 +318,7 @@ export class WarehouseMovementsService {
     }
     const people = await this.requirePeople(input.companyId, responsibleIds);
     const prepared = await this.prepareOutItems(input);
-    const canAdjustDate = hasPermission(actor, 'warehouse.manage', input.companyId) || isGeneralAdministrator(actor);
+    const canAdjustDate = hasPermission(actor, 'warehouse.movements.manage', input.companyId) || isGeneralAdministrator(actor);
     const movementAt = (canAdjustDate ? parseDate(input.movementAt) : null) ?? new Date();
     const origin = input.origin === 'MOBILE' ? 'MOBILE' : 'WEB';
     const shouldConfirm = confirmNow && origin !== 'MOBILE';
@@ -370,12 +370,12 @@ export class WarehouseMovementsService {
   }
 
   async createReturn(actor: ActorContext, input: MovementReturnDto, meta: RequestMeta, confirmNow: boolean) {
-    await this.assertManage(actor, input.companyId, input.origin === 'MOBILE' ? 'mobile.inventory.entry' : 'warehouse.manage');
+    await this.assertManage(actor, input.companyId, input.origin === 'MOBILE' ? 'mobile.inventory.entry' : 'warehouse.movements.manage');
     if (input.idempotencyKey) {
       const existing = await this.prisma.warehouseMovement.findFirst({ where: { companyId: input.companyId, idempotencyKey: input.idempotencyKey } });
       if (existing) return this.get(actor, existing.id);
     }
-    const source = await this.documentOrThrow(actor, input.sourceMovementId, input.origin === 'MOBILE' ? 'mobile.inventory.entry' : 'warehouse.manage');
+    const source = await this.documentOrThrow(actor, input.sourceMovementId, input.origin === 'MOBILE' ? 'mobile.inventory.entry' : 'warehouse.movements.manage');
     if (source.companyId !== input.companyId) throw new AppError('COMPANY_MISMATCH', 'La salida original pertenece a otra empresa.', 409);
     if (source.movementType !== 'OUT' || source.status !== 'CONFIRMED') {
       throw new AppError('SOURCE_NOT_FOUND', 'La salida original no está disponible.', 404);
@@ -410,7 +410,7 @@ export class WarehouseMovementsService {
           companyId: input.companyId,
           code,
           movementType: 'IN',
-          movementAt: ((hasPermission(actor, 'warehouse.manage', input.companyId) || isGeneralAdministrator(actor)) ? parseDate(input.movementAt) : null) ?? new Date(),
+          movementAt: ((hasPermission(actor, 'warehouse.movements.manage', input.companyId) || isGeneralAdministrator(actor)) ? parseDate(input.movementAt) : null) ?? new Date(),
           warehouseId,
           origin,
           reason: 'RETURN',
@@ -446,7 +446,7 @@ export class WarehouseMovementsService {
   }
 
   async confirm(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.documentOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.documentOrThrow(actor, id, 'warehouse.movements.manage');
     if (current.status !== 'DRAFT') throw new AppError('INVALID_MOVEMENT', 'Solo se confirma un movimiento en borrador.', 409);
     await this.prisma.$transaction(async (tx) => {
       if (current.movementType === 'OUT') await this.applyOut(tx, current, actor.userId);
@@ -458,7 +458,7 @@ export class WarehouseMovementsService {
   }
 
   async voidDocument(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.documentOrThrow(actor, id, 'warehouse.manage');
+    const current = await this.documentOrThrow(actor, id, 'warehouse.movements.manage');
     if (current.status !== 'CONFIRMED') throw new AppError('INVALID_MOVEMENT', 'Solo se anula un movimiento confirmado.', 409);
     if (current.movementType === 'OUT') {
       const linked = await this.prisma.warehouseMovement.count({ where: { sourceMovementId: id, status: { not: 'VOIDED' } } });
@@ -843,7 +843,7 @@ export class WarehouseMovementsService {
 
   private async documentOrThrow(actor: ActorContext, id: string, permission: string) {
     const row = await this.prisma.warehouseMovement.findUnique({ where: { id }, include: documentInclude });
-    if (!row || !canAccessCompany(actor, row.companyId) || !(hasPermission(actor, permission, row.companyId) || this.canView(actor, row.companyId) || hasPermission(actor, 'warehouse.manage', row.companyId) || hasPermission(actor, 'mobile.admin.inventory.manage', row.companyId))) {
+    if (!row || !canAccessCompany(actor, row.companyId) || !(hasPermission(actor, permission, row.companyId) || this.canView(actor, row.companyId) || hasPermission(actor, 'warehouse.movements.manage', row.companyId) || hasPermission(actor, 'mobile.admin.inventory.manage', row.companyId))) {
       throw new AppError('NOT_FOUND', 'El movimiento no existe.', 404);
     }
     return row;
@@ -871,8 +871,9 @@ export class WarehouseMovementsService {
   }
 
   private canView(actor: ActorContext, companyId: string) {
-    return hasPermission(actor, 'warehouse.view', companyId)
-      || hasPermission(actor, 'warehouse.manage', companyId)
+    return hasPermission(actor, 'warehouse.movements.records.view', companyId)
+      || hasPermission(actor, 'warehouse.movements.view', companyId)
+      || hasPermission(actor, 'warehouse.movements.manage', companyId)
       || hasPermission(actor, 'mobile.inventory.read', companyId)
       || hasPermission(actor, 'mobile.admin.inventory.view', companyId)
       || hasPermission(actor, 'mobile.admin.inventory.manage', companyId)
@@ -888,7 +889,7 @@ export class WarehouseMovementsService {
 
   private async assertManage(actor: ActorContext, companyId: string, mobilePermission: string) {
     if (!canAccessCompany(actor, companyId)) throw new AppError('FORBIDDEN', 'Usuario sin permiso para el almacén.', 403);
-    if (hasPermission(actor, 'warehouse.manage', companyId) || isGeneralAdministrator(actor)) return;
+    if (hasPermission(actor, 'warehouse.movements.manage', companyId) || isGeneralAdministrator(actor)) return;
     const allowed = hasPermission(actor, mobilePermission, companyId)
       || hasPermission(actor, 'mobile.admin.inventory.manage', companyId);
     if (!allowed) throw new AppError('FORBIDDEN', 'Usuario sin permiso para el almacén.', 403);

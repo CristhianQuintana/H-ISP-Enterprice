@@ -71,4 +71,6 @@ export interface AppConfig {
   companyFilesDir: string;
   userFilesDir: string;
   taxCredentialsKey: string;
+  whatsappServiceUrl: string;
+  whatsappServiceToken: string;
 }

@@ -39,12 +39,17 @@ export function coordinateError(latitude: string | null, longitude: string | nul
   const lngValue = Number(lng);
   if (!Number.isFinite(latValue) || latValue < -90 || latValue > 90) return 'La latitud debe estar entre -90 y 90.';
   if (!Number.isFinite(lngValue) || lngValue < -180 || lngValue > 180) return 'La longitud debe estar entre -180 y 180.';
+  if (latValue === 0 && lngValue === 0) return 'Las coordenadas 0,0 no corresponden a una ubicación real del cliente.';
   return null;
+}
+
+export function normalizeMoney(value: string | null | undefined): string {
+  return (value ?? '').trim().replace(',', '.');
 }
 
 export function moneyError(value: string | null, label: string): string | null {
   if (!value || !value.trim()) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return `${label} debe ser un monto positivo con hasta dos decimales.`;
+  if (!/^\d+(\.\d{1,2})?$/.test(normalizeMoney(value))) return `${label} debe ser un monto mayor o igual a 0 con hasta dos decimales.`;
   return null;
 }
 

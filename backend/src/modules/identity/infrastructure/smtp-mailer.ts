@@ -22,9 +22,9 @@ export class SmtpMailer {
     await this.transport.sendMail({
       from: { name: smtp.fromName, address: smtp.fromEmail },
       to,
-      subject: 'Código de verificación H-ISP',
+      subject: 'Código de verificación',
       text: [
-        'Su código de verificación para ingresar a H-ISP es:',
+        'Su código de verificación para ingresar a la plataforma es:',
         '',
         code,
         '',
@@ -36,14 +36,28 @@ export class SmtpMailer {
 
   async sendActivityReminder(
     to: string,
-    payload: { subject: string; title: string; when: string; description: string; owner: string; linked?: string | null },
+    payload: {
+      subject: string;
+      title: string;
+      when: string;
+      description: string;
+      owner: string;
+      linked?: string | null;
+      kind?: 'invitation' | 'reminder';
+    },
   ): Promise<void> {
     const smtp = this.config.values.smtp;
+    const intro =
+      payload.kind === 'invitation'
+        ? 'Se le invita a la siguiente actividad programada en la plataforma.'
+        : 'Este es un recordatorio de una actividad programada en la plataforma.';
     await this.transport.sendMail({
       from: { name: smtp.fromName, address: smtp.fromEmail },
       to,
       subject: payload.subject,
       text: [
+        intro,
+        '',
         `Actividad: ${payload.title}`,
         `Fecha y hora: ${payload.when}`,
         `Responsable: ${payload.owner}`,
@@ -54,6 +68,7 @@ export class SmtpMailer {
         .filter(Boolean)
         .join('\n'),
       html: [
+        `<p>${escapeHtml(intro)}</p>`,
         `<p><strong>${escapeHtml(payload.title)}</strong></p>`,
         `<p>Fecha y hora: ${escapeHtml(payload.when)}</p>`,
         `<p>Responsable: ${escapeHtml(payload.owner)}</p>`,

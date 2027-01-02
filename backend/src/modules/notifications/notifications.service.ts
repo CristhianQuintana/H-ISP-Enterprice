@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { AppError } from '../../shared/errors/app-error';
@@ -9,6 +9,7 @@ import { NOTIFICATION_ACTIONS, RELATED_ROUTES, ruleForAction } from './notificat
 
 @Injectable()
 export class NotificationsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(NotificationsService.name);
   private timer: ReturnType<typeof setInterval> | null = null;
   private ingesting = false;
 
@@ -26,6 +27,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async unreadCount(actor: ActorContext) {
+    if (!(await this.preferenceEnabled(actor.userId))) return { unreadCount: 0 };
     const unreadCount = await this.prisma.userNotification.count({
       where: { recipientUserId: actor.userId, isRead: false, ...this.scope(actor) },
     });
@@ -33,6 +35,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async recent(actor: ActorContext) {
+    if (!(await this.preferenceEnabled(actor.userId))) return { items: [] };
     const items = await this.prisma.userNotification.findMany({
       where: { recipientUserId: actor.userId, ...this.scope(actor) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -47,6 +50,9 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   ) {
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(50, Math.max(10, query.limit ?? 20));
+    if (!(await this.preferenceEnabled(actor.userId))) {
+      return { items: [], page, limit, total: 0, unreadCount: 0, recentDays: 0 };
+    }
     const where: Prisma.UserNotificationWhereInput = {
       recipientUserId: actor.userId,
       ...this.scope(actor),
@@ -193,6 +199,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : 'No se pudieron incorporar las notificaciones recientes.');
     } finally {
       this.ingesting = false;
     }
@@ -315,7 +323,20 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       }
     }
     if (actorUserId) ids.add(actorUserId);
-    return [...ids];
+    if (ids.size === 0) return [];
+    const enabled = await this.prisma.user.findMany({
+      where: { id: { in: [...ids] }, internalNotificationsEnabled: true },
+      select: { id: true },
+    });
+    return enabled.map((user) => user.id);
+  }
+
+  private async preferenceEnabled(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { internalNotificationsEnabled: true },
+    });
+    return user?.internalNotificationsEnabled ?? true;
   }
 }
 

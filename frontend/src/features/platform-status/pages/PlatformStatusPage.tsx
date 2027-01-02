@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { apiClient } from '../../../app/configuration/api.ts'
 import { Button } from '../../../components/ui/Button.tsx'
 import { ApiError } from '../../../services/api/api-error.ts'
+import { tx } from '../../../shared/i18n/i18n.tsx'
 import {
   parseLiveStatus,
   parseReadinessReport,
@@ -31,7 +32,7 @@ async function readPlatformStatus(): Promise<LoadState> {
       message:
         error instanceof ApiError || error instanceof Error
           ? error.message
-          : 'No se pudo consultar el estado de la plataforma.',
+          : tx('No se pudo consultar el estado de la plataforma.'),
     }
   }
 }
@@ -42,7 +43,8 @@ export function PlatformStatusPage() {
 
   useEffect(() => {
     let active = true
-    void readPlatformStatus().then((next) => {
+    void
+  readPlatformStatus().then((next) => {
       if (active) {
         setState(next)
       }
@@ -56,11 +58,10 @@ export function PlatformStatusPage() {
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-tech">Fundación técnica</p>
-            <h2 className="mt-1 text-2xl font-semibold text-navy">Estado de la plataforma</h2>
+            <p className="text-sm font-medium text-tech">{tx('Fundación técnica')}</p>
+            <h2 className="mt-1 text-2xl font-semibold text-navy">{tx('Estado de la plataforma')}</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              Comprueba que la API, PostgreSQL y Redis responden. Esta pantalla no sustituye la
-              autenticación ni los módulos de negocio.
+              {tx('Comprueba que la API, PostgreSQL y Redis responden. Esta pantalla no sustituye la autenticación ni los módulos de negocio.')}
             </p>
           </div>
           <Button
@@ -70,11 +71,11 @@ export function PlatformStatusPage() {
             }}
             disabled={state.phase === 'loading'}
           >
-            Actualizar
+            {tx('Actualizar')}
           </Button>
         </header>
 
-        {state.phase === 'loading' ? <p className="text-sm text-muted">Consultando servicios…</p> : null}
+        {state.phase === 'loading' ? <p className="text-sm text-muted">{tx('Consultando servicios…')}</p> : null}
         {state.phase === 'error' ? (
           <p role="alert" className="rounded-md bg-white px-4 py-3 text-sm text-ink ring-1 ring-red-200">
             {state.message}
@@ -82,9 +83,9 @@ export function PlatformStatusPage() {
         ) : null}
         {state.phase === 'ready' ? (
           <dl className="grid gap-3 sm:grid-cols-3">
-            <StatusItem label="API" value={state.live.status === 'ok' ? 'Activa' : 'No disponible'} up={state.live.status === 'ok'} />
-            <StatusItem label="PostgreSQL" value={state.readiness.checks.database === 'up' ? 'Disponible' : 'No disponible'} up={state.readiness.checks.database === 'up'} />
-            <StatusItem label="Redis" value={state.readiness.checks.redis === 'up' ? 'Disponible' : 'No disponible'} up={state.readiness.checks.redis === 'up'} />
+            <StatusItem label="API" value={state.live.status === 'ok' ? tx('Activa') : tx('No disponible')} up={state.live.status === 'ok'} />
+            <StatusItem label={tx('PostgreSQL')} value={state.readiness.checks.database === 'up' ? tx('Disponible') : tx('No disponible')} up={state.readiness.checks.database === 'up'} />
+            <StatusItem label={tx('Redis')} value={state.readiness.checks.redis === 'up' ? tx('Disponible') : tx('No disponible')} up={state.readiness.checks.redis === 'up'} />
           </dl>
         ) : null}
       </div>

@@ -10,7 +10,10 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from './notifications.service.ts'
+import { useSession } from '../session/session.tsx'
+import { playNotificationSound, shouldPlayForNotification } from './notification-sound.ts'
 import './notifications.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const MODULE_LABEL: Record<string, string> = {
   billing: 'Facturación',
@@ -39,6 +42,10 @@ const TAG: Record<string, string> = {
 
 export function NotificationBell() {
   const navigate = useNavigate()
+  const { load } = useSession()
+  const userId = load.phase === 'ready' ? load.session.user.id : ''
+  const knownIds = useRef<Set<string>>(new Set())
+  const primed = useRef(false)
   const closeRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
   const bellButtonRef = useRef<HTMLButtonElement>(null)
@@ -67,11 +74,29 @@ export function NotificationBell() {
 
   const refreshRecent = useCallback(async () => {
     try {
-      setRecent(await fetchRecent())
+      const items = await fetchRecent()
+      setRecent(items)
+      if (userId) {
+        const unreadItems = items.filter((item) => !item.isRead)
+        if (!primed.current) {
+          unreadItems.forEach((item) => knownIds.current.add(item.id))
+          primed.current = true
+        } else {
+          for (const item of unreadItems) {
+            if (knownIds.current.has(item.id)) continue
+            knownIds.current.add(item.id)
+            if (shouldPlayForNotification(userId, item.id)) {
+              void
+  playNotificationSound().catch(() => undefined)
+              break
+            }
+          }
+        }
+      }
     } catch {
       setRecent([])
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     const media = window.matchMedia('(pointer: coarse)')
@@ -82,17 +107,25 @@ export function NotificationBell() {
   }, [])
 
   useEffect(() => {
-    void refreshCount()
+    void
+  refreshCount()
+    void
+  refreshRecent()
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
-      void refreshCount()
-      if (hover || open) void refreshRecent()
-      if (open) void mergeLatest()
+      void
+  refreshCount()
+      void
+  refreshRecent()
+      if (open) void
+  mergeLatest()
     }, 20000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        void refreshCount()
-        if (open) void mergeLatest()
+        void
+  refreshCount()
+        if (open) void
+  mergeLatest()
       }
     }
     document.addEventListener('visibilitychange', onVisible)
@@ -137,7 +170,8 @@ export function NotificationBell() {
         const merged = append ? [...current, ...body.items] : body.items
         const seen = new Set<string>()
         return merged.filter((item) => {
-          if (seen.has(item.id)) return false
+          if (seen.has(item.id))
+  return false
           seen.add(item.id)
           return true
         })
@@ -147,7 +181,7 @@ export function NotificationBell() {
       setUnread(body.unreadCount)
       setRecentDays(body.recentDays)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudieron cargar las notificaciones.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudieron cargar las notificaciones.'))
     } finally {
       setLoading(false)
       setLoadingMore(false)
@@ -173,8 +207,10 @@ export function NotificationBell() {
   function openDrawer() {
     setOpen(true)
     setHover(false)
-    void loadPage(1, filter, false)
-    void refreshRecent()
+    void
+  loadPage(1, filter, false)
+    void
+  refreshRecent()
   }
 
   async function markOne(item: NotificationItem) {
@@ -184,11 +220,12 @@ export function NotificationBell() {
     setUnread((value) => Math.max(0, value - 1))
     try {
       await markNotificationRead(item.id)
-      void refreshRecent()
+      void
+  refreshRecent()
     } catch (caught) {
       setItems(previous)
       setUnread((value) => value + 1)
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo marcar la notificación.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo marcar la notificación.'))
     }
   }
 
@@ -201,10 +238,12 @@ export function NotificationBell() {
       setUnread(0)
       if (filter === 'unread') setItems([])
       else setItems((current) => current.map((item) => ({ ...item, isRead: true })))
-      void refreshRecent()
-      if (filter === 'read') void loadPage(1, filter, false)
+      void
+  refreshRecent()
+      if (filter === 'read') void
+  loadPage(1, filter, false)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudieron marcar las notificaciones.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudieron marcar las notificaciones.'))
     } finally {
       setMarkingAll(false)
     }
@@ -212,19 +251,20 @@ export function NotificationBell() {
 
   function changeFilter(next: NotificationFilter) {
     setFilter(next)
-    void loadPage(1, next, false)
+    void
+  loadPage(1, next, false)
   }
 
   const groups = useMemo(() => groupItems(items), [items])
   const badge = unread > 99 ? '99+' : String(unread)
-
   return (
     <div
       className={`notification-bell${hover && !coarse ? ' is-hover' : ''}`}
       onMouseEnter={() => {
         if (coarse) return
         setHover(true)
-        void refreshRecent()
+        void
+  refreshRecent()
       }}
       onMouseLeave={() => setHover(false)}
     >
@@ -232,7 +272,7 @@ export function NotificationBell() {
         ref={bellButtonRef}
         type="button"
         className="notification-bell-button"
-        aria-label={unread ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
+        aria-label={unread ? tx('Notificaciones, {v0} sin leer', { v0: unread }) : tx('Notificaciones')}
         aria-expanded={open}
         onClick={openDrawer}
       >
@@ -242,13 +282,13 @@ export function NotificationBell() {
         </span>
       </button>
       {!coarse ? (
-        <div className="notification-popover" role="dialog" aria-label="Actividad reciente">
+        <div className="notification-popover" role="dialog" aria-label={tx('Actividad reciente')}>
           <div className="notification-pop-head">
-            <strong>Actividad reciente</strong>
-            <span>Últimas 5</span>
+            <strong>{tx('Actividad reciente')}</strong>
+            <span>{tx('Últimas 5')}</span>
           </div>
           <div className="notification-mini-list">
-            {recent.length === 0 ? <p className="notification-empty">No hay notificaciones recientes.</p> : null}
+            {recent.length === 0 ? <p className="notification-empty">{tx('No hay notificaciones recientes.')}</p> : null}
             {recent.map((item) => (
               <div key={item.id} className="notification-mini">
                 <NotificationIcon category={item.category} compact />
@@ -261,32 +301,33 @@ export function NotificationBell() {
             ))}
           </div>
           <div className="notification-pop-foot">
-            <button type="button" onClick={openDrawer}>Abrir centro de notificaciones →</button>
+            <button type="button" onClick={openDrawer}>{tx('Abrir centro de notificaciones →')}</button>
           </div>
         </div>
       ) : null}
-      <aside ref={drawerRef} className={`notification-drawer${open ? ' is-open' : ''}`} aria-hidden={!open} aria-label="Centro de notificaciones">
+      <aside ref={drawerRef} className={`notification-drawer${open ? ' is-open' : ''}`} aria-hidden={!open} aria-label={tx('Centro de notificaciones')}>
         <div className="notification-hero">
           <div className="notification-hero-top">
             <div>
-              <h2>Centro de actividad</h2>
-              <p>Notificaciones y eventos de tu organización</p>
+              <h2>{tx('Centro de actividad')}</h2>
+              <p>{tx('Notificaciones y eventos de tu organización')}</p>
             </div>
-            <button ref={closeRef} type="button" className="notification-close" aria-label="Cerrar centro de notificaciones" onClick={() => setOpen(false)}>×</button>
+            <button ref={closeRef} type="button" className="notification-close" aria-label={tx('Cerrar centro de notificaciones')} onClick={() => setOpen(false)}>×</button>
           </div>
           <div className="notification-hero-stats">
-            <div className="notification-stat"><strong>{total}</strong><span>Total de avisos</span></div>
-            <div className="notification-stat"><strong>{unread}</strong><span>Pendientes de leer</span></div>
-            <div className="notification-stat"><strong>{String(recentDays).padStart(2, '0')}</strong><span>Días recientes</span></div>
+            <div className="notification-stat"><strong>{total}</strong><span>{tx('Total de avisos')}</span></div>
+            <div className="notification-stat"><strong>{unread}</strong><span>{tx('Pendientes de leer')}</span></div>
+            <div className="notification-stat"><strong>{String(recentDays).padStart(2, '0')}</strong><span>{tx('Días recientes')}</span></div>
           </div>
         </div>
         <div className="notification-toolbar">
-          <button type="button" className={`notification-filter${filter === 'all' ? ' is-active' : ''}`} onClick={() => changeFilter('all')}>Todas</button>
-          <button type="button" className={`notification-filter${filter === 'unread' ? ' is-active' : ''}`} onClick={() => changeFilter('unread')}>Sin leer</button>
-          <button type="button" className={`notification-filter${filter === 'read' ? ' is-active' : ''}`} onClick={() => changeFilter('read')}>Leídas</button>
+          <button type="button" className={`notification-filter${filter === 'all' ? ' is-active' : ''}`} onClick={() => changeFilter('all')}>{tx('Todas')}</button>
+          <button type="button" className={`notification-filter${filter === 'unread' ? ' is-active' : ''}`} onClick={() => changeFilter('unread')}>{tx('Sin leer')}</button>
+          <button type="button" className={`notification-filter${filter === 'read' ? ' is-active' : ''}`} onClick={() => changeFilter('read')}>{tx('Leídas')}</button>
           <span className="notification-toolbar-spacer" />
-          <button type="button" className="notification-mark" disabled={markingAll} onClick={() => void markAll()}>
-            {markingAll ? 'Marcando…' : 'Marcar todas como leídas'}
+          <button type="button" className="notification-mark" disabled={markingAll} onClick={() => void
+  markAll()}>
+            {markingAll ? tx('Marcando…') : tx('Marcar todas como leídas')}
           </button>
         </div>
         <div
@@ -294,7 +335,8 @@ export function NotificationBell() {
           onScroll={(event) => {
             const node = event.currentTarget
             if (node.scrollTop + node.clientHeight >= node.scrollHeight - 48 && items.length < total && !loadingMore && !loading) {
-              void loadPage(page + 1, filter, true)
+              void
+  loadPage(page + 1, filter, true)
             }
           }}
         >
@@ -308,11 +350,12 @@ export function NotificationBell() {
           {error ? (
             <div className="notification-error">
               <p>{error}</p>
-              <button type="button" className="notification-mark" onClick={() => void loadPage(1, filter, false)}>Reintentar</button>
+              <button type="button" className="notification-mark" onClick={() => void
+  loadPage(1, filter, false)}>{tx('Reintentar')}</button>
             </div>
           ) : null}
           {!loading && !error && items.length === 0 ? (
-            <p className="notification-empty">{filter === 'all' ? 'No hay notificaciones.' : 'No hay notificaciones en esta categoría.'}</p>
+            <p className="notification-empty">{filter === 'all' ? tx('No hay notificaciones.') : tx('No hay notificaciones en esta categoría.')}</p>
           ) : null}
           {!loading && !error
             ? groups.map((group) => (
@@ -325,16 +368,18 @@ export function NotificationBell() {
                     <article
                       key={item.id}
                       className={`notification-card${item.isRead ? '' : ' is-unread'}`}
-                      onClick={() => void markOne(item)}
+                      onClick={() => void
+  markOne(item)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault()
-                          void markOne(item)
+                          void
+  markOne(item)
                         }
                       }}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${item.title}. ${item.isRead ? 'Leída' : 'Sin leer'}`}
+                      aria-label={`${item.title}. ${item.isRead ? tx('Leída') : tx('Sin leer')}`}
                     >
                       <NotificationIcon category={item.category} />
                       <div className="notification-card-main">
@@ -353,12 +398,13 @@ export function NotificationBell() {
                               className="notification-related"
                               onClick={(event) => {
                                 event.stopPropagation()
-                                void markOne(item)
+                                void
+  markOne(item)
                                 navigate(item.relatedPath!)
                                 setOpen(false)
                               }}
                             >
-                              Abrir registro
+                              {tx('Abrir registro')}
                             </button>
                           ) : null}
                         </div>
@@ -369,9 +415,9 @@ export function NotificationBell() {
                 </section>
               ))
             : null}
-          {loadingMore ? <p className="notification-more">Cargando más avisos…</p> : null}
+          {loadingMore ? <p className="notification-more">{tx('Cargando más avisos…')}</p> : null}
         </div>
-        <div className="notification-drawer-foot">H-CRM ISP · Centro de notificaciones</div>
+        <div className="notification-drawer-foot">{tx('H-CRM ISP · Centro de notificaciones')}</div>
       </aside>
     </div>
   )
@@ -394,16 +440,21 @@ function groupLabel(value: string) {
   const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
   const startItem = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const diff = Math.round((startToday - startItem) / 86_400_000)
-  if (diff === 0) return 'HOY'
-  if (diff === 1) return 'AYER'
+  if (diff === 0)
+  return 'HOY'
+  if (diff === 1)
+  return 'AYER'
   return date.toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()
 }
 
 function relativeTime(value: string) {
   const date = new Date(value)
   const delta = Date.now() - date.getTime()
-  if (delta < 60_000) return 'Hace un momento'
-  if (delta < 3_600_000) return `Hace ${Math.floor(delta / 60_000)} minutos`
-  if (delta < 86_400_000) return `Hace ${Math.floor(delta / 3_600_000)} horas`
+  if (delta < 60_000)
+  return tx('Hace un momento')
+  if (delta < 3_600_000)
+  return tx('Hace {v0} minutos', { v0: Math.floor(delta / 60_000) })
+  if (delta < 86_400_000)
+  return tx('Hace {v0} horas', { v0: Math.floor(delta / 3_600_000) })
   return date.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }

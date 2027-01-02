@@ -5,6 +5,9 @@ import { PrismaService } from '../../platform/database/prisma.service';
 import { AppError } from '../../shared/errors/app-error';
 import { getCorrelationId } from '../../shared/kernel/correlation';
 import { canAccessCompany, hasPermission, isGeneralAdministrator, type ActorContext } from '../identity/domain/authorization';
+import { IntegrationsService } from '../integrations/integrations.service';
+import { WhatsAppRuntime } from '../integrations/whatsapp-runtime';
+import { normalizePhone } from '../reminders/reminder-rules';
 import { encryptSecret, decryptSecret } from '../identity/infrastructure/secret-box';
 import { lookupFactiliza } from '../personnel/factiliza-client';
 import { detectImage } from '../personnel/employee-photo';
@@ -15,6 +18,7 @@ import path from 'node:path';
 import {
   customerIdentityError,
   moneyError,
+  normalizeMoney,
   presentEquipment,
   serviceChanges,
   type CustomerDocument,
@@ -118,6 +122,7 @@ export interface ServiceInput {
   capacityUnit?: string | null;
   planName?: string | null;
   planId?: string | null;
+  billingPeriod?: string | null;
   nodeName?: string | null;
   nodeId?: string | null;
   distributionBox?: string | null;
@@ -154,6 +159,10 @@ export interface ServiceInput {
   remittanceReference?: string | null;
   recordReference?: string | null;
   observations?: string | null;
+  catalogOrigin?: 'CATALOG' | 'CUSTOM' | null;
+  customDescription?: string | null;
+  billingDateMode?: 'AUTOMATIC' | 'CUSTOM' | null;
+  billingDate?: string | null;
 }
 
 export interface SupplierInput {
@@ -252,6 +261,8 @@ export class CommercialService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfigService,
+    private readonly integrations: IntegrationsService,
+    private readonly whatsapp: WhatsAppRuntime,
   ) {}
 
   async listCustomers(actor: ActorContext, query: { companyId?: string; customerType?: string; q?: string; status?: string; page?: string; pageSize?: string; purpose?: string }) {
@@ -265,20 +276,16 @@ export class CommercialService {
         orderBy: { displayName: 'asc' },
         include: { _count: { select: { services: true } } },
       });
-      return rows.map((row) => ({ ...this.customer(row), serviceCount: row._count.services }));
+      return rows.map((row) => ({ ...this.customer(row), serviceCount: row._count.services, commercialStatus: commercialStatusOf(row.commercialStatus, row.isActive) }));
     }
     const summary = await this.customerSummary(base);
     const pageSizeLimit = query.purpose === 'export' ? 1000 : 50;
     const pageSize = Math.min(pageSizeLimit, Math.max(1, Number(query.pageSize) || 10));
     const page = Math.max(1, Number(query.page) || 1);
-    if (query.status === 'SUSPENDED') {
-      return { items: [], total: 0, page: 1, pageSize, summary, statusAvailability: 'unavailable' as const };
-    }
     const where = {
       ...base,
       ...(customerType ? { customerType } : {}),
-      ...(query.status === 'ACTIVE' ? { isActive: true } : {}),
-      ...(query.status === 'INACTIVE' ? { isActive: false } : {}),
+      ...(query.status === 'ACTIVE' || query.status === 'SUSPENDED' || query.status === 'INACTIVE' ? { commercialStatus: query.status } : {}),
       ...search,
     };
     const [total, rows] = await Promise.all([
@@ -301,7 +308,7 @@ export class CommercialService {
         companyName: row.company.legalName,
         serviceCount: row._count.services,
         planName: row.services[0]?.planName || row.services[0]?.name || null,
-        commercialStatus: row.isActive ? 'ACTIVE' as const : 'INACTIVE' as const,
+        commercialStatus: commercialStatusOf(row.commercialStatus, row.isActive),
       })),
       total,
       page,
@@ -319,7 +326,7 @@ export class CommercialService {
     if (input.companyId) this.assert(actor, input.companyId, 'customers.view');
     const customerType = resolveExportCustomerType(input.clientType, input.listCustomerType);
     const status = resolveExportStatus(input.status, input.listStatus);
-    if (customerType === 'none' || status === 'none' || status === 'SUSPENDED') {
+    if (customerType === 'none' || status === 'none') {
       throw new AppError('EMPTY_EXPORT', 'No existen clientes que coincidan con los filtros seleccionados.', 422);
     }
     const includeServices = columns.some((column) => column.id === 'services');
@@ -328,8 +335,7 @@ export class CommercialService {
         deletedAt: null,
         ...this.scope(actor, input.companyId),
         ...(customerType ? { customerType } : {}),
-        ...(status === 'ACTIVE' ? { isActive: true } : {}),
-        ...(status === 'INACTIVE' ? { isActive: false } : {}),
+        ...(status === 'ACTIVE' || status === 'SUSPENDED' || status === 'INACTIVE' ? { commercialStatus: status } : {}),
         ...this.customerSearch(input.q),
         ...(input.ids?.length ? { id: { in: input.ids } } : {}),
       },
@@ -353,7 +359,7 @@ export class CommercialService {
         name: row.displayName,
         clientType: row.customerType === 'CORPORATE' ? 'Corporativo' : 'Doméstico',
         document: `${row.documentType} ${row.documentNumber}`.trim(),
-        status: row.isActive ? 'Activo' : 'Inactivo',
+        status: commercialStatusLabel(commercialStatusOf(row.commercialStatus, row.isActive)),
         phone: row.phone?.trim() || '',
         email: row.email,
         address: row.installationAddress?.trim() || '',
@@ -378,25 +384,42 @@ export class CommercialService {
     };
   }
 
-  async bulkCustomers(actor: ActorContext, input: { action: 'status' | 'deactivate'; ids: string[]; status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'; reason?: string }, meta: RequestMeta) {
-    if (input.action === 'status' && input.status === 'SUSPENDED') {
-      throw new AppError('STATUS_UNAVAILABLE', 'El estado suspendido no está definido en el modelo comercial.', 400);
-    }
-    if (input.action === 'status' && input.status !== 'ACTIVE' && input.status !== 'INACTIVE') {
+  async bulkCustomers(actor: ActorContext, input: { action: 'status'; ids: string[]; status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'; reason?: string }, meta: RequestMeta) {
+    if (input.status !== 'ACTIVE' && input.status !== 'INACTIVE' && input.status !== 'SUSPENDED') {
       throw new AppError('INVALID_STATUS', 'Seleccione el nuevo estado.', 400);
     }
-    if (input.action === 'deactivate' && !input.reason?.trim()) {
-      throw new AppError('REASON_REQUIRED', 'Indique el motivo de la baja.', 400);
+    if ((input.status === 'SUSPENDED' || input.status === 'INACTIVE') && !input.reason?.trim()) {
+      throw new AppError('REASON_REQUIRED', 'Indique el motivo del cambio de estado.', 400);
     }
     const updated: string[] = [];
     const failed: Array<{ id: string; message: string }> = [];
     for (const id of input.ids) {
       try {
         const current = await this.customerOrThrow(actor, id, 'customers.manage');
-        const inactive = input.action === 'deactivate' || input.status === 'INACTIVE';
-        await this.prisma.customer.update({ where: { id }, data: { isActive: !inactive } });
-        await this.audit(meta, actor, input.action === 'deactivate' ? 'customers.deactivated' : 'customers.status_changed', id, current.companyId, {
-          status: inactive ? 'INACTIVE' : 'ACTIVE',
+        const fromStatus = commercialStatusOf(current.commercialStatus, current.isActive);
+        if (fromStatus === input.status) {
+          updated.push(id);
+          continue;
+        }
+        await this.prisma.$transaction(async (tx) => {
+          await tx.customer.update({
+            where: { id },
+            data: { commercialStatus: input.status, isActive: input.status !== 'INACTIVE' },
+          });
+          await tx.customerStatusChange.create({
+            data: {
+              companyId: current.companyId,
+              customerId: id,
+              fromStatus,
+              toStatus: input.status,
+              reason: input.reason?.trim() || null,
+              changedByUserId: actor.userId,
+            },
+          });
+        });
+        await this.audit(meta, actor, 'customers.status_changed', id, current.companyId, {
+          fromStatus,
+          status: input.status,
           reason: input.reason?.trim() || null,
         });
         updated.push(id);
@@ -407,11 +430,134 @@ export class CommercialService {
     return { updated, failed };
   }
 
+  async notifyCustomers(
+    actor: ActorContext,
+    input: { ids: string[]; message: string; whatsappSessionId: string; idempotencyKey?: string },
+    meta: RequestMeta,
+  ) {
+    const message = input.message.trim();
+    if (!message) throw new AppError('INVALID_MESSAGE', 'Redacte el mensaje de WhatsApp.', 400);
+    const session = await this.prisma.whatsAppSession.findFirst({ where: { id: input.whatsappSessionId, deletedAt: null } });
+    if (!session) throw new AppError('INVALID_SENDER', 'Seleccione un remitente de WhatsApp.', 400);
+    this.assert(actor, session.companyId, 'customers.manage');
+    const live = (await this.integrations.syncLive(session.id)) ?? session;
+    if (live.status !== 'CONNECTED') {
+      throw new AppError('SENDER_UNAVAILABLE', 'El remitente seleccionado no está conectado.', 400);
+    }
+    const key = input.idempotencyKey?.trim() || randomUUID();
+    const existing = await this.prisma.customerNotificationBatch.findUnique({
+      where: { idempotencyKey: key },
+      include: { items: { include: { customer: { select: { displayName: true, code: true } } } } },
+    });
+    if (existing) {
+      if (existing.companyId !== session.companyId) {
+        throw new AppError('INVALID_RECIPIENTS', 'La clave de envío no corresponde a esta empresa.', 409);
+      }
+      await this.dispatchNotificationBatch(existing.id, session.id, existing.messageBody);
+      const resumed = await this.prisma.customerNotificationBatch.findUniqueOrThrow({
+        where: { id: existing.id },
+        include: { items: { include: { customer: { select: { displayName: true, code: true } } } } },
+      });
+      return presentNotificationBatch(resumed);
+    }
+    const customers = await this.prisma.customer.findMany({
+      where: { id: { in: input.ids }, deletedAt: null, companyId: session.companyId },
+    });
+    if (customers.length !== input.ids.length) {
+      throw new AppError('INVALID_RECIPIENTS', 'Algunos clientes no pertenecen a la empresa del remitente.', 400);
+    }
+    for (const customer of customers) this.assert(actor, customer.companyId, 'customers.manage');
+    const batch = await this.prisma.customerNotificationBatch.create({
+      data: {
+        companyId: session.companyId,
+        whatsappSessionId: session.id,
+        messageBody: message,
+        idempotencyKey: key,
+        createdByUserId: actor.userId,
+        items: {
+          create: customers.map((customer) => ({
+            customerId: customer.id,
+            recipientPhone: customer.phone || customer.alternatePhone,
+            status: 'PENDING',
+          })),
+        },
+      },
+      include: { items: true },
+    });
+    await this.dispatchNotificationBatch(batch.id, session.id, message);
+    await this.audit(meta, actor, 'customers.notified', batch.id, session.companyId, { recipients: customers.length, sessionId: session.id });
+    const saved = await this.prisma.customerNotificationBatch.findUniqueOrThrow({
+      where: { id: batch.id },
+      include: { items: { include: { customer: { select: { displayName: true, code: true } } } } },
+    });
+    return presentNotificationBatch(saved);
+  }
+
+  private async dispatchNotificationBatch(batchId: string, sessionId: string, message: string) {
+    const items = await this.prisma.customerNotificationItem.findMany({
+      where: { batchId, status: 'PENDING' },
+      include: { customer: { select: { phone: true, alternatePhone: true } } },
+    });
+    for (const item of items) {
+      const phone = normalizePhone(item.customer.phone) ?? normalizePhone(item.customer.alternatePhone);
+      if (!phone) {
+        await this.prisma.customerNotificationItem.update({
+          where: { id: item.id },
+          data: { status: 'FAILED', errorMessage: 'El cliente no tiene un teléfono válido para WhatsApp.' },
+        });
+        continue;
+      }
+      const result = await this.whatsapp.sendText(sessionId, phone, message, `${batchId}:${item.customerId}`);
+      if (result.ok && result.providerResponse) {
+        await this.prisma.customerNotificationItem.update({
+          where: { id: item.id },
+          data: { status: 'SENT', recipientPhone: phone, providerMessageId: result.providerResponse, sentAt: new Date(), errorMessage: null },
+        });
+      } else {
+        await this.prisma.customerNotificationItem.update({
+          where: { id: item.id },
+          data: { status: 'FAILED', recipientPhone: phone, errorMessage: result.errorMessage ?? 'No se pudo enviar el mensaje.' },
+        });
+      }
+      await wait(800);
+    }
+  }
+
+  async notificationHistory(actor: ActorContext, companyId?: string) {
+    if (companyId) this.assert(actor, companyId, 'customers.view');
+    const rows = await this.prisma.customerNotificationBatch.findMany({
+      where: { ...this.scope(actor, companyId) },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: { items: { include: { customer: { select: { displayName: true, code: true } } } } },
+    });
+    return rows.map((row) => presentNotificationBatch(row));
+  }
+
+  async statusHistory(actor: ActorContext, customerId: string) {
+    const customer = await this.customerOrThrow(actor, customerId, 'customers.view');
+    const rows = await this.prisma.customerStatusChange.findMany({
+      where: { customerId: customer.id },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: { changedBy: { select: { firstName: true, lastName: true, email: true } } },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      fromStatus: row.fromStatus,
+      toStatus: row.toStatus,
+      reason: row.reason,
+      changedAt: row.createdAt.toISOString(),
+      changedBy: `${row.changedBy.firstName} ${row.changedBy.lastName}`.trim() || row.changedBy.email,
+    }));
+  }
+
   async getCustomer(actor: ActorContext, id: string) {
     const row = await this.customerOrThrow(actor, id, 'customers.view');
     const reveal = hasPermission(actor, 'customers.equipment.view', row.companyId);
     return {
       ...this.customer(row),
+      commercialStatus: commercialStatusOf(row.commercialStatus, row.isActive),
       contacts: row.contacts,
       services: row.services.map((service) => this.service(service, reveal)),
     };
@@ -552,7 +698,20 @@ export class CommercialService {
 
   async deactivateCustomer(actor: ActorContext, id: string, meta: RequestMeta) {
     const current = await this.customerOrThrow(actor, id, 'customers.manage');
-    await this.prisma.customer.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
+    const fromStatus = commercialStatusOf(current.commercialStatus, current.isActive);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.customer.update({ where: { id }, data: { isActive: false, commercialStatus: 'INACTIVE', deletedAt: new Date() } });
+      await tx.customerStatusChange.create({
+        data: {
+          companyId: current.companyId,
+          customerId: id,
+          fromStatus,
+          toStatus: 'INACTIVE',
+          reason: 'Baja del registro',
+          changedByUserId: actor.userId,
+        },
+      });
+    });
     await this.audit(meta, actor, 'customers.deactivated', id, current.companyId, { code: current.code });
     return { status: 'deactivated' as const };
   }
@@ -809,6 +968,24 @@ export class CommercialService {
     };
   }
 
+  async deleteSupplier(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.supplierOrThrow(actor, id, 'suppliers.manage');
+    const [billingCount, recordCount, rentalCount] = await Promise.all([
+      this.prisma.receivedBillingDocument.count({ where: { supplierId: id } }),
+      this.prisma.companyServiceRecord.count({ where: { supplierId: id, deletedAt: null } }),
+      this.prisma.nodeRental.count({ where: { supplierId: id } }),
+    ]);
+    if (billingCount > 0 || recordCount > 0 || rentalCount > 0) {
+      throw new AppError('SUPPLIER_IN_USE', 'El proveedor tiene registros relacionados. No se puede eliminar.', 409);
+    }
+    await this.prisma.supplier.update({
+      where: { id },
+      data: { deletedAt: new Date(), isActive: false, status: 'INACTIVE', updatedByUserId: actor.userId },
+    });
+    await this.audit(meta, actor, 'suppliers.deleted', id, current.companyId, { code: current.code });
+    return { status: 'deleted' as const };
+  }
+
   async getSupplier(actor: ActorContext, id: string) {
     const row = await this.supplierOrThrow(actor, id, 'suppliers.view');
     const [services, nodeRentals, contacts, bankAccounts, company] = await Promise.all([
@@ -846,7 +1023,7 @@ export class CommercialService {
 
   async createSupplier(actor: ActorContext, input: SupplierInput, meta: RequestMeta) {
     this.assert(actor, input.companyId, 'suppliers.manage');
-    this.assertTax(input.taxId);
+    this.assertSupplierGeneral(input, false);
     await this.assertUniqueTax(input.companyId, input.taxId);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -870,8 +1047,16 @@ export class CommercialService {
 
   async registerSupplier(actor: ActorContext, input: SupplierRegisterInput, meta: RequestMeta) {
     this.assert(actor, input.companyId, 'suppliers.manage');
-    this.assertTax(input.taxId);
+    this.assertSupplierGeneral(input, true);
     await this.assertUniqueTax(input.companyId, input.taxId);
+    for (const service of input.services ?? []) {
+      if (!service.name?.trim()) continue;
+      this.assertSupplierService(service);
+    }
+    for (const contact of input.contacts ?? []) {
+      if (!contact.name?.trim()) continue;
+      this.assertSupplierContact(contact, input.countryCode);
+    }
     if (input.bankAccounts?.length && !hasPermission(actor, 'suppliers.banking.manage', input.companyId)) {
       throw new AppError('FORBIDDEN', 'No tiene permiso para registrar cuentas bancarias.', 403);
     }
@@ -916,6 +1101,10 @@ export class CommercialService {
               if (!/^\d{6,30}$/.test(account)) throw new AppError('INVALID_ACCOUNT', 'Verifique el número de cuenta.', 400);
               const cciMessage = cciError(bank.cci);
               if (cciMessage) throw new AppError('INVALID_ACCOUNT', cciMessage, 400);
+              const swift = bank.swift?.trim();
+              if (swift && !/^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/.test(swift)) {
+                throw new AppError('INVALID_ACCOUNT', 'El SWIFT debe tener 8 u 11 caracteres alfanuméricos.', 400);
+              }
               await tx.supplierBankAccount.create({
                 data: {
                   supplierId: supplier.id,
@@ -956,7 +1145,7 @@ export class CommercialService {
   async updateSupplier(actor: ActorContext, id: string, input: SupplierInput, meta: RequestMeta) {
     const current = await this.supplierOrThrow(actor, id, 'suppliers.manage');
     if (input.companyId !== current.companyId) throw new AppError('COMPANY_MISMATCH', 'El proveedor no puede cambiar de empresa.', 409);
-    this.assertTax(input.taxId);
+    this.assertSupplierGeneral(input, false);
     await this.assertUniqueTax(input.companyId, input.taxId, id);
     try {
       const row = await this.prisma.supplier.update({
@@ -989,6 +1178,7 @@ export class CommercialService {
 
   async addSupplierService(actor: ActorContext, supplierId: string, input: SupplierServiceInput, meta: RequestMeta) {
     const supplier = await this.supplierOrThrow(actor, supplierId, 'suppliers.manage');
+    this.assertSupplierService(input);
     const row = await this.prisma.supplierService.create({ data: { ...this.supplierServiceData(input), companyId: supplier.companyId, supplierId } });
     await this.audit(meta, actor, 'suppliers.service_created', row.id, supplier.companyId, { supplierId, name: row.name });
     return presentSupplierService({ ...row, changes: [] });
@@ -999,6 +1189,7 @@ export class CommercialService {
     if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'suppliers.manage', current.companyId)) {
       throw new AppError('NOT_FOUND', 'El servicio del proveedor no existe.', 404);
     }
+    this.assertSupplierService(input);
     const data = this.supplierServiceData(input);
     const previous = { amount: decimalText(current.amount), status: current.status, currency: current.currency };
     const next = { amount: decimalText(data.amount ?? null), status: data.status ?? null, currency: data.currency ?? null };
@@ -1100,7 +1291,7 @@ export class CommercialService {
       alternatePhone: alternate || null,
       billingReference: clean(input.billingReference),
       installationReference: clean(input.installationReference),
-      ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
+      ...(input.isActive === undefined ? {} : { isActive: input.isActive, commercialStatus: input.isActive ? 'ACTIVE' : 'INACTIVE' }),
     };
   }
 
@@ -1161,6 +1352,8 @@ export class CommercialService {
                 { lastName: { contains: term, mode: 'insensitive' } },
                 { documentNumber: { contains: term, mode: 'insensitive' } },
                 { jobTitle: { contains: term, mode: 'insensitive' } },
+                { paternalSurname: { contains: term, mode: 'insensitive' } },
+                { maternalSurname: { contains: term, mode: 'insensitive' } },
               ],
             }
           : {}),
@@ -1171,19 +1364,27 @@ export class CommercialService {
         id: true,
         firstName: true,
         lastName: true,
+        paternalSurname: true,
+        maternalSurname: true,
         documentType: true,
         documentNumber: true,
         jobTitle: true,
+        department: true,
+        employmentStatus: true,
         company: { select: { legalName: true } },
+        area: { select: { name: true } },
       },
     });
+    const canSeeDocument = hasPermission(actor, 'staff.view', companyId) || hasPermission(actor, 'employees.manage', companyId) || hasPermission(actor, 'customers.manage', companyId);
     return rows.map((row) => ({
       id: row.id,
       fullName: `${row.firstName} ${row.lastName}`.trim(),
-      document: `${row.documentType} ${row.documentNumber}`,
+      document: canSeeDocument ? `${row.documentType} ${row.documentNumber}` : null,
       jobTitle: row.jobTitle,
+      areaName: row.area?.name ?? row.department,
+      employmentStatus: row.employmentStatus,
       companyName: row.company.legalName,
-      secondary: [`${row.documentType} ${row.documentNumber}`, row.jobTitle, row.company.legalName].filter(Boolean).join(' · '),
+      secondary: [canSeeDocument ? `${row.documentType} ${row.documentNumber}` : null, row.jobTitle, row.area?.name ?? row.department, row.company.legalName, row.employmentStatus].filter(Boolean).join(' · '),
     }));
   }
 
@@ -1270,6 +1471,11 @@ export class CommercialService {
       iptvEnabled: boolean;
       iptvNote: string | null;
       planId?: string | null;
+      billingPeriod?: string | null;
+      catalogOrigin?: string | null;
+      customDescription?: string | null;
+      billingDateMode?: string | null;
+      billingDate?: Date | null;
     },
   ) {
     const installation = money(input.installationPrice, 'El precio de instalación');
@@ -1282,19 +1488,38 @@ export class CommercialService {
       : await this.resolveNode(companyId, input.nodeId, input.nodeName);
     const technician = input.technicianEmployeeId === undefined && input.technicianName === undefined && current
       ? { id: current.technicianEmployeeId, name: current.technicianName }
-      : await this.resolveTechnician(companyId, input.technicianEmployeeId, input.technicianName);
-    const iptvEnabled = input.iptvEnabled == null ? Boolean(current?.iptvEnabled) : input.iptvEnabled === true;
-    const iptvNote = iptvEnabled ? clean(input.iptvNote === undefined ? current?.iptvNote : input.iptvNote) : null;
-    if (iptvEnabled && !iptvNote) {
-      throw new AppError('INVALID_SERVICE', 'Indique la descripción del servicio IPTV.', 400);
-    }
+      : await this.resolveTechnician(companyId, input.technicianEmployeeId, input.technicianName, current);
+    const iptvEnabled = (clean(input.name) ?? '').toLocaleLowerCase('es') === 'iptv';
+    const iptvNote = iptvEnabled
+      ? (clean(input.iptvNote === undefined ? current?.iptvNote : input.iptvNote) || clean(input.planName) || clean(input.serviceType) || clean(input.name) || 'IPTV')
+      : null;
     const capacity = clean(input.capacity);
     const capacityUnit = clean(input.capacityUnit);
     if (capacity || capacityUnit) {
       const issue = capacityError(capacity, capacityUnit);
       if (issue) throw new AppError('INVALID_SERVICE', issue, 400);
     }
-    const planId = await this.resolveCatalogPlan(companyId, input.planId, current?.planId ?? null);
+    const catalogOrigin = input.catalogOrigin === 'CUSTOM' || (current?.catalogOrigin === 'CUSTOM' && input.catalogOrigin !== 'CATALOG')
+      ? 'CUSTOM'
+      : 'CATALOG';
+    if (catalogOrigin === 'CUSTOM' && !clean(input.customDescription) && !clean(current?.customDescription)) {
+      throw new AppError('INVALID_SERVICE', 'Indique la descripción del servicio personalizado.', 400);
+    }
+    const planId = catalogOrigin === 'CUSTOM'
+      ? null
+      : await this.resolveCatalogPlan(companyId, input.name, input.planId, current?.planId ?? null);
+    let billingPeriod = clean(input.billingPeriod) || current?.billingPeriod || null;
+    if (!billingPeriod && planId) {
+      const plan = await this.prisma.servicePlan.findFirst({ where: { id: planId, companyId }, select: { billingPeriod: true } });
+      billingPeriod = plan?.billingPeriod ?? null;
+    }
+    const billingDateMode = input.billingDateMode === 'CUSTOM' ? 'CUSTOM' : (input.billingDateMode === 'AUTOMATIC' ? 'AUTOMATIC' : (current?.billingDateMode === 'CUSTOM' ? 'CUSTOM' : 'AUTOMATIC'));
+    const billingDate = billingDateMode === 'CUSTOM'
+      ? (input.billingDate === undefined ? (current?.billingDate ?? null) : day(input.billingDate))
+      : null;
+    if (billingDateMode === 'CUSTOM' && !billingDate) {
+      throw new AppError('INVALID_SERVICE', 'Indique la fecha de cobro del servicio.', 400);
+    }
     const start = clean(input.validFrom) || clean(input.contractDate);
     const openEnded = input.openEndedValidity === true;
     const amount = input.validityAmount == null || Number.isNaN(Number(input.validityAmount))
@@ -1325,6 +1550,7 @@ export class CommercialService {
       capacityUnit,
       planName: clean(input.planName),
       planId,
+      billingPeriod,
       nodeName: node.name,
       nodeId: node.id,
       distributionBox: clean(input.distributionBox),
@@ -1360,15 +1586,20 @@ export class CommercialService {
       remittanceReference: clean(input.remittanceReference),
       recordReference: clean(input.recordReference),
       observations: clean(input.observations),
+      catalogOrigin,
+      customDescription: catalogOrigin === 'CUSTOM' ? clean(input.customDescription === undefined ? current?.customDescription : input.customDescription) : null,
+      billingDateMode,
+      billingDate,
     };
   }
 
   async lookupDocument(actor: ActorContext, kind: 'dni' | 'ruc', number: string, meta: RequestMeta) {
     if (!isGeneralAdministrator(actor)) this.assert(actor, actor.activeCompanyId ?? '', 'customers.manage');
+    const normalized = number.trim();
     const pattern = kind === 'dni' ? /^\d{8}$/ : /^\d{11}$/;
-    if (!pattern.test(number)) throw new AppError('INVALID_DOCUMENT', kind === 'dni' ? 'El DNI debe contener exactamente 8 dígitos.' : 'El RUC debe contener exactamente 11 dígitos.', 400);
+    if (!pattern.test(normalized)) throw new AppError('INVALID_DOCUMENT', kind === 'dni' ? 'El DNI debe contener exactamente 8 dígitos.' : 'El RUC debe contener exactamente 11 dígitos.', 400);
     const factiliza = this.config.values.factiliza;
-    const result = await lookupFactiliza(factiliza.baseUrl, factiliza.token, factiliza.timeoutMs, kind, number);
+    const result = await lookupFactiliza(factiliza.baseUrl, factiliza.token, factiliza.timeoutMs, kind, normalized);
     await this.audit(meta, actor, 'customers.lookup', actor.userId, actor.activeCompanyId, { source: kind });
     return result;
   }
@@ -1435,6 +1666,7 @@ export class CommercialService {
     meta: RequestMeta,
   ) {
     const supplier = await this.supplierOrThrow(actor, supplierId, 'suppliers.manage');
+    this.assertSupplierContact(input, supplier.countryCode);
     const row = await this.prisma.supplierContact.create({
       data: {
         supplierId,
@@ -1474,6 +1706,10 @@ export class CommercialService {
     if (!/^\d{6,30}$/.test(account)) throw new AppError('INVALID_ACCOUNT', 'Verifique el número de cuenta.', 400);
     const cciMessage = cciError(input.cci);
     if (cciMessage) throw new AppError('INVALID_ACCOUNT', cciMessage, 400);
+    const swift = input.swift?.trim();
+    if (swift && !/^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/.test(swift)) {
+      throw new AppError('INVALID_ACCOUNT', 'El SWIFT debe tener 8 u 11 caracteres alfanuméricos.', 400);
+    }
     const key = this.config.values.taxCredentialsKey ?? '';
     const row = await this.prisma.supplierBankAccount.create({
       data: {
@@ -1535,7 +1771,7 @@ export class CommercialService {
       status,
       isActive: status === 'ACTIVE' || status === 'EVALUATION',
       billingFrequency: clean(input.billingFrequency),
-      dueDay: input.dueDay ?? null,
+      dueDay: clean(input.billingFrequency) === 'Mensual' ? input.dueDay ?? null : null,
       invoiceEmail: clean(input.invoiceEmail)?.toLowerCase() ?? null,
       paymentReference: clean(input.paymentReference),
       supportHours: clean(input.supportHours),
@@ -1670,7 +1906,7 @@ export class CommercialService {
     if (existing) throw new AppError('DUPLICATE_RECORD', 'Ya existe un proveedor con ese RUC en la empresa.', 409);
   }
 
-  private async resolveCatalogPlan(companyId: string, planId?: string | null, currentPlanId?: string | null) {
+  private async resolveCatalogPlan(companyId: string, serviceName: string, planId?: string | null, currentPlanId?: string | null) {
     const requested = planId?.trim() || null;
     if (requested) {
       const plan = await this.prisma.servicePlan.findFirst({
@@ -1679,6 +1915,9 @@ export class CommercialService {
       });
       if (!plan || !plan.serviceType || plan.serviceType.deletedAt) {
         throw new AppError('INVALID_SERVICE', 'El tipo o plan seleccionado no pertenece al catálogo de la empresa.', 400);
+      }
+      if (plan.serviceType.name.trim().toLocaleLowerCase('es') !== serviceName.trim().toLocaleLowerCase('es')) {
+        throw new AppError('INVALID_SERVICE', 'El tipo o plan seleccionado no pertenece al servicio indicado.', 400);
       }
       const historical = currentPlanId === plan.id;
       if (!historical && (!plan.isActive || !plan.serviceType.isActive)) {
@@ -1774,6 +2013,7 @@ export class CommercialService {
       validUntil: dayText(row.validUntil ?? null),
       activatedOn: dayText(row.activatedOn ?? null),
       deactivatedOn: dayText(row.deactivatedOn ?? null),
+      billingDate: dayText((row as { billingDate?: Date | null }).billingDate ?? null),
       equipmentAssignments: presentAssignments(row),
     };
   }
@@ -1789,13 +2029,15 @@ export class CommercialService {
   }
 
   private async customerSummary(where: Prisma.CustomerWhereInput) {
-    const [total, domestic, corporate, active] = await Promise.all([
+    const [total, domestic, corporate, active, suspended, inactive] = await Promise.all([
       this.prisma.customer.count({ where }),
       this.prisma.customer.count({ where: { ...where, customerType: 'DOMESTIC' } }),
       this.prisma.customer.count({ where: { ...where, customerType: 'CORPORATE' } }),
-      this.prisma.customer.count({ where: { ...where, isActive: true } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'ACTIVE' } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'SUSPENDED' } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'INACTIVE' } }),
     ]);
-    return { total, domestic, corporate, active, inactive: total - active };
+    return { total, domestic, corporate, active, suspended, inactive };
   }
 
   async listCompanyServiceRecords(
@@ -2284,17 +2526,32 @@ export class CommercialService {
     return { id: null, name: clean(nodeName) };
   }
 
-  private async resolveTechnician(companyId: string, employeeId?: string | null, technicianName?: string | null) {
+  private async resolveTechnician(
+    companyId: string,
+    employeeId?: string | null,
+    technicianName?: string | null,
+    current?: { technicianEmployeeId: string | null; technicianName: string | null },
+  ) {
     const id = employeeId?.trim() || '';
     if (id) {
       const row = await this.prisma.employee.findFirst({
-        where: { id, companyId, deletedAt: null, employmentStatus: 'ACTIVE' },
-        select: { id: true, firstName: true, lastName: true },
+        where: { id, companyId, deletedAt: null },
+        select: { id: true, firstName: true, lastName: true, employmentStatus: true },
       });
-      if (!row) throw new AppError('INVALID_SERVICE', 'El técnico seleccionado no está habilitado en esta empresa.', 400);
+      if (!row) throw new AppError('INVALID_SERVICE', 'El técnico seleccionado no pertenece a esta empresa.', 400);
+      const historical = current?.technicianEmployeeId === row.id;
+      if (!historical && row.employmentStatus !== 'ACTIVE') {
+        throw new AppError('INVALID_SERVICE', 'El técnico seleccionado no está habilitado en esta empresa.', 400);
+      }
       return { id: row.id, name: `${row.firstName} ${row.lastName}`.trim() };
     }
-    return { id: null, name: clean(technicianName) };
+    if (clean(technicianName) && current?.technicianName && clean(technicianName) === current.technicianName && !current.technicianEmployeeId) {
+      return { id: null, name: current.technicianName };
+    }
+    if (clean(technicianName)) {
+      throw new AppError('INVALID_SERVICE', 'Seleccione un técnico registrado en Personal. No se admite un nombre libre.', 400);
+    }
+    return { id: null, name: null };
   }
 
   private assert(actor: ActorContext, companyId: string, permission: string) {
@@ -2343,9 +2600,63 @@ export class CommercialService {
     return row;
   }
 
-  private assertTax(value?: string | null) {
+  private assertTax(value?: string | null, required = false) {
     const tax = value?.trim();
-    if (tax && !/^\d{11}$/.test(tax)) throw new AppError('INVALID_SUPPLIER', 'El RUC del proveedor debe tener 11 dígitos.', 400);
+    if (!tax) {
+      if (required) throw new AppError('INVALID_SUPPLIER', 'El RUC del proveedor debe tener 11 dígitos.', 400);
+      return;
+    }
+    if (!/^\d{11}$/.test(tax)) throw new AppError('INVALID_SUPPLIER', 'El RUC del proveedor debe tener 11 dígitos.', 400);
+  }
+
+  private assertSupplierGeneral(input: SupplierInput, requireTax: boolean) {
+    this.assertTax(input.taxId, requireTax);
+    const email = input.email?.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError('INVALID_SUPPLIER', 'Ingrese un correo electrónico válido.', 400);
+    const invoiceEmail = input.invoiceEmail?.trim();
+    if (invoiceEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invoiceEmail)) throw new AppError('INVALID_SUPPLIER', 'Ingrese un correo de facturación válido.', 400);
+    this.assertSupplierPhone(input.phone, input.countryCode);
+    const frequency = clean(input.billingFrequency);
+    if (frequency && !['Mensual', 'Quincenal', 'Semanal', 'Por consumo'].includes(frequency)) {
+      throw new AppError('INVALID_SUPPLIER', 'La frecuencia de facturación no es válida.', 400);
+    }
+    if (frequency === 'Mensual') {
+      if (input.dueDay == null || !Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31) {
+        throw new AppError('INVALID_SUPPLIER', 'El día de vencimiento debe ser un entero entre 1 y 31.', 400);
+      }
+    }
+  }
+
+  private assertSupplierPhone(value?: string | null, countryCode?: string | null) {
+    const text = value?.trim();
+    if (!text) return;
+    if (!/^[+\d\s()-]+$/.test(text)) throw new AppError('INVALID_SUPPLIER', 'El teléfono solo admite dígitos y el formato del país.', 400);
+    const digits = text.replace(/\D/g, '');
+    if ((countryCode ?? 'PE').toUpperCase() === 'PE') {
+      if (digits.length === 9 || (digits.length === 11 && digits.startsWith('51'))) return;
+      throw new AppError('INVALID_SUPPLIER', 'En Perú el teléfono debe tener 9 dígitos, o 11 si incluye el código 51.', 400);
+    }
+    if (digits.length < 6 || digits.length > 15) throw new AppError('INVALID_SUPPLIER', 'El teléfono debe tener entre 6 y 15 dígitos.', 400);
+  }
+
+  private assertSupplierContact(
+    input: { name?: string; phone?: string | null; email?: string | null },
+    countryCode?: string | null,
+  ) {
+    if (!input.name?.trim()) throw new AppError('INVALID_SUPPLIER', 'El nombre del responsable es obligatorio.', 400);
+    this.assertSupplierPhone(input.phone, countryCode);
+    const email = input.email?.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError('INVALID_SUPPLIER', 'Ingrese un correo de contacto válido.', 400);
+  }
+
+  private assertSupplierService(input: SupplierServiceInput) {
+    if (!input.name?.trim()) throw new AppError('INVALID_SERVICE', 'El nombre del servicio es obligatorio.', 400);
+    money(input.amount, 'El importe');
+    money(input.installationAmount, 'El costo de instalación');
+    const mask = input.subnetMask?.trim();
+    if (mask && !/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(mask)) {
+      throw new AppError('INVALID_SERVICE', 'Ingrese una máscara de subred válida.', 400);
+    }
   }
 
   private rethrowUnique(error: unknown, message: string): never {
@@ -2563,7 +2874,8 @@ function presentAssignments(row: unknown) {
 function money(value: string | null | undefined, label: string): Prisma.Decimal | null {
   const error = moneyError(value ?? null, label);
   if (error) throw new AppError('INVALID_AMOUNT', error, 400);
-  return value?.trim() ? new Prisma.Decimal(value.trim()) : null;
+  const normalized = normalizeMoney(value);
+  return normalized ? new Prisma.Decimal(normalized) : null;
 }
 
 function currency(value?: string | null): string | null {
@@ -2575,4 +2887,58 @@ function currency(value?: string | null): string | null {
 
 function decimalText(value: Prisma.Decimal | null | undefined): string | null {
   return value == null ? null : value.toFixed(2);
+}
+
+function commercialStatusOf(status: string | null | undefined, isActive: boolean): 'ACTIVE' | 'SUSPENDED' | 'INACTIVE' {
+  if (status === 'SUSPENDED' || status === 'INACTIVE' || status === 'ACTIVE') return status;
+  return isActive ? 'ACTIVE' : 'INACTIVE';
+}
+
+function commercialStatusLabel(status: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE') {
+  if (status === 'SUSPENDED') return 'Suspendido';
+  if (status === 'INACTIVE') return 'Inactivo';
+  return 'Activo';
+}
+
+function presentNotificationBatch(batch: {
+  id: string;
+  messageBody: string;
+  createdAt: Date;
+  items: Array<{
+    id: string;
+    customerId: string;
+    recipientPhone: string | null;
+    status: string;
+    providerMessageId: string | null;
+    errorMessage: string | null;
+    sentAt: Date | null;
+    customer: { displayName: string; code: string };
+  }>;
+}) {
+  const sent = batch.items.filter((item) => item.status === 'SENT').length;
+  const failed = batch.items.filter((item) => item.status === 'FAILED').length;
+  return {
+    id: batch.id,
+    message: batch.messageBody,
+    createdAt: batch.createdAt.toISOString(),
+    total: batch.items.length,
+    sent,
+    failed,
+    pending: batch.items.length - sent - failed,
+    items: batch.items.map((item) => ({
+      id: item.id,
+      customerId: item.customerId,
+      customerName: item.customer.displayName,
+      customerCode: item.customer.code,
+      phone: item.recipientPhone,
+      status: item.status,
+      providerMessageId: item.providerMessageId,
+      errorMessage: item.errorMessage,
+      sentAt: item.sentAt?.toISOString() ?? null,
+    })),
+  };
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

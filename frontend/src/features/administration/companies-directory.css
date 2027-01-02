@@ -1,8 +1,10 @@
 .hisp-companies { color: #193449; min-width: 0; }
 .hisp-companies .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.hisp-companies .module-eyebrow { font-size: 10px; letter-spacing: .14em; font-weight: 850; color: #6c8796; margin: 0 0 8px; text-transform: uppercase; }
+.hisp-companies .module-title { font-size: 28px; line-height: 1.15; margin: 0 0 7px; color: #19384d; font-weight: 850; }
+.hisp-companies .module-subtitle { font-size: 13px; color: #788995; margin: 0; }
 .hisp-companies .eyebrow { margin: 0; color: #126b96; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .hisp-companies h2 { margin: 5px 0; color: #102b45; font-size: 24px; font-weight: 760; letter-spacing: -.65px; }
-.hisp-companies .page-head p { max-width: 720px; margin: 0; color: #71818d; font-size: 12px; line-height: 1.5; }
 .hisp-companies .primary, .hisp-companies .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 9px; padding: 10px 14px; font-size: 12px; font-weight: 700; }
 .hisp-companies .primary { background: linear-gradient(135deg, #12658d, #147da2); color: #fff; box-shadow: 0 5px 13px #12658d22; }
 .hisp-companies .secondary { border-color: #dfe8ed; background: #fff; color: #355064; }

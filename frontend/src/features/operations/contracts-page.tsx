@@ -6,6 +6,7 @@ import { ContractsRegistryView } from '../contracts/contracts-registry-view.tsx'
 import { FlowTemplatesView } from '../contracts/flow-templates-view.tsx'
 import { ProcessTrackingView } from '../contracts/process-tracking-view.tsx'
 import '../contracts/contracts.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export function ContractsPage() {
   const { load } = useSession()
@@ -30,21 +31,20 @@ export function ContractsPage() {
   )
 
   const tabs: ReactNode = (
-    <nav className="ctr-tabs" aria-label="Secciones de Contratos">
+    <nav className="ctr-tabs" aria-label={tx('Secciones de Contratos')}>
       <NavLink to="/modulos/contratos" end className={({ isActive }) => `ctr-tab ${isActive && !flowsTab && !trackingTab ? 'active' : ''}`}>
-        Contratos
+        {tx('Contratos')}
       </NavLink>
       <NavLink to="/modulos/contratos/seguimiento" className={({ isActive }) => `ctr-tab ${isActive ? 'active' : ''}`}>
-        Seguimiento
+        {tx('Seguimiento')}
       </NavLink>
       <NavLink to="/modulos/contratos/flujos" className={({ isActive }) => `ctr-tab ${isActive ? 'active' : ''}`}>
-        Configuración de flujos
+        {tx('Configuración de flujos')}
       </NavLink>
     </nav>
   )
-
   return (
-    <Workspace title="Contratos">
+    <Workspace title={tx('Contratos')}>
       <div className="ctr-page">
         {flowsTab ? (
           <FlowTemplatesView canManage={canManageFlows} tabs={tabs} />

@@ -18,10 +18,27 @@ interface RequestMeta {
   userAgent: string | null;
 }
 
+function isRetiredCatalogName(name: string) {
+  return /chip\s*-?\s*celular/i.test(name.trim());
+}
+
+function isCustomCatalogName(name: string) {
+  return name.trim().toLocaleLowerCase('es') === 'otro';
+}
+
+function planRules(category: string) {
+  if (category === 'Conectividad' || category === 'Paquete combinado') {
+    return { capacity: true, technology: category === 'Conectividad', description: false };
+  }
+  if (category === 'Televisión') return { capacity: false, technology: true, description: true };
+  if (category === 'Telefonía') return { capacity: false, technology: false, description: true };
+  return { capacity: false, technology: false, description: true };
+}
+
 const UNITS_BY_CATEGORY: Record<string, readonly string[]> = {
   Conectividad: ['Kbps', 'Mbps', 'Gbps'],
-  Televisión: ['Canales', 'Dispositivos'],
-  Telefonía: ['Líneas', 'Minutos'],
+  Televisión: ['Canales', 'Dispositivos', 'No aplica'],
+  Telefonía: ['Líneas', 'Minutos', 'No aplica'],
   'Paquete combinado': ['Mbps', 'Gbps', 'Canales', 'Dispositivos'],
   Otros: CATALOG_UNITS,
 };
@@ -43,7 +60,7 @@ export class CatalogService {
     };
   }
 
-  async list(actor: ActorContext, query: { q?: string; status?: string; category?: string }) {
+  async list(actor: ActorContext, query: { q?: string; status?: string; category?: string; page?: string; pageSize?: string }) {
     const term = query.q?.trim();
     const rows = await this.prisma.serviceType.findMany({
       where: {
@@ -75,14 +92,24 @@ export class CatalogService {
       select: { category: true },
       orderBy: { category: 'asc' },
     });
+    const visible = rows.filter((row) => !isRetiredCatalogName(row.name));
+    const paginated = query.page !== undefined && query.page !== '';
+    const pageSize = paginated ? 9 : visible.length || 9;
+    const pageCount = Math.max(1, Math.ceil(visible.length / pageSize) || 1);
+    const page = paginated ? Math.min(pageCount, Math.max(1, Number(query.page) || 1)) : 1;
+    const items = paginated ? visible.slice((page - 1) * pageSize, page * pageSize) : visible;
     return {
-      items: rows.map((row) => this.present(row)),
+      items: items.map((row) => this.present(row)),
       categories: categories.map((row) => row.category).filter((item): item is string => Boolean(item)),
+      total: visible.length,
+      page,
+      pageSize: paginated ? 9 : items.length,
+      pageCount,
     };
   }
 
   async get(actor: ActorContext, id: string) {
-    const row = await this.load(actor, id, 'services.view');
+    const row = await this.load(actor, id, 'services.records.view');
     return this.present(row);
   }
 
@@ -100,7 +127,7 @@ export class CatalogService {
           where: {
             deletedAt: null,
             isActive: true,
-            ...(segment ? { OR: [{ segment }, { segment: 'BOTH' }, { segment: null }] } : {}),
+            ...(segment ? { OR: [{ segment }, { segment: 'BOTH' }, { segment: 'OTHER' }, { segment: null }] } : {}),
           },
           orderBy: { name: 'asc' },
         },
@@ -108,7 +135,8 @@ export class CatalogService {
       orderBy: { name: 'asc' },
     });
     return rows
-      .filter((row) => row.plans.length > 0)
+      .filter((row) => !isRetiredCatalogName(row.name))
+      .filter((row) => row.plans.length > 0 || isCustomCatalogName(row.name))
       .map((row) => this.present(row));
   }
 
@@ -180,7 +208,7 @@ export class CatalogService {
   }
 
   async remove(actor: ActorContext, id: string, meta: RequestMeta) {
-    const current = await this.load(actor, id, 'services.manage');
+    const current = await this.load(actor, id, 'services.delete');
     if (current.isActive) {
       throw new AppError('CATALOG_ACTIVE', 'Desactive el servicio antes de eliminarlo del catálogo.', 409);
     }
@@ -270,7 +298,7 @@ export class CatalogService {
   private validate(input: CatalogServiceDto) {
     if (!CATALOG_CATEGORIES.includes(input.category)) throw new AppError('INVALID_CATEGORY', 'Seleccione una categoría válida.', 400);
     if (input.name.trim().length < 2) throw new AppError('INVALID_NAME', 'Indique el nombre del servicio.', 400);
-    if (!input.plans?.length) throw new AppError('PLAN_REQUIRED', 'Registre al menos un tipo o plan para este servicio.', 400);
+    if (!Array.isArray(input.plans)) throw new AppError('INVALID_PLAN', 'Los tipos o planes del servicio no son válidos.', 400);
   }
 
   private validatePlan(plan: CatalogPlanDto, category: string) {
@@ -280,8 +308,8 @@ export class CatalogService {
     const units = UNITS_BY_CATEGORY[category] ?? CATALOG_UNITS;
     const unit = plan.capacityUnit?.trim() || '';
     const capacity = plan.capacity?.trim() || '';
-    const capacityApplies = unit !== 'No aplica' && category !== 'Otros';
-    if (capacityApplies || capacity || (unit && unit !== 'No aplica')) {
+    const rules = planRules(category);
+    if (rules.capacity || capacity) {
       if (!capacity) throw new AppError('INVALID_PLAN', `Indique la capacidad de «${plan.name.trim()}».`, 400);
       if (!/^\d+(\.\d+)?$/.test(capacity) || Number(capacity) <= 0) {
         throw new AppError('INVALID_PLAN', `La capacidad de «${plan.name.trim()}» debe ser un número positivo.`, 400);
@@ -290,17 +318,20 @@ export class CatalogService {
         throw new AppError('INVALID_PLAN', `Seleccione una unidad válida para «${plan.name.trim()}».`, 400);
       }
     }
-    if (category === 'Conectividad' && !plan.technology?.trim()) {
+    if (rules.technology && !plan.technology?.trim()) {
       throw new AppError('INVALID_PLAN', `Indique la tecnología de «${plan.name.trim()}».`, 400);
     }
-    const rent = Number(plan.recurringPrice);
-    if (!plan.recurringPrice?.trim() || Number.isNaN(rent) || rent < 0) {
-      throw new AppError('INVALID_PLAN', `La renta de «${plan.name.trim()}» debe ser un número mayor o igual a cero.`, 400);
+    if (rules.description && !plan.description?.trim()) {
+      throw new AppError('INVALID_PLAN', `Indique las características de «${plan.name.trim()}».`, 400);
+    }
+    const rent = plan.recurringPrice?.trim().replace(',', '.') ?? '';
+    if (!rent || !/^\d+(\.\d{1,2})?$/.test(rent)) {
+      throw new AppError('INVALID_PLAN', `La renta de «${plan.name.trim()}» debe ser un monto mayor o igual a cero con hasta dos decimales.`, 400);
     }
     if (plan.installationPrice?.trim()) {
-      const install = Number(plan.installationPrice);
-      if (Number.isNaN(install) || install < 0) {
-        throw new AppError('INVALID_PLAN', `El precio de instalación de «${plan.name.trim()}» no puede ser negativo.`, 400);
+      const install = plan.installationPrice.trim().replace(',', '.');
+      if (!/^\d+(\.\d{1,2})?$/.test(install)) {
+        throw new AppError('INVALID_PLAN', `El precio de instalación de «${plan.name.trim()}» debe ser un monto mayor o igual a cero con hasta dos decimales.`, 400);
       }
     }
   }
@@ -377,6 +408,7 @@ export class CatalogService {
     company?: { id: string; legalName: string } | null;
     plans: Array<{
       id: string;
+      code: string;
       name: string;
       segment: string | null;
       capacity: string | null;
@@ -408,6 +440,7 @@ export class CatalogService {
       characteristic: units.length > 0 ? units.join(' / ') : (row.plans.find((plan) => plan.technology)?.technology ?? null),
       plans: row.plans.map((plan) => ({
         id: plan.id,
+        code: plan.code,
         name: plan.name,
         segment: plan.segment || 'BOTH',
         capacity: plan.capacity,
@@ -457,7 +490,7 @@ function clean(value?: string | null) {
 }
 
 function money(value?: string | null) {
-  const trimmed = value?.trim();
+  const trimmed = value?.trim().replace(',', '.');
   if (!trimmed) return null;
   return new Prisma.Decimal(trimmed);
 }

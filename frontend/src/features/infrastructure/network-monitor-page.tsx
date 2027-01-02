@@ -5,6 +5,7 @@ import { getGoogleMapsApi, loadGoogleMapsApi, type GoogleMapsNamespace } from '.
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 import './network-monitor.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 import {
   nodeTitle,
   statusLabel,
@@ -36,7 +37,7 @@ function markerIcon(maps: GoogleMapsNamespace, color: string, selected: boolean)
     path: maps.SymbolPath.CIRCLE,
     fillColor: color,
     fillOpacity: selected ? 1 : 0.92,
-    strokeColor: selected ? '#102f47' : '#ffffff',
+    strokeColor: selected ? "#102f47" : "#ffffff",
     strokeWeight: selected ? 3 : 2,
     scale: selected ? 11 : 8,
   }
@@ -55,7 +56,6 @@ export function NetworkMonitorPage() {
   const [fichaOpen, setFichaOpen] = useState(false)
   const [mapsReady, setMapsReady] = useState(false)
   const [mapsError, setMapsError] = useState<string | null>(null)
-
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstance = useRef<MonitorMap | null>(null)
   const markersRef = useRef<Map<string, MonitorMarker>>(new Map())
@@ -71,19 +71,21 @@ export function NetworkMonitorPage() {
     } catch (caught) {
       console.error('network-nodes list failed', caught)
       setNodes([])
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo consultar los nodos.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo consultar los nodos.'))
     } finally {
       setLoading(false)
     }
   }, [companyId])
 
   useEffect(() => {
-    void loadNodes()
+    void
+  loadNodes()
   }, [loadNodes])
 
   useEffect(() => {
     let cancelled = false
-    void loadGoogleMapsApi()
+    void
+  loadGoogleMapsApi()
       .then(() => {
         if (!cancelled) {
           setMapsReady(true)
@@ -93,7 +95,7 @@ export function NetworkMonitorPage() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setMapsReady(false)
-          setMapsError(err instanceof Error ? err.message : 'Mapa no disponible')
+          setMapsError(err instanceof Error ? err.message : tx('Mapa no disponible'))
         }
       })
     return () => {
@@ -103,7 +105,8 @@ export function NetworkMonitorPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return nodes
+    if (!q)
+  return nodes
     return nodes.filter((node) => {
       const hay = `${node.code} ${node.name} ${node.zoneLabel ?? ''} ${node.landlordName ?? ''}`.toLowerCase()
       return hay.includes(q)
@@ -196,26 +199,26 @@ export function NetworkMonitorPage() {
   const pickerLabel =
     selection === 'general'
       ? nodes.length
-        ? 'Vista general · todos los nodos'
-        : 'Sin nodos registrados'
+        ? tx('Vista general · todos los nodos')
+        : tx('Sin nodos registrados')
       : selectedNode
         ? `${nodeTitle(selectedNode)} seleccionado`
-        : 'Nodo seleccionado'
+        : tx('Nodo seleccionado')
 
   return (
-    <Workspace title="Infraestructura de red">
+    <Workspace title={tx('Infraestructura de red')}>
       <div className="nm-page">
         <div>
-          <div className="eyebrow">GESTIÓN DE RED E INFRAESTRUCTURA</div>
-          <h1>Monitoreo de nodos</h1>
-          <p className="lead">Visualiza la ubicación y el estado de cada nodo. Selecciona un nodo para identificarlo en el mapa.</p>
+          <div className="eyebrow">{tx('GESTIÓN DE RED E INFRAESTRUCTURA')}</div>
+          <h1>{tx('Monitoreo de nodos')}</h1>
+          <p className="lead">{tx('Visualiza la ubicación y el estado de cada nodo. Selecciona un nodo para identificarlo en el mapa.')}</p>
         </div>
 
         <div className="nm-toolbar">
           <div>
-            Vista geográfica consolidada ·{' '}
+            {tx('Vista geográfica consolidada ·')}{' '}
             <b>
-              {loading ? '…' : `${nodes.length} nodo${nodes.length === 1 ? '' : 's'} registrado${nodes.length === 1 ? '' : 's'}`}
+              {loading ? '…' : tx('{v0} nodo{v1} registrado{v2}', { v0: nodes.length, v1: nodes.length === 1 ? '' : 's', v2: nodes.length === 1 ? '' : 's' })}
             </b>
           </div>
         </div>
@@ -224,26 +227,26 @@ export function NetworkMonitorPage() {
           <div className="nm-card">
             <div className="nm-maphead">
               <div>
-                <h2>Mapa de ubicación de nodos</h2>
-                <p>Selecciona un nodo para consultar su ubicación y la información del predio o acuerdo asociado.</p>
+                <h2>{tx('Mapa de ubicación de nodos')}</h2>
+                <p>{tx('Selecciona un nodo para consultar su ubicación y la información del predio o acuerdo asociado.')}</p>
               </div>
               <span className="nm-live">
-                <i /> MONITOREO ACTIVO
+                <i /> {tx('MONITOREO ACTIVO')}
               </span>
             </div>
             <div className="nm-mapbox">
-              <div ref={mapRef} className="nm-map-canvas" role="img" aria-label="Mapa de ubicación de nodos" />
-              {loading ? <div className="nm-map-overlay">Cargando nodos…</div> : null}
+              <div ref={mapRef} className="nm-map-canvas" role="img" aria-label={tx('Mapa de ubicación de nodos')} />
+              {loading ? <div className="nm-map-overlay">{tx('Cargando nodos…')}</div> : null}
               {!loading && mapsError ? (
                 <div className="nm-map-overlay error">
-                  {mapsError}. Configure <code>VITE_GOOGLE_MAPS_API_KEY</code> para el mapa interactivo. El listado sigue disponible.
+                  {mapsError}{tx('. Configure')} <code>{'VITE_GOOGLE_MAPS_API_KEY'}</code> {tx('para el mapa interactivo. El listado sigue disponible.')}
                 </div>
               ) : null}
               {!loading && !mapsError && mapsReady ? (
                 <div className="nm-maptools">
                   <button
                     type="button"
-                    title="Acercar"
+                    title={tx('Acercar')}
                     onClick={() => {
                       const map = mapInstance.current
                       if (!map) return
@@ -254,7 +257,7 @@ export function NetworkMonitorPage() {
                   </button>
                   <button
                     type="button"
-                    title="Alejar"
+                    title={tx('Alejar')}
                     onClick={() => {
                       const map = mapInstance.current
                       if (!map) return
@@ -264,7 +267,7 @@ export function NetworkMonitorPage() {
                     −
                   </button>
                   <button type="button" onClick={() => { selectGeneral(); fitAll() }}>
-                    Centrar mapa
+                    {tx('Centrar mapa')}
                   </button>
                 </div>
               ) : null}
@@ -275,7 +278,7 @@ export function NetworkMonitorPage() {
             <div className="nm-picker">
               <div className="nm-picker-summary">
                 <span>
-                  <strong>Listado de nodos</strong>
+                  <strong>{tx('Listado de nodos')}</strong>
                   <small>{pickerLabel}</small>
                 </span>
                 <span className="nm-count">{loading ? '…' : `${nodes.length} NODOS`}</span>
@@ -284,22 +287,23 @@ export function NetworkMonitorPage() {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por código o nombre..."
-                  aria-label="Buscar nodos"
+                  placeholder={tx('Buscar por código o nombre...')}
+                  aria-label={tx('Buscar nodos')}
                 />
               </div>
               <div className="nm-node-list">
-                {loading ? <div className="nm-loading">Cargando listado…</div> : null}
+                {loading ? <div className="nm-loading">{tx('Cargando listado…')}</div> : null}
                 {error ? (
                   <div className="nm-error">
                     <div>{error}</div>
-                    <button type="button" onClick={() => void loadNodes()}>
-                      Reintentar consulta
+                    <button type="button" onClick={() => void
+  loadNodes()}>
+                      {tx('Reintentar consulta')}
                     </button>
                   </div>
                 ) : null}
                 {!loading && !error && nodes.length === 0 ? (
-                  <div className="nm-empty">Todavía no existen nodos registrados. Regístrelos en el apartado Nodos.</div>
+                  <div className="nm-empty">{tx('Todavía no existen nodos registrados. Regístrelos en el apartado Nodos.')}</div>
                 ) : null}
                 {!loading && !error && nodes.length > 0 ? (
                   <>
@@ -310,8 +314,8 @@ export function NetworkMonitorPage() {
                     >
                       <i className="nm-nodecolor" />
                       <span className="nm-nodeinfo">
-                        <strong>Vista general</strong>
-                        <small>Mostrar todos los nodos en el mapa</small>
+                        <strong>{tx('Vista general')}</strong>
+                        <small>{tx('Mostrar todos los nodos en el mapa')}</small>
                       </span>
                       <span className="nm-nodeextra">TODOS</span>
                     </button>
@@ -332,17 +336,17 @@ export function NetworkMonitorPage() {
                               {node.code} · {node.name}
                             </strong>
                             <small>
-                              {node.zoneLabel || node.landlordName || (node.hasCoordinates ? 'Ubicación registrada' : 'Ubicación pendiente')}
+                              {node.zoneLabel || node.landlordName || (node.hasCoordinates ? tx('Ubicación registrada') : tx('Ubicación pendiente'))}
                             </small>
                           </span>
                           <span className="nm-nodeextra">
-                            {!node.hasCoordinates ? <small className="nm-state pending">Sin coordenadas</small> : null}
+                            {!node.hasCoordinates ? <small className="nm-state pending">{tx('Sin coordenadas')}</small> : null}
                             {node.hasCoordinates && label && tone ? <small className={`nm-state ${tone}`}>{label}</small> : null}
                           </span>
                         </button>
                       )
                     })}
-                    {filtered.length === 0 ? <div className="nm-empty">Ningún nodo coincide con la búsqueda.</div> : null}
+                    {filtered.length === 0 ? <div className="nm-empty">{tx('Ningún nodo coincide con la búsqueda.')}</div> : null}
                   </>
                 ) : null}
               </div>
@@ -355,43 +359,43 @@ export function NetworkMonitorPage() {
             >
               <summary>
                 <span>
-                  <span className="label">FICHA DEL NODO SELECCIONADO</span>
-                  <h3>{selectedNode ? nodeTitle(selectedNode) : 'Sin selección individual'}</h3>
+                  <span className="label">{tx('FICHA DEL NODO SELECCIONADO')}</span>
+                  <h3>{selectedNode ? nodeTitle(selectedNode) : tx('Sin selección individual')}</h3>
                 </span>
               </summary>
               {selectedNode ? (
                 <div className="nm-details">
                   <div className="nm-detail">
-                    <small>Arrendador / responsable</small>
+                    <small>{tx('Arrendador / responsable')}</small>
                     <b>{selectedNode.landlordName || '—'}</b>
                   </div>
                   <div className="nm-detail">
-                    <small>Condición del acuerdo</small>
+                    <small>{tx('Condición del acuerdo')}</small>
                     <b>{selectedNode.agreementCondition || '—'}</b>
                   </div>
                   <div className="nm-detail">
-                    <small>Servicio / concepto cubierto</small>
+                    <small>{tx('Servicio / concepto cubierto')}</small>
                     <b>{selectedNode.coveredService || '—'}</b>
                   </div>
                   <div className="nm-detail">
-                    <small>Condición económica</small>
+                    <small>{tx('Condición económica')}</small>
                     <b>{selectedNode.economicCondition || '—'}</b>
                   </div>
                   <div className="nm-detail">
-                    <small>Medio de pago registrado</small>
+                    <small>{tx('Medio de pago registrado')}</small>
                     <b>{selectedNode.paymentSummary || '—'}</b>
                   </div>
                   <div className="nm-detail">
-                    <small>Dirección / referencia</small>
+                    <small>{tx('Dirección / referencia')}</small>
                     <b>
                       {selectedNode.address ||
                         selectedNode.zoneLabel ||
-                        (selectedNode.hasCoordinates ? `${selectedNode.latitude}, ${selectedNode.longitude}` : 'Ubicación pendiente de completar')}
+                        (selectedNode.hasCoordinates ? `${selectedNode.latitude}, ${selectedNode.longitude}` : tx('Ubicación pendiente de completar'))}
                     </b>
                   </div>
                 </div>
               ) : (
-                <div className="nm-empty">Selecciona un nodo del listado para consultar su ficha.</div>
+                <div className="nm-empty">{tx('Selecciona un nodo del listado para consultar su ficha.')}</div>
               )}
             </details>
           </aside>

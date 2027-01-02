@@ -31,7 +31,7 @@ export function documentTypeError(value: string): string | null {
 
 export function moneyTextError(value: string | null | undefined, label: string): string | null {
   if (!value?.trim()) return `${label} es obligatorio.`;
-  if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return `${label} debe tener hasta dos decimales.`;
+  if (!/^\d+(\.\d{1,2})?$/.test(normalizeMoneyText(value))) return `${label} debe tener hasta dos decimales.`;
   return null;
 }
 
@@ -42,7 +42,7 @@ export function normalizeMoneyText(value: string | null | undefined): string {
 export function positiveMoneyTextError(value: string | null | undefined, label: string): string | null {
   const issue = moneyTextError(value, label);
   if (issue) return issue;
-  if (new Prisma.Decimal((value ?? '').trim()).lte(0)) return `${label} debe ser mayor que cero.`;
+  if (new Prisma.Decimal(normalizeMoneyText(value)).lte(0)) return `${label} debe ser mayor que cero.`;
   return null;
 }
 
@@ -52,7 +52,7 @@ export function currencyError(value: string | null | undefined): string | null {
 }
 
 export function lineAmount(quantity: string, unitPrice: string): Prisma.Decimal {
-  return new Prisma.Decimal(quantity).mul(new Prisma.Decimal(unitPrice)).toDecimalPlaces(2);
+  return new Prisma.Decimal(normalizeMoneyText(quantity)).mul(new Prisma.Decimal(normalizeMoneyText(unitPrice))).toDecimalPlaces(2);
 }
 
 export function sumAmounts(values: Prisma.Decimal[]): Prisma.Decimal {
@@ -134,7 +134,7 @@ export function convertUsdToPen(amount: Prisma.Decimal, rate: Prisma.Decimal): P
 
 export function exchangeRateError(value: string | null | undefined): string | null {
   if (!value?.trim()) return 'Ingresa el tipo de cambio USD a PEN.';
-  if (!/^\d+(\.\d{1,6})?$/.test(value.trim())) return 'El tipo de cambio debe ser numérico.';
-  if (new Prisma.Decimal(value.trim()).lte(0)) return 'El tipo de cambio debe ser mayor que cero.';
+  if (!/^\d+(\.\d{1,6})?$/.test(normalizeMoneyText(value))) return 'El tipo de cambio debe ser numérico.';
+  if (new Prisma.Decimal(normalizeMoneyText(value)).lte(0)) return 'El tipo de cambio debe ser mayor que cero.';
   return null;
 }

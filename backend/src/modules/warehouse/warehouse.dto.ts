@@ -45,10 +45,13 @@ export class ProductDto {
   @IsUUID() categoryId!: string;
   @IsOptional() @IsUUID() subcategoryId?: string;
   @IsOptional() @IsUUID() brandId?: string;
+  @IsOptional() @IsString() @MaxLength(120) brandName?: string;
   @IsOptional() @IsString() @MaxLength(120) model?: string;
   @IsUUID() unitId!: string;
   @IsOptional() @IsString() @MaxLength(100) barcode?: string;
   @IsOptional() @IsString() @MaxLength(16) minimumStock?: string;
+  @IsOptional() @IsString() @MaxLength(16) initialStock?: string;
+  @IsOptional() @IsUUID() warehouseId?: string;
   @IsOptional() @IsBoolean() requiresSerial?: boolean;
   @IsOptional() @IsString() @MaxLength(1500) observations?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;

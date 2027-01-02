@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { ApiError } from '../../services/api/api-error.ts'
 import type { RegistrationCompany, RegistrationModule, RegistrationPermission, RegistrationRole } from './user-registration.ts'
+import { platformTimeZone } from '../../shared/platform-clock.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export interface AccessPermission extends RegistrationPermission {
-  action: 'view' | 'manage'
+  action: 'view' | 'manage' | 'edit' | 'delete'
 }
 
 export interface PendingWork {
@@ -79,24 +81,29 @@ export interface UserEditData {
 }
 
 export function accessError(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'No se pudo completar la operación. Inténtelo nuevamente.'
+  return error instanceof ApiError ? error.message : tx('No se pudo completar la operación. Inténtelo nuevamente.')
 }
 
 export function accountState(profile: Pick<UserProfile, 'accountStatus' | 'isActive'>): { label: string; tone: string } {
-  if (profile.accountStatus === 'PENDING_ACTIVATION') return { label: 'Pendiente de activación', tone: 'pending' }
-  if (profile.accountStatus === 'SUSPENDED') return { label: 'Suspendido', tone: 'danger' }
-  if (profile.accountStatus === 'INACTIVE' || !profile.isActive) return { label: 'Desactivado', tone: 'inactive' }
-  return { label: 'Activo', tone: 'active' }
+  if (profile.accountStatus === 'PENDING_ACTIVATION')
+  return { label: tx('Pendiente de activación'), tone: 'pending' }
+  if (profile.accountStatus === 'SUSPENDED')
+  return { label: tx('Suspendido'), tone: 'danger' }
+  if (profile.accountStatus === 'INACTIVE' || !profile.isActive)
+  return { label: tx('Desactivado'), tone: 'inactive' }
+  return { label: tx('Activo'), tone: 'active' }
 }
 
 export function userDate(value: string | null, time = false): string {
-  if (!value) return 'Sin registro'
+  if (!value)
+  return tx('Sin registro')
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Sin registro'
+  if (Number.isNaN(date.getTime()))
+  return tx('Sin registro')
   return new Intl.DateTimeFormat('es-PE', {
     dateStyle: 'medium',
     ...(time ? { timeStyle: 'short' as const } : {}),
-    timeZone: 'America/Lima',
+    timeZone: platformTimeZone(),
   }).format(date)
 }
 
@@ -109,7 +116,8 @@ export function countLabel(count: number, singular: string, plural: string): str
 }
 
 export function pendingText(pending: PendingWork | undefined): string {
-  if (!pending) return ''
+  if (!pending)
+  return ''
   const items: string[] = []
   if (pending.tasks) items.push(countLabel(pending.tasks, 'tarea pendiente', 'tareas pendientes'))
   if (pending.workOrders) items.push(countLabel(pending.workOrders, 'orden de trabajo pendiente', 'órdenes de trabajo pendientes'))

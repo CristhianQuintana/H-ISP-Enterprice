@@ -6,9 +6,11 @@ import { useSession, type SessionState } from '../session/session.tsx'
 import { NotificationBell } from '../notifications/NotificationBell.tsx'
 import { NavIcon } from './nav-icons.tsx'
 import { visibleNavigation } from './navigation.ts'
+import { tx, useI18n } from '../../shared/i18n/i18n.tsx'
 
 export function Workspace({ title, children }: { title: string; children: ReactNode }) {
   const { load, refresh, signOut } = useSession()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const session = load.phase === 'ready' ? load.session : null
@@ -42,7 +44,8 @@ export function Workspace({ title, children }: { title: string; children: ReactN
     // El backend valida la política institucional; el cliente solo mejora la UX.
     let idleTimer: number | undefined
     const forceExit = () => {
-      void signOut().finally(() => navigate('/login', { replace: true }))
+      void
+  signOut().finally(() => navigate('/login', { replace: true }))
     }
     const armIdle = () => {
       if (session.sessionPolicy !== 'IDLE_TIMEOUT') return
@@ -55,21 +58,21 @@ export function Workspace({ title, children }: { title: string; children: ReactN
       const now = Date.now()
       if (now - lastSync <= 20_000) return
       lastSync = now
-      void refresh().catch(forceExit)
+      void
+  refresh()
     }
     const onActivity = () => {
       armIdle()
       syncSession()
     }
     // En duración absoluta, la actividad no reinicia el contador; solo se sincroniza con el backend.
-    const absolutePoll = session.sessionPolicy === 'ABSOLUTE_TIMEOUT'
-      ? window.setInterval(syncSession, 30_000)
-      : undefined
+    const sessionPoll = window.setInterval(() => { void
+  refresh() }, 15_000)
     window.addEventListener('pointerdown', onActivity)
     window.addEventListener('keydown', onActivity)
     return () => {
       if (idleTimer) window.clearTimeout(idleTimer)
-      if (absolutePoll) window.clearInterval(absolutePoll)
+      window.clearInterval(sessionPoll)
       window.removeEventListener('pointerdown', onActivity)
       window.removeEventListener('keydown', onActivity)
     }
@@ -108,7 +111,7 @@ export function Workspace({ title, children }: { title: string; children: ReactN
       await signOut()
       navigate('/login', { replace: true })
     } catch {
-      setSignOutError('No se pudo cerrar la sesión.')
+      setSignOutError(t('nav.signOutError'))
       setSigningOut(false)
     }
   }
@@ -116,13 +119,13 @@ export function Workspace({ title, children }: { title: string; children: ReactN
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-canvas text-ink">
       {menuOpen ? (
-        <button type="button" className="fixed inset-0 z-30 bg-navy/40 md:hidden" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
+        <button type="button" className="fixed inset-0 z-30 bg-navy/40 md:hidden" aria-label={tx('Cerrar menú')} onClick={() => setMenuOpen(false)} />
       ) : null}
       <aside className={`${menuOpen ? 'flex' : 'hidden'} brand-waves-sidebar fixed inset-y-0 left-0 z-40 w-72 flex-col text-white md:static md:flex md:shrink-0`}>
         <div className="shrink-0 border-b border-white/15 px-4 py-4">
-          <img src="/brand/isonet-corporation.png" alt="ISONet Corporation" className="h-auto w-full max-w-[60px]" />
+          <img src="/brand/isonet-corporation.png" alt={tx('ISONet Corporation')} className="h-auto w-full max-w-[60px]" />
         </div>
-        <nav ref={navRef} aria-label="Principal" className="scroll-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+        <nav ref={navRef} aria-label={t('nav.main')} className="scroll-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           <div className="flex flex-col gap-4">
             {groups.map((group) => (
               <div key={group} className="flex flex-col gap-1 border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
@@ -145,7 +148,7 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                               end
                               onClick={() => setMenuOpen(false)}
                               className={({ isActive }) =>
-                                `rounded-lg px-3 py-2 text-sm leading-5 ${isActive ? 'bg-white/20 text-white' : 'text-tech-soft hover:bg-white/10 hover:text-white'}`
+                                tx('rounded-lg px-3 py-2 text-sm leading-5 {v0}', { v0: isActive ? 'bg-white/20 text-white' : 'text-tech-soft hover:bg-white/10 hover:text-white' })
                               }
                             >
                               {child.label}
@@ -159,7 +162,7 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                         to={item.to}
                         onClick={() => setMenuOpen(false)}
                         className={({ isActive }) =>
-                          `flex items-start gap-2 rounded-lg px-3 py-2 text-sm leading-5 ${isActive ? 'bg-white/20 text-white' : 'text-tech-soft hover:bg-white/10 hover:text-white'}`
+                          tx('flex items-start gap-2 rounded-lg px-3 py-2 text-sm leading-5 {v0}', { v0: isActive ? 'bg-white/20 text-white' : 'text-tech-soft hover:bg-white/10 hover:text-white' })
                         }
                       >
                         <NavIcon name={item.icon} />
@@ -176,11 +179,10 @@ export function Workspace({ title, children }: { title: string; children: ReactN
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" className="rounded-md px-2 py-1 text-sm font-semibold text-navy md:hidden" onClick={() => setMenuOpen((open) => !open)}>
-              Menú
+              {t('nav.menu')}
             </button>
             <div className="min-w-0">
-              <p className="text-xs text-muted">H-ISP</p>
-              <h1 className="truncate text-base font-semibold text-navy">{title}</h1>
+              <h1 className="truncate text-base font-semibold text-navy">{tx(title)}</h1>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -204,11 +206,11 @@ export function Workspace({ title, children }: { title: string; children: ReactN
               {accountOpen ? (
                 <div role="menu" className="absolute right-0 z-20 mt-2 w-52 rounded-xl border border-[#DCE2E8] bg-white py-1 shadow-md">
                   <Link role="menuitem" className="block px-4 py-2 text-sm text-navy hover:bg-canvas" to="/perfil" onClick={() => setAccountOpen(false)}>
-                    Perfil
+                    {t('nav.profile')}
                   </Link>
                   {session?.permissions.includes('settings.view') ? (
                     <Link role="menuitem" className="block px-4 py-2 text-sm text-navy hover:bg-canvas" to="/configuracion" onClick={() => setAccountOpen(false)}>
-                      Configuración
+                      {t('nav.settings')}
                     </Link>
                   ) : null}
                   <button
@@ -221,7 +223,7 @@ export function Workspace({ title, children }: { title: string; children: ReactN
                       setConfirmOpen(true)
                     }}
                   >
-                    Cerrar sesión
+                    {t('nav.signOut')}
                   </button>
                 </div>
               ) : null}
@@ -247,15 +249,16 @@ export function Workspace({ title, children }: { title: string; children: ReactN
             className="session-modal w-full max-w-md rounded-2xl border border-[#DCE2E8] bg-white p-6 shadow-lg"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="sign-out-title" className="text-xl font-bold text-navy">¿Cerrar sesión?</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">¿Estás seguro de que deseas cerrar tu sesión?</p>
+            <h2 id="sign-out-title" className="text-xl font-bold text-navy">{t('nav.signOutConfirm')}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{t('nav.signOutConfirm')}</p>
             {signOutError ? <p role="alert" className="mt-3 text-sm text-red-800">{signOutError}</p> : null}
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" className="h-10 rounded-lg border border-[#DCE2E8] px-4 text-sm font-semibold text-navy" disabled={signingOut} onClick={() => setConfirmOpen(false)}>
-                Cancelar
+                {t('common.cancel')}
               </button>
-              <button type="button" className="h-10 rounded-lg bg-tech px-4 text-sm font-semibold text-white disabled:opacity-60" disabled={signingOut} onClick={() => void confirmSignOut()}>
-                {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+              <button type="button" className="h-10 rounded-lg bg-tech px-4 text-sm font-semibold text-white disabled:opacity-60" disabled={signingOut} onClick={() => void
+  confirmSignOut()}>
+                {signingOut ? t('nav.signingOut') : t('nav.signOut')}
               </button>
             </div>
           </div>
@@ -274,7 +277,8 @@ function AccountMark({ session }: { session: SessionState }) {
     }
     let active = true
     let objectUrl = ''
-    void apiClient.getBlob('/api/v1/account/photo').then((blob) => {
+    void
+  apiClient.getBlob('/api/v1/account/photo').then((blob) => {
       objectUrl = URL.createObjectURL(blob)
       if (active) setUrl(objectUrl)
     }).catch(() => {
@@ -285,7 +289,8 @@ function AccountMark({ session }: { session: SessionState }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [session.user.photoUpdatedAt])
-  if (url) return <img src={url} alt="" className="h-10 w-10 rounded-full object-cover" />
+  if (url)
+  return <img src={url} alt="" className="h-10 w-10 rounded-full object-cover" />
   return <span className="flex h-10 w-10 items-center justify-center rounded-full bg-tech text-sm font-semibold text-white" aria-hidden="true">{initials(session)}</span>
 }
 

@@ -104,6 +104,16 @@ export class ProcessService {
     return this.presentDetail(row);
   }
 
+  async remove(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.processOrThrow(actor, id, 'contracts.manage');
+    await this.prisma.contractualProcess.update({
+      where: { id },
+      data: { deletedAt: new Date(), updatedByUserId: actor.userId },
+    });
+    await this.audit(meta, actor, 'contractual_processes.deleted', id, current.companyId, { code: current.code });
+    return { status: 'deleted' as const };
+  }
+
   async create(actor: ActorContext, input: ContractualProcessDto, meta: RequestMeta) {
     this.assert(actor, input.companyId, 'contracts.manage');
     this.validate(input);

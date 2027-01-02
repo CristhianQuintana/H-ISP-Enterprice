@@ -10,10 +10,11 @@ import { detectImage } from '../../personnel/employee-photo';
 import { lookupFactiliza } from '../../personnel/factiliza-client';
 import { AppError } from '../../../shared/errors/app-error';
 import { InvalidEmailError, normalizeEmail } from '../../../shared/kernel/normalize-email';
-import { ACCESS_MODULES, ACCESS_PERMISSIONS, permissionLabel } from '../domain/access-catalog';
+import { ACCESS_MODULES, ACCESS_PERMISSIONS, expandLegacyPermissions, permissionLabel } from '../domain/access-catalog';
 import { canAccessCompany, hasPermission, permissionsFor, type ActorContext } from '../domain/authorization';
 import { AUDIT_CATEGORIES, auditCategory } from '../domain/audit-categories';
-import { AUDIT_EVENT_TYPES, auditChanges, csvCell, describeOrigin, entityLabel, presentAction, resultOf, severityOf } from '../domain/audit-view';
+import { AUDIT_EVENT_TYPES, auditChanges, describeOrigin, entityLabel, presentAction, resultOf, severityOf } from '../domain/audit-view';
+import { auditExportFileName, buildAuditExportFile } from './audit-export';
 import { assertPasswordPolicy, INVITATION_TTL_MS, PASSWORD_POLICY_MESSAGE } from '../domain/security-policy';
 import { resolveRegistrationCompanies, type RegistrationInput } from '../domain/user-registration';
 import {
@@ -25,6 +26,16 @@ import {
   type SessionControlPolicy,
   type SessionPolicyMode,
 } from '../../../platform/security/session-policy';
+import {
+  DEFAULT_PLATFORM_PREFERENCES,
+  PLATFORM_LANGUAGE_OPTIONS,
+  PLATFORM_TIMEZONE_OPTIONS,
+  isSupportedLanguage,
+  isSupportedTimeZone,
+  timezoneLabel,
+  type PlatformLanguage,
+  type PlatformPreferences,
+} from '../../../platform/settings/platform-preferences';
 import { IdentityRepository, type RequestMeta } from '../infrastructure/identity.repository';
 import { MobileAccessService } from './mobile-access.service';
 import { encryptSecret } from '../infrastructure/secret-box';
@@ -58,6 +69,9 @@ export interface SessionPresentation {
   idleTimeoutMs: number;
   absoluteTimeoutMs: number;
   sessionTimeoutMs: number;
+  timezone: string;
+  language: PlatformLanguage;
+  internalNotificationsEnabled: boolean;
   mobileApp: Awaited<ReturnType<MobileAccessService['sessionContext']>>;
 }
 
@@ -89,10 +103,14 @@ export class IdentityService {
       user?.passwordHash !== null && user?.passwordHash !== undefined
         ? await this.passwords.verify(user.passwordHash, password)
         : false;
-    if (!user || !user.isActive || user.accountStatus !== 'ACTIVE' || !passwordMatches) {
+    if (!user || !passwordMatches) {
       await this.repository.recordAuthFailure(meta, user && !user.isActive ? user.id : null, 'rejected');
       await this.throttle.noteFailure(email, meta.ipAddress ?? 'unknown');
       throw INVALID_CREDENTIALS;
+    }
+    if (!user.isActive || user.accountStatus !== 'ACTIVE') {
+      await this.repository.recordAuthFailure(meta, user.id, 'rejected');
+      throw new AppError('ACCOUNT_INACTIVE', 'Su cuenta se encuentra inactiva.', 403);
     }
     const verification = this.config.values.verification;
     const challenge = await this.repository.openLoginChallenge({
@@ -274,8 +292,10 @@ export class IdentityService {
     policy: SessionControlPolicy,
     photoUpdatedAt: string | null = null,
   ): Promise<SessionPresentation> {
+    const preferences = await this.repository.getPlatformPreferences();
+    const internalNotificationsEnabled = await this.repository.internalNotificationsEnabled(actor.userId);
     return {
-      ...this.present(actor, companies, policy, photoUpdatedAt),
+      ...this.present(actor, companies, policy, photoUpdatedAt, preferences, internalNotificationsEnabled),
       mobileApp: await this.mobile.sessionContext(actor),
     };
   }
@@ -319,6 +339,10 @@ export class IdentityService {
       taxpayerStatus?: string;
       taxpayerCondition?: string;
       taxpayerType?: string;
+      retentionAgent?: string | null;
+      perceptionAgent?: string | null;
+      fuelPerceptionAgent?: string | null;
+      goodTaxpayer?: string | null;
       isActive?: boolean;
     },
     meta: RequestMeta,
@@ -366,6 +390,10 @@ export class IdentityService {
       taxpayerStatus?: string | null;
       taxpayerCondition?: string | null;
       taxpayerType?: string | null;
+      retentionAgent?: string | null;
+      perceptionAgent?: string | null;
+      fuelPerceptionAgent?: string | null;
+      goodTaxpayer?: string | null;
       billingEnvironment?: 'SANDBOX' | 'PRODUCTION';
       isActive?: boolean;
     },
@@ -602,8 +630,23 @@ export class IdentityService {
     return { id: user.id, email: user.email, isActive: user.isActive, accountStatus: user.accountStatus };
   }
 
-  async resetPassword(actor: ActorContext, userId: string, password: string, meta: RequestMeta) {
-    assertPasswordPolicy(password);
+  async deleteUser(actor: ActorContext, userId: string, meta: RequestMeta) {
+    if (actor.userId === userId) {
+      throw new AppError('INVALID_USER', 'No puede eliminar su propia cuenta.', 409);
+    }
+    await this.updateUser(actor, userId, { isActive: false }, meta);
+    return { status: 'deleted' as const };
+  }
+
+  async resetPassword(actor: ActorContext, userId: string, password: string, meta: RequestMeta, confirmPassword?: string) {
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      throw new AppError('PASSWORD_MISMATCH', 'Las contraseñas no coinciden.', 400);
+    }
+    try {
+      assertPasswordPolicy(password);
+    } catch {
+      throw new AppError('INVALID_PASSWORD', PASSWORD_POLICY_MESSAGE, 400);
+    }
     await this.repository.resetPassword(actor, userId, await this.passwords.hash(password), meta, new Date());
   }
 
@@ -705,14 +748,15 @@ export class IdentityService {
       companyId,
       search: query.search?.slice(0, 80),
     });
-    const header = ['ID', 'Evento', 'Tipo', 'Categoría', 'Usuario', 'Correo', 'Empresa', 'Módulo', 'Entidad', 'Registro', 'Fecha', 'IP', 'Origen', 'Severidad', 'Resultado', 'Correlación', 'Cambios'];
-    const lines = rows.map((row) => {
-      const item = presentAuditDetail(row);
-      const changes = item.changes.length === 0 ? 'Sin cambios de datos' : item.changes.map((change) => `${change.field}: ${change.before} -> ${change.after}`).join(' | ');
-      return [item.id, item.title, item.eventTypeName, item.categoryName, item.actorName ?? 'No identificado', item.actorEmail ?? 'No disponible', item.companyName ?? 'No disponible', item.moduleName, item.entityName, item.entityId ?? 'No disponible', item.createdAt, item.ipAddress ?? 'No disponible', item.origin ?? 'No disponible', item.severityName, item.resultName, item.correlationId ?? 'No disponible', changes].map((value) => csvCell(String(value))).join(',');
-    });
+    const generatedAt = new Date();
+    const presented = rows.map((row) => presentAuditDetail(row));
+    const buffer = await buildAuditExportFile(presented, generatedAt, actor.userId);
     await this.repository.recordAuditExport(actor, meta, { period, category: query.category ?? null, eventType: query.eventType ?? null, severity: query.severity ?? null, companyId: companyId ?? null, rowCount: rows.length });
-    return [header.map((value) => csvCell(value)).join(','), ...lines].join('\n');
+    return {
+      buffer,
+      fileName: auditExportFileName(generatedAt),
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
   }
 
   async dashboard(actor: ActorContext) {
@@ -767,6 +811,78 @@ export class IdentityService {
     };
   }
 
+  async generalSettings(actor: ActorContext) {
+    const [policy, preferences, internalNotificationsEnabled] = await Promise.all([
+      this.repository.getSessionControlPolicy(),
+      this.repository.getPlatformPreferences(),
+      this.repository.internalNotificationsEnabled(actor.userId),
+    ]);
+    return {
+      timezone: preferences.timezone,
+      language: preferences.language,
+      timezoneOptions: PLATFORM_TIMEZONE_OPTIONS.map((iana) => ({ value: iana, label: timezoneLabel(iana) })),
+      languageOptions: PLATFORM_LANGUAGE_OPTIONS.map((item) => ({ value: item.code, label: item.label })),
+      sessionPolicy: policy.sessionPolicy,
+      idleTimeoutMinutes: policy.idleTimeoutMinutes,
+      absoluteTimeoutMinutes: policy.absoluteTimeoutMinutes,
+      idleTimeoutOptions: [...IDLE_TIMEOUT_MINUTES],
+      absoluteTimeoutOptions: [...ABSOLUTE_TIMEOUT_MINUTES],
+      internalNotificationsEnabled,
+    };
+  }
+
+  async updateGeneralSettings(
+    actor: ActorContext,
+    input: {
+      timezone?: string;
+      language?: string;
+      sessionPolicy?: SessionPolicyMode;
+      idleTimeoutMinutes?: number;
+      absoluteTimeoutMinutes?: number;
+      internalNotificationsEnabled?: boolean;
+    },
+    meta: RequestMeta,
+    canManage: boolean,
+  ) {
+    if (
+      (input.timezone !== undefined ||
+        input.language !== undefined ||
+        input.sessionPolicy !== undefined ||
+        input.idleTimeoutMinutes !== undefined ||
+        input.absoluteTimeoutMinutes !== undefined) &&
+      !canManage
+    ) {
+      throw new AppError('FORBIDDEN', 'No tiene permiso para modificar la configuración institucional.', 403);
+    }
+    if (input.timezone !== undefined || input.language !== undefined) {
+      const current = await this.repository.getPlatformPreferences();
+      const timezone = input.timezone ?? current.timezone;
+      const language = input.language ?? current.language;
+      if (!isSupportedTimeZone(timezone)) {
+        throw new AppError('INVALID_SETTING', 'Selecciona una zona horaria IANA válida.', 400);
+      }
+      if (!isSupportedLanguage(language)) {
+        throw new AppError('INVALID_SETTING', 'El idioma seleccionado no está disponible en la plataforma.', 400);
+      }
+      await this.repository.savePlatformPreferences(actor, { timezone, language }, meta);
+    }
+    if (input.sessionPolicy !== undefined) {
+      await this.updateSessionPolicy(
+        actor,
+        {
+          sessionPolicy: input.sessionPolicy,
+          idleTimeoutMinutes: input.idleTimeoutMinutes,
+          absoluteTimeoutMinutes: input.absoluteTimeoutMinutes,
+        },
+        meta,
+      );
+    }
+    if (input.internalNotificationsEnabled !== undefined) {
+      await this.repository.saveInternalNotificationsEnabled(actor, input.internalNotificationsEnabled, meta);
+    }
+    return this.generalSettings(actor);
+  }
+
   async deliverInvitation(
     actor: ActorContext,
     userId: string,
@@ -803,6 +919,8 @@ export class IdentityService {
       absoluteTimeoutMinutes: 480,
     },
     photoUpdatedAt: string | null = null,
+    preferences: PlatformPreferences = DEFAULT_PLATFORM_PREFERENCES,
+    internalNotificationsEnabled = true,
   ): SessionPresentation {
     const idleTimeoutMs = policy.idleTimeoutMinutes * 60_000;
     const absoluteTimeoutMs = policy.absoluteTimeoutMinutes * 60_000;
@@ -816,7 +934,7 @@ export class IdentityService {
       },
       activeCompanyId: actor.activeCompanyId,
       companies,
-      permissions: permissionsFor(actor, actor.activeCompanyId),
+      permissions: expandLegacyPermissions(permissionsFor(actor, actor.activeCompanyId)),
       roles: actor.grants.map((grant) => ({
         code: grant.roleCode,
         name: grant.roleName,
@@ -826,6 +944,9 @@ export class IdentityService {
       idleTimeoutMs,
       absoluteTimeoutMs,
       sessionTimeoutMs: activeTimeoutMs(policy),
+      timezone: preferences.timezone,
+      language: preferences.language,
+      internalNotificationsEnabled,
       mobileApp: null,
     };
   }
@@ -1006,6 +1127,10 @@ function presentCompany(company: {
   taxpayerStatus: string | null;
   taxpayerCondition: string | null;
   taxpayerType: string | null;
+  retentionAgent: string | null;
+  perceptionAgent: string | null;
+  fuelPerceptionAgent: string | null;
+  goodTaxpayer: string | null;
   billingEnvironment: string;
   logoPath: string | null;
   isActive: boolean;
@@ -1028,6 +1153,10 @@ function presentCompany(company: {
     taxpayerStatus: company.taxpayerStatus,
     taxpayerCondition: company.taxpayerCondition,
     taxpayerType: company.taxpayerType,
+    retentionAgent: company.retentionAgent,
+    perceptionAgent: company.perceptionAgent,
+    fuelPerceptionAgent: company.fuelPerceptionAgent,
+    goodTaxpayer: company.goodTaxpayer,
     billingEnvironment: company.billingEnvironment,
     isActive: company.isActive,
     createdAt: company.createdAt,
@@ -1048,6 +1177,10 @@ function normalizeCompany<T extends {
   taxpayerStatus?: string | null;
   taxpayerCondition?: string | null;
   taxpayerType?: string | null;
+  retentionAgent?: string | null;
+  perceptionAgent?: string | null;
+  fuelPerceptionAgent?: string | null;
+  goodTaxpayer?: string | null;
 }>(input: T): T {
   const taxId = clean(input.taxId);
   if (typeof taxId === 'string' && !/^\d{11}$/.test(taxId)) {
@@ -1069,6 +1202,10 @@ function normalizeCompany<T extends {
     taxpayerStatus: clean(input.taxpayerStatus),
     taxpayerCondition: clean(input.taxpayerCondition),
     taxpayerType: clean(input.taxpayerType),
+    retentionAgent: clean(input.retentionAgent),
+    perceptionAgent: clean(input.perceptionAgent),
+    fuelPerceptionAgent: clean(input.fuelPerceptionAgent),
+    goodTaxpayer: clean(input.goodTaxpayer),
   };
 }
 

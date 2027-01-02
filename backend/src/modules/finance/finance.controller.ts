@@ -24,7 +24,7 @@ export class FinanceController {
   constructor(private readonly finance: FinanceService) {}
 
   @Get('billing/issued')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.issued.records.view')
   issued(
     @Req() request: AuthenticatedRequest,
     @Query('q') q?: string,
@@ -37,26 +37,44 @@ export class FinanceController {
     return this.finance.listIssuedBoletas(actor(request), { q, companyId, status, period, page, pageSize });
   }
 
+  @Get('billing/issued/summary')
+  @RequirePermission('billing.issued.view', 'billing.issued.records.view')
+  issuedSummary(@Req() request: AuthenticatedRequest, @Query('companyId') companyId?: string) {
+    return this.finance.summarizeIssuedBoletas(actor(request), { companyId });
+  }
+
   @Post('billing/issued')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit')
   saveIssued(@Body() body: SaveIssuedBoletaDto, @Req() request: AuthenticatedRequest) {
     return this.finance.saveIssuedBoleta(actor(request), body, meta(request));
   }
 
+  @Patch('billing/issued/:id')
+  @RequirePermission('billing.issued.edit')
+  updateIssued(@Param('id', ParseUUIDPipe) id: string, @Body() body: SaveIssuedBoletaDto, @Req() request: AuthenticatedRequest) {
+    return this.finance.updateIssuedBoleta(actor(request), id, body, meta(request));
+  }
+
   @Get('billing/issued/:id')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.issued.records.view')
   issuedDetail(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.finance.getDocument(actor(request), id);
   }
 
   @Patch('billing/issued/:id/status')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit')
   issuedStatus(@Param('id', ParseUUIDPipe) id: string, @Body() body: IssuedStatusDto, @Req() request: AuthenticatedRequest) {
     return this.finance.updateIssuedStatus(actor(request), id, body, meta(request));
   }
 
+  @Delete('billing/issued/:id')
+  @RequirePermission('billing.issued.delete')
+  deleteIssued(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.finance.deleteIssuedBoleta(actor(request), id, meta(request));
+  }
+
   @Post('billing/issued/:id/attachments')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit')
   async issuedAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest & FastifyRequest) {
     const file = await request.file();
     if (!file) throw new AppError('INVALID_FILE', 'Selecciona el documento final del comprobante.', 400);
@@ -64,7 +82,7 @@ export class FinanceController {
   }
 
   @Get('billing/issued/:id/attachments/:attachmentId')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.issued.records.view')
   async issuedAttachmentFile(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
@@ -80,7 +98,7 @@ export class FinanceController {
   }
 
   @Delete('billing/issued/:id/attachments/:attachmentId')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.delete')
   removeIssuedAttachment(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
@@ -90,7 +108,7 @@ export class FinanceController {
   }
 
   @Get('billing/received')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.received.records.view')
   received(
     @Req() request: AuthenticatedRequest,
     @Query('q') q?: string,
@@ -103,44 +121,66 @@ export class FinanceController {
     return this.finance.listReceivedBoletas(actor(request), { q, companyId, status, period, page, pageSize });
   }
 
+  @Get('billing/received/summary')
+  @RequirePermission('billing.received.view', 'billing.received.records.view')
+  receivedSummary(
+    @Req() request: AuthenticatedRequest,
+    @Query('companyId') companyId?: string,
+    @Query('period') period?: string,
+  ) {
+    return this.finance.summarizeReceivedBoletas(actor(request), { companyId, period });
+  }
+
   @Post('billing/received')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.received.edit')
   saveReceived(@Body() body: SaveReceivedBoletaDto, @Req() request: AuthenticatedRequest) {
     return this.finance.saveReceivedBoleta(actor(request), body, meta(request));
   }
 
+  @Patch('billing/received/:id')
+  @RequirePermission('billing.received.edit')
+  updateReceived(@Param('id', ParseUUIDPipe) id: string, @Body() body: SaveReceivedBoletaDto, @Req() request: AuthenticatedRequest) {
+    return this.finance.updateReceivedBoleta(actor(request), id, body, meta(request));
+  }
+
   @Get('billing/received/:id')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.received.records.view')
   receivedDetail(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.finance.getReceivedBoleta(actor(request), id);
   }
 
+  @Delete('billing/received/:id')
+  @RequirePermission('billing.received.delete')
+  deleteReceived(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.finance.deleteReceivedBoleta(actor(request), id, meta(request));
+  }
+
   @Get('billing/series')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.view', 'billing.issued.records.view', 'billing.received.records.view')
   series(@Req() request: AuthenticatedRequest, @Query('companyId') companyId?: string) {
     return this.finance.listSeries(actor(request), companyId);
   }
 
   @Post('billing/series')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit', 'billing.received.edit')
   upsertSeries(@Body() body: DocumentSeriesDto, @Req() request: AuthenticatedRequest) {
     return this.finance.upsertSeries(actor(request), body, meta(request));
   }
 
   @Get('billing/concepts')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.view', 'billing.issued.records.view', 'billing.received.records.view')
   concepts(@Req() request: AuthenticatedRequest, @Query('companyId') companyId?: string) {
     return this.finance.listConcepts(actor(request), companyId);
   }
 
   @Post('billing/concepts')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit', 'billing.received.edit')
   createConcept(@Body() body: BillingConceptDto, @Req() request: AuthenticatedRequest) {
     return this.finance.createConcept(actor(request), body, meta(request));
   }
 
   @Get('billing/documents')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.issued.records.view')
   documents(
     @Req() request: AuthenticatedRequest,
     @Query('companyId') companyId?: string,
@@ -152,25 +192,25 @@ export class FinanceController {
   }
 
   @Get('billing/documents/:id')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.issued.records.view')
   document(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.finance.getDocument(actor(request), id);
   }
 
   @Post('billing/documents')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit')
   issue(@Body() body: IssueDocumentDto, @Req() request: AuthenticatedRequest) {
     return this.finance.issueDocument(actor(request), body, meta(request));
   }
 
   @Patch('billing/documents/:id/delivery')
-  @RequirePermission('billing.manage')
+  @RequirePermission('billing.issued.edit')
   delivery(@Param('id', ParseUUIDPipe) id: string, @Body() body: DeliveryStatusDto, @Req() request: AuthenticatedRequest) {
     return this.finance.updateDelivery(actor(request), id, body, meta(request));
   }
 
   @Get('billing/electronic-status')
-  @RequirePermission('billing.view')
+  @RequirePermission('billing.view', 'billing.issued.view', 'billing.received.view')
   electronic() {
     return this.finance.electronicStatus();
   }
@@ -192,6 +232,12 @@ export class FinanceController {
     @Query('suspended') suspended?: string,
   ) {
     return this.finance.previewCollectionPeriod(actor(request), { companyId, period, scope, tariff, suspended });
+  }
+
+  @Delete('collections/obligations/:id')
+  @RequirePermission('collections.delete')
+  deleteObligation(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.finance.deleteCollectionObligation(actor(request), id, meta(request));
   }
 
   @Get('collections/period-detail')

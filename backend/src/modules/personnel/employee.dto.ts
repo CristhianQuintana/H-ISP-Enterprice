@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -237,6 +237,14 @@ export class EmployeeDto {
   employmentType?: string;
 
   @IsOptional()
+  @IsDateString()
+  temporaryStartDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  temporaryEndDate?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(40)
   workModality?: string;
@@ -254,6 +262,7 @@ export class EmployeeDto {
   nightShift?: boolean;
 
   @IsOptional()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().replace(',', '.') : value)
   @Matches(/^\d+(\.\d{1,2})?$/)
   salaryAmount?: string;
 

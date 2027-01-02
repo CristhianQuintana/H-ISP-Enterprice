@@ -187,6 +187,7 @@
 .hisp-product-form .field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .hisp-product-form .field.full { grid-column: 1 / -1; }
 .hisp-product-form .field > span:first-child, .hisp-product-form label.field { color: #16344c; font-size: 10px; font-weight: 800; }
+.hisp-product-form .field-label { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .hisp-product-form .required { color: #c34f4f; }
 .hisp-product-form input, .hisp-product-form select, .hisp-product-form textarea { width: 100%; border: 1px solid #dce5eb; border-radius: 8px; background: #fff; color: #344d60; font: inherit; font-size: 11px; }
 .hisp-product-form input, .hisp-product-form select { height: 39px; padding: 0 11px; }
@@ -276,3 +277,29 @@
 .hisp-product-form textarea,
 .hisp-product-form input::placeholder,
 .hisp-product-form textarea::placeholder { font-weight: 400; }
+.hisp-product-form .inventory-panel { margin-bottom: 16px; padding: 19px 20px; border: 1px solid #d6e5f2; border-radius: 16px; background: linear-gradient(125deg, #f1f7ff 0%, #f8fbff 55%, #eef8fb 100%); box-shadow: 0 8px 24px rgba(25, 83, 130, .07); }
+.hisp-product-form .inventory-intro { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; padding-bottom: 14px; border-bottom: 1px solid #e1ebf4; }
+.hisp-product-form .inventory-symbol { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #1769d2, #20abc5); color: #fff; box-shadow: 0 6px 14px #1769d22a; }
+.hisp-product-form .inventory-heading { color: #194c78; font-size: 12px; font-weight: 850; }
+.hisp-product-form .inventory-copy { margin-top: 4px; color: #7f91a5; font-size: 10px; }
+.hisp-product-form .inventory-grid { display: grid; grid-template-columns: minmax(160px, .8fr) minmax(160px, .8fr) minmax(260px, 1.7fr); gap: 16px; align-items: start; }
+.hisp-product-form .inventory-grid-edit { grid-template-columns: minmax(160px, .8fr) minmax(260px, 1.7fr); }
+.hisp-product-form .stock-field, .hisp-product-form .notes-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; color: #16344c; font-size: 10px; font-weight: 800; }
+.hisp-product-form .stock-control { position: relative; width: 100%; max-width: none; }
+.hisp-product-form .stock-control input { height: 44px; padding: 0 78px 0 13px; border: 1px solid #cbdbea; border-radius: 10px; background: #fff; color: #18558e; font-size: 16px; font-weight: 700; }
+.hisp-product-form .stock-control span { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: #8a9bad; font-size: 10px; font-weight: 750; pointer-events: none; }
+.hisp-product-form .stock-control input:focus { border-color: #12699b; box-shadow: 0 0 0 3px #12699b14; }
+.hisp-product-form .notes-field textarea { width: 100%; height: 84px; min-height: 84px; padding: 11px 12px; border: 1px solid #cbdbea; border-radius: 10px; background: #fff; line-height: 1.45; }
+.hisp-product-form .inventory-panel .hint { margin-top: 1px; color: #8194a8; font-size: 9px; }
+.hisp-product-form .warehouse-field { margin-top: 16px; max-width: 360px; }
+.hisp-product-form .optional { margin-left: 4px; color: #9aa7b5; font-size: 9px; font-weight: 550; }
+.hisp-product-form input[readonly] { background: #f6f9fb; color: #536b7d; }
+@media (max-width: 900px) {
+  .hisp-product-form .inventory-grid, .hisp-product-form .inventory-grid-edit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hisp-product-form .notes-field { grid-column: 1 / -1; }
+  .hisp-product-form .stock-control { max-width: 100%; }
+}
+@media (max-width: 560px) {
+  .hisp-product-form .inventory-grid, .hisp-product-form .inventory-grid-edit { grid-template-columns: 1fr; }
+  .hisp-product-form .notes-field { grid-column: auto; }
+}

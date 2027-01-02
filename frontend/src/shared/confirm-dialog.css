@@ -1,0 +1,121 @@
+.hisp-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 28, 48, 0.52);
+  backdrop-filter: blur(8px);
+}
+
+.hisp-confirm-dialog {
+  width: min(440px, 100%);
+  padding: 22px 22px 18px;
+  border: 1px solid #d8e4ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 22px 50px rgba(8, 28, 48, 0.22);
+  color: #18384d;
+}
+
+.hisp-confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 750;
+  color: #12334e;
+}
+
+.hisp-confirm-dialog p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #5d7384;
+}
+
+.hisp-confirm-record {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #d8e4ee;
+  border-radius: 10px;
+  background: #f7faff;
+  color: #145b8b;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hisp-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.hisp-confirm-cancel,
+.hisp-confirm-ok {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.hisp-confirm-cancel {
+  border: 1px solid #cfdce6;
+  background: #fff;
+  color: #2f4d61;
+}
+
+.hisp-confirm-ok {
+  border: 0;
+  background: #087da5;
+  color: #fff;
+}
+
+.hisp-confirm-dialog.danger .hisp-confirm-ok {
+  background: #b4232c;
+}
+
+.hisp-confirm-cancel:disabled,
+.hisp-confirm-ok:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hisp-confirm-cancel:focus-visible,
+.hisp-confirm-ok:focus-visible {
+  outline: 2px solid #087da5;
+  outline-offset: 2px;
+}
+
+.hisp-confirm-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2f4d61;
+}
+
+.hisp-confirm-prompt textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 1px solid #d8e4ee;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #18384d;
+  resize: vertical;
+}
+
+.hisp-confirm-error {
+  margin-top: 8px !important;
+  color: #b4232c !important;
+}

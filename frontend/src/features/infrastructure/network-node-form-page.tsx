@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
-import { geocodeAddress, reverseGeocode } from '../../services/maps/geocode-api.ts'
+import { geocodeAddress, reverseGeocode, suggestAddresses, type GeocodeHit } from '../../services/maps/geocode-api.ts'
 import { getGoogleMapsApi, loadGoogleMapsApi, type GoogleMapsNamespace } from '../../services/maps/google-maps-loader.ts'
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
 import './network-node-form.css'
 import type { NetworkNodeItem } from './network-types.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 type FormMap = InstanceType<GoogleMapsNamespace['Map']>
 type FormMarker = InstanceType<GoogleMapsNamespace['Marker']>
@@ -97,20 +99,29 @@ export function NetworkNodeFormPage() {
   const { load } = useSession()
   const session = load.phase === 'ready' ? load.session : null
   const canManage = session?.permissions.includes('network_nodes.manage') ?? false
+  const { ask, dialog } = useConfirmDialog()
   const companies = session?.companies ?? []
   const defaultCompany = session?.activeCompanyId || companies[0]?.companyId || ''
 
   const [form, setForm] = useState<FormState>(() => emptyForm(defaultCompany))
-  const [codePreview, setCodePreview] = useState('Se asignará automáticamente')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(editing)
-  const [dirty, setDirty] = useState(false)
   const [mapsReady, setMapsReady] = useState(false)
   const [mapsError, setMapsError] = useState<string | null>(null)
   const [mapStatus, setMapStatus] = useState('Busca una dirección o haz clic en el mapa para marcar la ubicación.')
+  const [searchingAddress, setSearchingAddress] = useState(false)
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggestions, setSuggestions] = useState<GeocodeHit[]>([])
+  const [suggestIndex, setSuggestIndex] = useState(-1)
+  const [candidates, setCandidates] = useState<GeocodeHit[]>([])
+  const [adminHint, setAdminHint] = useState<string | null>(null)
+  const [interpretedAddress, setInterpretedAddress] = useState<string | null>(null)
+  const [manuallyAdjusted, setManuallyAdjusted] = useState(false)
   const [mapExpanded, setMapExpanded] = useState(false)
+  const suggestSeq = useRef(0)
+  const skipSuggest = useRef(false)
   const [personQuery, setPersonQuery] = useState('')
   const [personHits, setPersonHits] = useState<CustomerHit[]>([])
   const [personMessage, setPersonMessage] = useState('Si no existe en la base de datos, puedes consultar sus datos en RENIEC.')
@@ -120,7 +131,6 @@ export function NetworkNodeFormPage() {
   const [mainFile, setMainFile] = useState<File | null>(null)
   const [extraPreviews, setExtraPreviews] = useState<string[]>([])
   const [extraFiles, setExtraFiles] = useState<File[]>([])
-
   const mapRef = useRef<HTMLDivElement>(null)
   const addressInputRef = useRef<HTMLInputElement>(null)
   const mapInstance = useRef<FormMap | null>(null)
@@ -129,7 +139,8 @@ export function NetworkNodeFormPage() {
   useEffect(() => {
     if (!canManage) return
     let cancelled = false
-    void loadGoogleMapsApi()
+    void
+  loadGoogleMapsApi()
       .then(() => {
         if (!cancelled) {
           setMapsReady(true)
@@ -138,7 +149,7 @@ export function NetworkNodeFormPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setMapsError(err instanceof Error ? err.message : 'Mapa no disponible')
+          setMapsError(err instanceof Error ? err.message : tx('Mapa no disponible'))
         }
       })
     return () => {
@@ -150,12 +161,12 @@ export function NetworkNodeFormPage() {
     if (!editing || !id) return
     let active = true
     setLoading(true)
-    void apiClient
+    void
+  apiClient
       .getJson(`/api/v1/network-nodes/${id}`)
       .then((body) => {
         if (!active) return
         const node = body as NetworkNodeItem
-        setCodePreview(node.code)
         setForm({
           companyId: node.companyId,
           name: node.name,
@@ -189,7 +200,7 @@ export function NetworkNodeFormPage() {
         if (node.primaryPhotoUrl) setMainPreview(node.primaryPhotoUrl)
       })
       .catch((caught: unknown) => {
-        if (active) setFormError(caught instanceof ApiError ? caught.message : 'No se pudo cargar el nodo.')
+        if (active) setFormError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el nodo.'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -203,9 +214,7 @@ export function NetworkNodeFormPage() {
     if (!mapsReady || !mapRef.current || mapInstance.current) return
     const maps = getGoogleMapsApi()
     if (!maps) return
-    const lat = form.latitude ? Number(form.latitude) : -12.0651
-    const lng = form.longitude ? Number(form.longitude) : -75.2049
-    const initial = { lat: Number.isFinite(lat) ? lat : -12.0651, lng: Number.isFinite(lng) ? lng : -75.2049 }
+    const initial = { lat: -12.0651, lng: -75.2049 }
     const map = new maps.Map(mapRef.current, {
       center: initial,
       zoom: 12,
@@ -215,16 +224,21 @@ export function NetworkNodeFormPage() {
       clickableIcons: false,
       gestureHandling: 'greedy',
     })
-    const marker = new maps.Marker({ position: initial, map, draggable: true, title: 'Ubicación del nodo' })
     map.addListener('click', (e) => {
-      if (e.latLng) void selectPoint(e.latLng.lat(), e.latLng.lng(), true)
-    })
-    marker.addListener('dragend', (e) => {
-      if (e.latLng) void selectPoint(e.latLng.lat(), e.latLng.lng(), true)
+      if (e.latLng) void
+  selectPoint(e.latLng.lat(), e.latLng.lng(), true)
     })
     mapInstance.current = map
-    markerRef.current = marker
   }, [mapsReady])
+
+  useEffect(() => {
+    if (!mapsReady || !mapInstance.current) return
+    const lat = Number(form.latitude)
+    const lng = Number(form.longitude)
+    if (!form.latitude || !form.longitude || !Number.isFinite(lat) || !Number.isFinite(lng)) return
+    placeMarker(lat, lng)
+    mapInstance.current.setCenter({ lat, lng })
+  }, [mapsReady, form.latitude, form.longitude])
 
   useEffect(() => {
     if (!mapsReady || !addressInputRef.current) return
@@ -242,24 +256,26 @@ export function NetworkNodeFormPage() {
       }
       const lat = place.geometry.location.lat()
       const lng = place.geometry.location.lng()
-      setDirty(true)
       setForm((prev) => ({
         ...prev,
-        address: place.formatted_address || place.name || prev.address,
         latitude: lat.toFixed(7),
         longitude: lng.toFixed(7),
-        department: componentOf(place.address_components, 'administrative_area_level_1') || prev.department,
-        province: componentOf(place.address_components, 'administrative_area_level_2') || prev.province,
+        department: prev.department || componentOf(place.address_components, 'administrative_area_level_1'),
+        province: prev.province || componentOf(place.address_components, 'administrative_area_level_2'),
         district:
-          componentOf(place.address_components, 'locality')
+          prev.district
+          || componentOf(place.address_components, 'locality')
           || componentOf(place.address_components, 'administrative_area_level_3')
-          || componentOf(place.address_components, 'sublocality')
-          || prev.district,
+          || componentOf(place.address_components, 'sublocality'),
       }))
-      markerRef.current?.setPosition({ lat, lng })
+      placeMarker(lat, lng)
       mapInstance.current?.setCenter({ lat, lng })
       mapInstance.current?.setZoom(17)
-      setMapStatus(`Ubicación seleccionada desde Places · ${lat.toFixed(5)}, ${lng.toFixed(5)}`)
+      setManuallyAdjusted(false)
+      setSuggestions([])
+      setCandidates([])
+      setInterpretedAddress(place.formatted_address || place.name || null)
+      setMapStatus(tx('Ubicación seleccionada desde Places · {v0}, {v1}', { v0: lat.toFixed(5), v1: lng.toFixed(5) }))
       setErrors((prev) => {
         const next = { ...prev }
         delete next.address
@@ -273,7 +289,6 @@ export function NetworkNodeFormPage() {
   }, [mapsReady])
 
   function patch<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setDirty(true)
     setForm((prev) => ({ ...prev, [key]: value }))
     setErrors((prev) => {
       const next = { ...prev }
@@ -282,26 +297,114 @@ export function NetworkNodeFormPage() {
     })
   }
 
+  function placeMarker(lat: number, lng: number) {
+    const maps = getGoogleMapsApi()
+    if (!maps || !mapInstance.current) return
+    if (!markerRef.current) {
+      const marker = new maps.Marker({ position: { lat, lng }, map: mapInstance.current, draggable: true, title: tx('Ubicación del nodo') })
+      marker.addListener('dragend', (e) => {
+        if (e.latLng) void
+  selectPoint(e.latLng.lat(), e.latLng.lng(), true)
+      })
+      markerRef.current = marker
+      return
+    }
+    markerRef.current.setPosition({ lat, lng })
+    markerRef.current.setMap(mapInstance.current)
+  }
+
   async function selectPoint(lat: number, lng: number, reverse = false) {
-    setDirty(true)
+    setManuallyAdjusted(true)
+    setCandidates([])
+    setSuggestions([])
+    setInterpretedAddress(null)
     setForm((prev) => ({ ...prev, latitude: lat.toFixed(7), longitude: lng.toFixed(7) }))
-    markerRef.current?.setPosition({ lat, lng })
+    placeMarker(lat, lng)
     mapInstance.current?.panTo({ lat, lng })
-    setMapStatus(`Punto seleccionado · ${lat.toFixed(5)}, ${lng.toFixed(5)}`)
+    setMapStatus(tx('Ubicación ajustada manualmente · {v0}, {v1}', { v0: lat.toFixed(5), v1: lng.toFixed(5) }))
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next.latitude
+      delete next.longitude
+      return next
+    })
     if (!reverse) return
     try {
       const hit = await reverseGeocode(lat, lng)
       setForm((prev) => ({
         ...prev,
-        address: hit.formattedAddress || prev.address,
-        department: hit.department || prev.department,
-        province: hit.province || prev.province,
-        district: hit.district || prev.district,
+        address: prev.address || hit.formattedAddress || '',
+        department: prev.department || hit.department || '',
+        province: prev.province || hit.province || '',
+        district: prev.district || hit.district || '',
       }))
-      setMapStatus(`Punto geocodificado · ${lat.toFixed(5)}, ${lng.toFixed(5)}`)
-    } catch {
-      // El marcador ya quedó; la dirección puede completarse manualmente.
+      setMapStatus(tx('Ubicación ajustada manualmente · {v0}, {v1}', { v0: lat.toFixed(5), v1: lng.toFixed(5) }))
+    } catch (caught: unknown) {
+      console.error('network-node reverse geocode failed', caught instanceof ApiError ? caught.code : caught)
     }
+  }
+
+  function geocodeMessage(caught: unknown) {
+    if (!(caught instanceof ApiError))
+  return tx('No se pudo conectar con el servicio de mapas. Intenta nuevamente.')
+    if (caught.code === 'GEOCODE_NOT_FOUND') {
+      return caught.message || tx('No se encontró una coincidencia exacta. Prueba con otra forma de escribir la dirección o selecciona el punto directamente en el mapa.')
+    }
+    if (caught.code === 'GEOCODE_TIMEOUT' || caught.code === 'GEOCODE_FAILED')
+  return caught.message || tx('No se pudo conectar con el servicio de mapas. Intenta nuevamente.')
+    if (caught.code === 'GEOCODE_UNAVAILABLE' || caught.code === 'MAPS_NOT_CONFIGURED')
+  return caught.message
+    return caught.message || tx('No se pudo conectar con el servicio de mapas. Intenta nuevamente.')
+  }
+
+  function adminMismatch(hit: GeocodeHit) {
+    const notes: string[] = []
+    if (form.department && hit.department && form.department.localeCompare(hit.department, 'es', { sensitivity: 'accent' }) !== 0) {
+      notes.push(`departamento ${hit.department}`)
+    }
+    if (form.province && hit.province && form.province.localeCompare(hit.province, 'es', { sensitivity: 'accent' }) !== 0) {
+      notes.push(`provincia ${hit.province}`)
+    }
+    if (form.district && hit.district && form.district.localeCompare(hit.district, 'es', { sensitivity: 'accent' }) !== 0) {
+      notes.push(`distrito ${hit.district}`)
+    }
+    return notes.length ? tx('El proveedor sugiere {v0}. Confirma si corresponde a la ubicación del nodo.', { v0: notes.join(', ') }) : null
+  }
+
+  function applyHit(hit: GeocodeHit) {
+    const zoom = hit.precision === 'exact' ? 18 : hit.precision === 'street' ? 17 : 14
+    mapInstance.current?.setCenter({ lat: hit.latitude, lng: hit.longitude })
+    mapInstance.current?.setZoom(zoom)
+    setManuallyAdjusted(false)
+    setForm((prev) => ({
+      ...prev,
+      latitude: hit.latitude.toFixed(7),
+      longitude: hit.longitude.toFixed(7),
+      department: prev.department || hit.department || '',
+      province: prev.province || hit.province || '',
+      district: prev.district || hit.district || '',
+    }))
+    placeMarker(hit.latitude, hit.longitude)
+    setAdminHint(adminMismatch(hit))
+    setInterpretedAddress(hit.formattedAddress)
+    setSuggestions([])
+    setSuggestIndex(-1)
+    const precision = hit.precisionNote || precisionLabel(hit)
+    setMapStatus(`${precision} · ${hit.latitude.toFixed(5)}, ${hit.longitude.toFixed(5)}`)
+    window.setTimeout(() => {
+      const maps = getGoogleMapsApi()
+      if (maps && mapInstance.current) maps.event.trigger(mapInstance.current, 'resize')
+      document.querySelectorAll('.pac-container').forEach((node) => {
+        if (!node.querySelector('.pac-item')) (node as HTMLElement).style.display = 'none'
+      })
+    }, 50)
+    setErrors((prev) => {
+      const next = { ...prev }
+      delete next.address
+      delete next.latitude
+      delete next.longitude
+      return next
+    })
   }
 
   async function searchAddress() {
@@ -310,37 +413,104 @@ export function NetworkNodeFormPage() {
       setErrors((prev) => ({ ...prev, address: 'Escribe una dirección o referencia para buscar.' }))
       return
     }
-    const fullQuery = [q, form.district, form.department, 'Perú'].filter(Boolean).join(', ')
+    if (manuallyAdjusted && form.latitude && form.longitude) {
+      const replace = await ask({
+        title: tx('Reemplazar ubicación'),
+        body: tx('La ubicación fue ajustada manualmente. ¿Deseas reemplazarla con el resultado de la búsqueda?'),
+        confirmLabel: tx('Reemplazar'),
+      })
+      if (!replace) return
+    }
+    setSearchingAddress(true)
+    skipSuggest.current = true
+    setSuggestions([])
+    setCandidates([])
+    setAdminHint(null)
+    setInterpretedAddress(null)
     setMapStatus('Buscando dirección…')
     try {
-      const hit = await geocodeAddress(fullQuery)
-      mapInstance.current?.setCenter({ lat: hit.latitude, lng: hit.longitude })
-      mapInstance.current?.setZoom(17)
-      setDirty(true)
-      setForm((prev) => ({
-        ...prev,
-        address: hit.formattedAddress || prev.address,
-        latitude: hit.latitude.toFixed(7),
-        longitude: hit.longitude.toFixed(7),
-        department: hit.department || prev.department,
-        province: hit.province || prev.province,
-        district: hit.district || prev.district,
-      }))
-      markerRef.current?.setPosition({ lat: hit.latitude, lng: hit.longitude })
-      setMapStatus(`Dirección encontrada · ${hit.latitude.toFixed(5)}, ${hit.longitude.toFixed(5)}`)
-      setErrors((prev) => {
-        const next = { ...prev }
-        delete next.address
-        delete next.latitude
-        return next
+      const hit = await geocodeAddress(q, {
+        district: form.district,
+        province: form.province,
+        department: form.department,
       })
+      const options = uniqueHits(hit.candidates?.length ? hit.candidates : [hit])
+      setCandidates(options)
+      if (options.length === 1) applyHit({ ...hit, ...options[0] })
+      else setMapStatus('Hay varias coincidencias. Selecciona la ubicación correcta.')
     } catch (caught: unknown) {
-      setMapStatus('No se encontró la dirección. Ajusta el texto o selecciona el punto en el mapa.')
-      setErrors((prev) => ({
-        ...prev,
-        address: caught instanceof ApiError ? caught.message : 'No se encontró la dirección.',
-      }))
+      console.error('network-node geocode failed', caught instanceof ApiError ? { code: caught.code, status: caught.status } : caught)
+      const message = geocodeMessage(caught)
+      setMapStatus(message)
+      setErrors((prev) => ({ ...prev, address: message }))
+    } finally {
+      setSearchingAddress(false)
     }
+  }
+
+  useEffect(() => {
+    const q = form.address.trim()
+    if (skipSuggest.current) return
+    if (q.length < 3 || searchingAddress) {
+      setSuggestions([])
+      return
+    }
+    const seq = ++suggestSeq.current
+    const timer = window.setTimeout(() => {
+      setSuggesting(true)
+      void
+  suggestAddresses(q, {
+        district: form.district,
+        province: form.province,
+        department: form.department,
+      }).then((items) => {
+        if (seq !== suggestSeq.current) return
+        setSuggestions(uniqueHits(items))
+        setSuggestIndex(-1)
+      }).catch((caught: unknown) => {
+        if (seq !== suggestSeq.current) return
+        console.error('network-node suggest failed', caught instanceof ApiError ? caught.code : caught)
+        setSuggestions([])
+      }).finally(() => {
+        if (seq === suggestSeq.current) setSuggesting(false)
+      })
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [form.address, form.district, form.province, form.department, searchingAddress])
+
+  function precisionLabel(hit: GeocodeHit) {
+    if (hit.precision === 'exact' && hit.reliable)
+  return tx('Dirección encontrada')
+    if (hit.precision === 'street')
+  return tx('Se encontró la vía, pero no se pudo confirmar la numeración. Verifica y ajusta el marcador en el mapa.')
+    if (hit.precision === 'locality')
+  return tx('Se encontró la localidad o zona general, no el predio exacto. Ajusta el marcador en el mapa.')
+    return tx('La coincidencia es aproximada. Verifica y ajusta el marcador en el mapa.')
+  }
+
+  function uniqueHits(items: GeocodeHit[]) {
+    const seen = new Set<string>()
+    return items.filter((item) => {
+      const key = `${item.latitude.toFixed(5)},${item.longitude.toFixed(5)}`
+      if (seen.has(key))
+  return false
+      seen.add(key)
+      return true
+    })
+  }
+
+  async function chooseHit(hit: GeocodeHit) {
+    if (manuallyAdjusted && form.latitude && form.longitude) {
+      const replace = await ask({
+        title: tx('Reemplazar ubicación'),
+        body: tx('La ubicación fue ajustada manualmente. ¿Deseas reemplazarla con el resultado seleccionado?'),
+        confirmLabel: tx('Reemplazar'),
+      })
+      if (!replace) return
+    }
+    skipSuggest.current = true
+    applyHit(hit)
+    setCandidates([])
   }
 
   function componentOf(parts: Array<{ long_name: string; types: string[] }> | undefined, type: string) {
@@ -359,15 +529,14 @@ export function NetworkNodeFormPage() {
       const body = (await apiClient.getJson(`/api/v1/customers?${params}`)) as { items?: CustomerHit[] } | CustomerHit[]
       const items = Array.isArray(body) ? body : Array.isArray(body.items) ? body.items : []
       setPersonHits(items)
-      setPersonMessage(items.length ? `${items.length} coincidencia(s) en H-ISP.` : 'Sin coincidencias. Puedes registrar una persona externa o consultar RENIEC.')
+      setPersonMessage(items.length ? tx('{v0} coincidencia(s) en la plataforma.', { v0: items.length }) : tx('Sin coincidencias. Puedes registrar una persona externa o consultar RENIEC.'))
     } catch (caught) {
       setPersonHits([])
-      setPersonMessage(caught instanceof ApiError ? caught.message : 'No se pudo buscar en clientes.')
+      setPersonMessage(caught instanceof ApiError ? caught.message : tx('No se pudo buscar en clientes.'))
     }
   }
 
   function pickCustomer(hit: CustomerHit) {
-    setDirty(true)
     setForm((prev) => ({
       ...prev,
       landlordKind: 'CUSTOMER',
@@ -379,7 +548,7 @@ export function NetworkNodeFormPage() {
       landlordEmail: hit.email || '',
     }))
     setPersonHits([])
-    setPersonMessage(`Cliente seleccionado: ${hit.displayName}`)
+    setPersonMessage(tx('Cliente seleccionado: {v0}', { v0: hit.displayName }))
   }
 
   async function consultIdentity() {
@@ -400,7 +569,7 @@ export function NetworkNodeFormPage() {
       setPersonMessage('Datos recuperados desde el proveedor de identidad. Revíselos antes de guardar.')
       setForm((prev) => ({ ...prev, landlordKind: 'EXTERNAL', customerId: '' }))
     } catch (caught) {
-      setPersonMessage(caught instanceof ApiError ? caught.message : 'Consulta de identidad no disponible. Complete los datos manualmente.')
+      setPersonMessage(caught instanceof ApiError ? caught.message : tx('Consulta de identidad no disponible. Complete los datos manualmente.'))
     } finally {
       setReniecBusy(false)
     }
@@ -415,14 +584,12 @@ export function NetworkNodeFormPage() {
     }
     setMainFile(file)
     setMainPreview(URL.createObjectURL(file))
-    setDirty(true)
   }
 
   function onExtraFiles(fileList: FileList | null) {
     const files = [...(fileList || [])].filter((file) => file.size <= 8 * 1024 * 1024)
     setExtraFiles(files)
     setExtraPreviews(files.map((file) => URL.createObjectURL(file)))
-    setDirty(true)
   }
 
   function validate(): boolean {
@@ -438,8 +605,13 @@ export function NetworkNodeFormPage() {
     if (form.agreementStartedOn && form.agreementEndedOn && form.agreementEndedOn < form.agreementStartedOn) {
       next.agreementEndedOn = 'La fecha de término no puede ser anterior al inicio.'
     }
-    if ((form.latitude && !form.longitude) || (!form.latitude && form.longitude)) {
-      next.latitude = 'Latitud y longitud deben informarse juntas.'
+    if (!form.latitude || !form.longitude) {
+      next.latitude = 'Seleccione la ubicación en el mapa o busque la dirección.'
+    } else {
+      const lat = Number(form.latitude)
+      const lng = Number(form.longitude)
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90) next.latitude = 'La latitud debe estar entre -90 y 90.'
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) next.longitude = 'La longitud debe estar entre -180 y 180.'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -502,26 +674,24 @@ export function NetworkNodeFormPage() {
         await apiClient.postForm(`/api/v1/network-nodes/${saved.id}/media`, data)
       }
 
-      setDirty(false)
-      navigate('/infraestructura/nodos', { replace: true, state: { toast: `Nodo ${saved.code} guardado.` } })
+      navigate('/infraestructura/nodos', { replace: true, state: { toast: tx('Nodo {v0} guardado.', { v0: saved.code }) } })
     } catch (caught) {
-      setFormError(caught instanceof ApiError ? caught.message : 'No se pudo guardar el nodo.')
+      setFormError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar el nodo.'))
     } finally {
       setSaving(false)
     }
   }
 
-  function cancel() {
-    if (dirty && !window.confirm('Hay cambios sin guardar. ¿Desea salir?')) return
+  function leaveForm() {
     navigate('/infraestructura/nodos')
   }
 
-  const title = useMemo(() => (editing ? 'Editar nodo' : 'Registrar nuevo nodo'), [editing])
+  const title = useMemo(() => (editing ? tx('Editar nodo') : tx('Registrar nuevo nodo')), [editing])
 
   if (!canManage) {
     return (
       <Workspace title={title}>
-        <p className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">No tiene permiso para administrar nodos.</p>
+        <p className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">{tx('No tiene permiso para administrar nodos.')}</p>
       </Workspace>
     )
   }
@@ -529,62 +699,50 @@ export function NetworkNodeFormPage() {
   return (
     <Workspace title={title}>
       <div className="nf-page">
+        <button type="button" className="nf-back" onClick={leaveForm}>{tx('← Volver a nodos')}</button>
         <div className="nf-heading">
           <div>
-            <div className="eyebrow">Operación de red · Infraestructura</div>
+            <div className="eyebrow">{tx('Operación de red · Infraestructura')}</div>
             <h1>{title}</h1>
-            <p className="lead">Registra la identificación, ubicación física y datos operativos del punto de red.</p>
-          </div>
-          <div className="nf-head-actions">
-            <button type="button" className="nf-btn" onClick={cancel} disabled={saving}>
-              Cancelar
-            </button>
-            <button type="button" className="nf-btn primary" onClick={() => void save()} disabled={saving || loading}>
-              {saving ? 'Guardando…' : 'Guardar nodo'}
-            </button>
+            <p className="lead">{tx('Registra la identificación, ubicación física y datos operativos del punto de red.')}</p>
           </div>
         </div>
 
         {formError ? <div className="nf-form-error">{formError}</div> : null}
-        {loading ? <div className="nf-hint">Cargando ficha…</div> : null}
+        {loading ? <div className="nf-hint">{tx('Cargando ficha…')}</div> : null}
 
         <section className="nf-card">
           <div className="nf-cardhead">
             <div className="nf-headleft">
               <div className="nf-section-icon">01</div>
               <div>
-                <h2>Identificación del nodo</h2>
-                <p>Datos esenciales para identificar y clasificar el punto de infraestructura.</p>
+                <h2>{tx('Identificación del nodo')}</h2>
+                <p>{tx('Datos esenciales para identificar y clasificar el punto de infraestructura.')}</p>
               </div>
             </div>
           </div>
           <div className="nf-cardbody">
             <div className="nf-formgrid">
-              <div className="nf-field s4">
-                <label>Código del nodo</label>
-                <input className="nf-control auto" value={codePreview} readOnly />
-                <div className="nf-hint">El sistema genera el código al guardar.</div>
-              </div>
-              <div className="nf-field s5">
+              <div className="nf-field s8">
                 <label>
-                  Nombre del nodo <span className="nf-req">*</span>
+                  {tx('Nombre del nodo')} <span className="nf-req">*</span>
                 </label>
-                <input className="nf-control" value={form.name} onChange={(e) => patch('name', e.target.value)} placeholder="Ej. Nodo Concepción" />
+                <input className={`nf-control${errors.name ? ' invalid' : ''}`} value={form.name} onChange={(e) => patch('name', e.target.value)} placeholder={tx('Ej. Nodo Concepción')} />
                 {errors.name ? <div className="nf-error">{errors.name}</div> : null}
               </div>
-              <div className="nf-field s3">
+              <div className="nf-field s4">
                 <label>
-                  Tipo de nodo <span className="nf-req">*</span>
+                  {tx('Tipo de nodo')} <span className="nf-req">*</span>
                 </label>
                 <select className="nf-control" value={form.nodeType} onChange={(e) => patch('nodeType', e.target.value)}>
-                  <option value="PRIMARY">Principal</option>
-                  <option value="DISTRIBUTION">Distribución</option>
-                  <option value="ACCESS">Acceso</option>
+                  <option value="PRIMARY">{tx('Principal')}</option>
+                  <option value="DISTRIBUTION">{tx('Distribución')}</option>
+                  <option value="ACCESS">{tx('Acceso')}</option>
                 </select>
               </div>
               <div className="nf-field s4">
                 <label>
-                  Empresa responsable <span className="nf-req">*</span>
+                  {tx('Empresa responsable')} <span className="nf-req">*</span>
                 </label>
                 <select
                   className="nf-control"
@@ -601,17 +759,17 @@ export function NetworkNodeFormPage() {
                 {errors.companyId ? <div className="nf-error">{errors.companyId}</div> : null}
               </div>
               <div className="nf-field s4">
-                <label>Estado inicial</label>
+                <label>{tx('Estado inicial')}</label>
                 <select className="nf-control" value={form.operationalStatus} onChange={(e) => patch('operationalStatus', e.target.value)}>
-                  <option value="IMPLEMENTING">En implementación</option>
-                  <option value="ACTIVE">Operativo</option>
-                  <option value="WARNING">Alerta</option>
-                  <option value="INACTIVE">Inactivo</option>
+                  <option value="IMPLEMENTING">{tx('En implementación')}</option>
+                  <option value="ACTIVE">{tx('Operativo')}</option>
+                  <option value="WARNING">{tx('Alerta')}</option>
+                  <option value="INACTIVE">{tx('Inactivo')}</option>
                 </select>
               </div>
               <div className="nf-field s4">
-                <label>Descripción breve</label>
-                <input className="nf-control" value={form.description} onChange={(e) => patch('description', e.target.value)} placeholder="Función del nodo (opcional)" />
+                <label>{tx('Descripción breve')}</label>
+                <input className="nf-control" value={form.description} onChange={(e) => patch('description', e.target.value)} placeholder={tx('Función del nodo (opcional)')} />
               </div>
             </div>
           </div>
@@ -622,21 +780,21 @@ export function NetworkNodeFormPage() {
             <div className="nf-headleft">
               <div className="nf-section-icon">02</div>
               <div>
-                <h2>Ubicación del nodo</h2>
-                <p>Completa la ubicación administrativa y busca una sola vez la dirección para posicionar el nodo en el mapa.</p>
+                <h2>{tx('Ubicación del nodo')}</h2>
+                <p>{tx('Completa la ubicación administrativa y busca una sola vez la dirección para posicionar el nodo en el mapa.')}</p>
               </div>
             </div>
-            <span className="eyebrow">Georreferenciación</span>
+            <span className="eyebrow">{tx('Georreferenciación')}</span>
           </div>
           <div className="nf-cardbody">
             <div className="nf-formgrid" style={{ marginBottom: 14 }}>
               <div className="nf-field s3">
                 <label>
-                  Departamento <span className="nf-req">*</span>
+                  {tx('Departamento')} <span className="nf-req">*</span>
                 </label>
-                <input className="nf-control" list="nf-departments" value={form.department} onChange={(e) => patch('department', e.target.value)} placeholder="Ej. Junín" />
+                <input className="nf-control" list="nf-departments" value={form.department} onChange={(e) => patch('department', e.target.value)} placeholder={tx('Ej. Junín')} />
                 <datalist id="nf-departments">
-                  {['Junín', 'Huánuco', 'Huancavelica', 'Lima', 'Pasco'].map((item) => (
+                  {[tx('Junín'), tx('Huánuco'), 'Huancavelica', 'Lima', 'Pasco'].map((item) => (
                     <option key={item} value={item} />
                   ))}
                 </datalist>
@@ -644,47 +802,118 @@ export function NetworkNodeFormPage() {
               </div>
               <div className="nf-field s3">
                 <label>
-                  Provincia <span className="nf-req">*</span>
+                  {tx('Provincia')} <span className="nf-req">*</span>
                 </label>
                 <input className="nf-control" value={form.province} onChange={(e) => patch('province', e.target.value)} />
                 {errors.province ? <div className="nf-error">{errors.province}</div> : null}
               </div>
               <div className="nf-field s3">
                 <label>
-                  Distrito / localidad <span className="nf-req">*</span>
+                  {tx('Distrito / localidad')} <span className="nf-req">*</span>
                 </label>
                 <input className="nf-control" value={form.district} onChange={(e) => patch('district', e.target.value)} />
                 {errors.district ? <div className="nf-error">{errors.district}</div> : null}
               </div>
               <div className="nf-field s3">
-                <label>Referencia</label>
-                <input className="nf-control" value={form.locationReference} onChange={(e) => patch('locationReference', e.target.value)} placeholder="Sector, anexo..." />
+                <label>{tx('Referencia')}</label>
+                <input className="nf-control" value={form.locationReference} onChange={(e) => patch('locationReference', e.target.value)} placeholder={tx('Sector, anexo...')} />
               </div>
             </div>
 
             <div className="nf-address-search">
               <div className="nf-field">
-                <label>Dirección / referencia del predio</label>
-                <input
-                  ref={addressInputRef}
-                  className="nf-control"
-                  value={form.address}
-                  onChange={(e) => patch('address', e.target.value)}
-                  placeholder="Escribe una dirección, localidad o referencia"
-                  autoComplete="off"
-                />
+                <label>{tx('Dirección / referencia del predio')}</label>
+                <div className="nf-address-row">
+                  <input
+                    ref={addressInputRef}
+                    className={`nf-control${errors.address ? ' invalid' : ''}`}
+                    value={form.address}
+                    onChange={(e) => {
+                      skipSuggest.current = false
+                      patch('address', e.target.value)
+                    }}
+                    placeholder={tx('Escribe una dirección, localidad o referencia')}
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={suggestions.length > 0}
+                    aria-autocomplete="list"
+                    onBlur={() => window.setTimeout(() => setSuggestions([]), 150)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowDown' && suggestions.length) {
+                        event.preventDefault()
+                        setSuggestIndex((index) => (index + 1) % suggestions.length)
+                        return
+                      }
+                      if (event.key === 'ArrowUp' && suggestions.length) {
+                        event.preventDefault()
+                        setSuggestIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1))
+                        return
+                      }
+                      if (event.key === 'Escape') {
+                        setSuggestions([])
+                        setSuggestIndex(-1)
+                        return
+                      }
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        if (suggestIndex >= 0 && suggestions[suggestIndex]) {
+                          void
+  chooseHit(suggestions[suggestIndex])
+                          return
+                        }
+                        void
+  searchAddress()
+                      }
+                    }}
+                  />
+                  <button type="button" className="nf-btn primary nf-search-compact" onClick={() => void
+  searchAddress()} disabled={searchingAddress}>
+                    <span>⌕</span> {searchingAddress ? tx('Buscando…') : tx('Buscar dirección')}
+                  </button>
+                </div>
+                {suggesting ? <div className="nf-hint">{tx('Buscando coincidencias…')}</div> : null}
+                {suggestions.length ? (
+                  <div className="nf-results" role="listbox">
+                    {suggestions.map((item, index) => (
+                      <button
+                        key={`${item.latitude}-${item.longitude}-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={index === suggestIndex}
+                        className={index === suggestIndex ? 'active' : undefined}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => void
+  chooseHit(item)}
+                      >
+                        <b>{item.formattedAddress || tx('Coincidencia')}</b>
+                        <small>{[item.district, item.province, item.department].filter(Boolean).join(' · ') || precisionLabel(item)}</small>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {candidates.length > 1 ? (
+                  <div className="nf-results">
+                    <div className="nf-hint">{tx('Hay varias coincidencias. Selecciona la ubicación correcta.')}</div>
+                    {candidates.map((item, index) => (
+                      <button key={`${item.latitude}-${item.longitude}-${index}`} type="button" onClick={() => void
+  chooseHit(item)}>
+                        <b>{item.formattedAddress || tx('Coincidencia')}</b>
+                        <small>{precisionLabel(item)}</small>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {interpretedAddress ? <div className="nf-hint">{tx('Dirección interpretada:')} {interpretedAddress}</div> : null}
+                {adminHint ? <div className="nf-hint">{adminHint}</div> : null}
                 {errors.address ? <div className="nf-error">{errors.address}</div> : null}
               </div>
-              <button type="button" className="nf-btn primary nf-search-compact" onClick={() => void searchAddress()}>
-                <span>⌕</span> Buscar dirección
-              </button>
             </div>
 
             <div className={`nf-map-panel${mapExpanded ? ' expanded' : ''}`}>
               <div className="nf-map-heading">
                 <div>
-                  <b>Seleccionar ubicación en el mapa</b>
-                  <small>También puedes navegar por el mapa y marcar directamente el punto exacto.</small>
+                  <b>{tx('Seleccionar ubicación en el mapa')}</b>
+                  <small>{tx('También puedes navegar por el mapa y marcar directamente el punto exacto.')}</small>
                 </div>
                 <button
                   type="button"
@@ -697,18 +926,18 @@ export function NetworkNodeFormPage() {
                     }, 50)
                   }}
                 >
-                  {mapExpanded ? 'Reducir mapa' : 'Ampliar mapa'}
+                  {mapExpanded ? tx('Reducir mapa') : tx('Ampliar mapa')}
                 </button>
               </div>
               <div className="nf-mapframe">
                 <div ref={mapRef} className="nf-map-canvas" />
                 {!mapsReady ? (
                   <div className="nf-map-overlay">
-                    {mapsError || 'Cargando mapa…'}
+                    {mapsError || tx('Cargando mapa…')}
                     {mapsError ? (
                       <>
                         <br />
-                        Configure <code>VITE_GOOGLE_MAPS_API_KEY</code>.
+                        {tx('Configure')} <code>{'VITE_GOOGLE_MAPS_API_KEY'}</code>.
                       </>
                     ) : null}
                   </div>
@@ -716,21 +945,23 @@ export function NetworkNodeFormPage() {
               </div>
               <div className="nf-mapnote">
                 <span>{mapStatus}</span>
-                <span>El marcador se puede mover para ajustar el punto.</span>
+                <span>{tx('El marcador se puede mover para ajustar el punto.')}</span>
               </div>
             </div>
 
             <div className="nf-coords">
               <div>
-                <label>Latitud</label>
-                <input className="nf-control auto" value={form.latitude} readOnly placeholder="Se completa automáticamente" />
+                <label>{tx('Latitud')}</label>
+                <input className={`nf-control auto${errors.latitude ? ' invalid' : ''}`} value={form.latitude} readOnly placeholder={tx('Falta seleccionar el punto')} />
               </div>
               <div>
-                <label>Longitud</label>
-                <input className="nf-control auto" value={form.longitude} readOnly placeholder="Se completa automáticamente" />
+                <label>{tx('Longitud')}</label>
+                <input className={`nf-control auto${errors.longitude ? ' invalid' : ''}`} value={form.longitude} readOnly placeholder={tx('Falta seleccionar el punto')} />
               </div>
             </div>
+            {!form.latitude || !form.longitude ? <div className="nf-hint">{tx('Falta seleccionar el punto en el mapa.')}</div> : null}
             {errors.latitude ? <div className="nf-error">{errors.latitude}</div> : null}
+            {errors.longitude ? <div className="nf-error">{errors.longitude}</div> : null}
           </div>
         </section>
 
@@ -739,8 +970,8 @@ export function NetworkNodeFormPage() {
             <div className="nf-headleft">
               <div className="nf-section-icon">03</div>
               <div>
-                <h2>Responsable del predio y acuerdo</h2>
-                <p>El responsable puede existir como cliente en H-ISP o registrarse como una persona externa.</p>
+                <h2>{tx('Responsable del predio y acuerdo')}</h2>
+                <p>{tx('El responsable puede existir como cliente en la plataforma o registrarse como una persona externa.')}</p>
               </div>
             </div>
           </div>
@@ -748,15 +979,16 @@ export function NetworkNodeFormPage() {
             <div className="nf-person-lookup">
               <div className="nf-lookup-title">
                 <div>
-                  <b>Buscar responsable</b>
-                  <small>Primero consulta los registros existentes en la base de datos.</small>
+                  <b>{tx('Buscar responsable')}</b>
+                  <small>{tx('Primero consulta los registros existentes en la base de datos.')}</small>
                 </div>
-                <span className="nf-lookup-tag">Base de datos H-ISP</span>
+                <span className="nf-lookup-tag">{tx('Base de datos de la plataforma')}</span>
               </div>
               <div className="nf-inline">
-                <input className="nf-control" value={personQuery} onChange={(e) => setPersonQuery(e.target.value)} placeholder="Buscar por DNI, RUC o nombre completo" />
-                <button type="button" className="nf-btn primary" onClick={() => void searchPerson()}>
-                  Buscar en H-ISP
+                <input className="nf-control" value={personQuery} onChange={(e) => setPersonQuery(e.target.value)} placeholder={tx('Buscar por DNI, RUC o nombre completo')} />
+                <button type="button" className="nf-btn primary" onClick={() => void
+  searchPerson()}>
+                  {tx('Buscar en la plataforma')}
                 </button>
               </div>
               {personHits.length > 0 ? (
@@ -771,7 +1003,7 @@ export function NetworkNodeFormPage() {
               <div className="nf-lookup-bottom">
                 <span>{personMessage}</span>
                 <button type="button" className="nf-textbtn" onClick={() => setReniecOpen(true)}>
-                  Consultar RENIEC ↗
+                  {tx('Consultar RENIEC ↗')}
                 </button>
               </div>
             </div>
@@ -780,99 +1012,100 @@ export function NetworkNodeFormPage() {
               <div className="nf-reniec">
                 <div className="nf-formgrid">
                   <div className="nf-field s3">
-                    <label>Tipo de documento</label>
+                    <label>{tx('Tipo de documento')}</label>
                     <select className="nf-control" value={form.landlordDocumentType} onChange={(e) => patch('landlordDocumentType', e.target.value)}>
                       <option value="DNI">DNI</option>
                       <option value="RUC">RUC</option>
                       <option value="CE">CE</option>
-                      <option value="OTHER">Otro</option>
+                      <option value="OTHER">{tx('Otro')}</option>
                     </select>
                   </div>
                   <div className="nf-field s5">
-                    <label>Número de documento</label>
+                    <label>{tx('Número de documento')}</label>
                     <input className="nf-control" value={form.landlordDocumentNumber} onChange={(e) => patch('landlordDocumentNumber', e.target.value)} />
                   </div>
                   <div className="nf-field s4" style={{ display: 'flex', alignItems: 'end' }}>
-                    <button type="button" className="nf-btn" style={{ width: '100%', height: 38 }} onClick={() => void consultIdentity()} disabled={reniecBusy}>
-                      {reniecBusy ? 'Consultando…' : 'Consultar datos ↗'}
+                    <button type="button" className="nf-btn" style={{ width: '100%', height: 38 }} onClick={() => void
+  consultIdentity()} disabled={reniecBusy}>
+                      {reniecBusy ? tx('Consultando…') : tx('Consultar datos ↗')}
                     </button>
                   </div>
                 </div>
-                <div className="nf-hint">La consulta se ejecuta en el backend mediante el proveedor autorizado (Factiliza/RENIEC-SUNAT).</div>
+                <div className="nf-hint">{tx('La consulta se ejecuta en el backend mediante el proveedor autorizado (Factiliza/RENIEC-SUNAT).')}</div>
               </div>
             ) : null}
 
             <div className="nf-formgrid" style={{ marginTop: 14 }}>
               <div className="nf-field s5">
                 <label>
-                  Nombre completo / razón social <span className="nf-req">*</span>
+                  {tx('Nombre completo / razón social')} <span className="nf-req">*</span>
                 </label>
                 <input className="nf-control" value={form.landlordName} onChange={(e) => patch('landlordName', e.target.value)} />
                 {errors.landlordName ? <div className="nf-error">{errors.landlordName}</div> : null}
               </div>
               <div className="nf-field s3">
-                <label>Documento</label>
+                <label>{tx('Documento')}</label>
                 <select className="nf-control" value={form.landlordDocumentType} onChange={(e) => patch('landlordDocumentType', e.target.value)}>
                   <option value="DNI">DNI</option>
                   <option value="RUC">RUC</option>
                   <option value="CE">CE</option>
-                  <option value="OTHER">Otro</option>
+                  <option value="OTHER">{tx('Otro')}</option>
                 </select>
               </div>
               <div className="nf-field s4">
-                <label>Número de documento</label>
+                <label>{tx('Número de documento')}</label>
                 <input className="nf-control" value={form.landlordDocumentNumber} onChange={(e) => patch('landlordDocumentNumber', e.target.value)} />
               </div>
               <div className="nf-field s4">
-                <label>Teléfono de contacto</label>
+                <label>{tx('Teléfono de contacto')}</label>
                 <input className="nf-control" value={form.landlordPhone} onChange={(e) => patch('landlordPhone', e.target.value)} placeholder="+51" />
               </div>
               <div className="nf-field s4">
-                <label>Correo electrónico</label>
+                <label>{tx('Correo electrónico')}</label>
                 <input className="nf-control" value={form.landlordEmail} onChange={(e) => patch('landlordEmail', e.target.value)} />
               </div>
               <div className="nf-field s4">
-                <label>Condición del predio</label>
+                <label>{tx('Condición del predio')}</label>
                 <select className="nf-control" value={form.propertyCondition} onChange={(e) => patch('propertyCondition', e.target.value)}>
-                  <option value="RENTED">Alquilado</option>
-                  <option value="OWNED">Propio</option>
-                  <option value="CEDED">Cedido</option>
-                  <option value="AGREEMENT">Convenio</option>
-                  <option value="OTHER">Otro</option>
+                  <option value="RENTED">{tx('Alquilado')}</option>
+                  <option value="OWNED">{tx('Propio')}</option>
+                  <option value="CEDED">{tx('Cedido')}</option>
+                  <option value="AGREEMENT">{tx('Convenio')}</option>
+                  <option value="OTHER">{tx('Otro')}</option>
                 </select>
               </div>
               <div className="nf-field s4">
-                <label>Modalidad de pago</label>
+                <label>{tx('Modalidad de pago')}</label>
                 <select className="nf-control" value={form.paymentModality} onChange={(e) => patch('paymentModality', e.target.value)}>
-                  <option value="MONTH_END">Mes cumplido</option>
-                  <option value="ADVANCE">Pago adelantado</option>
-                  <option value="AGREEMENT">Según convenio</option>
-                  <option value="NA">No aplica</option>
+                  <option value="MONTH_END">{tx('Mes cumplido')}</option>
+                  <option value="ADVANCE">{tx('Pago adelantado')}</option>
+                  <option value="AGREEMENT">{tx('Según convenio')}</option>
+                  <option value="NA">{tx('No aplica')}</option>
                 </select>
               </div>
               <div className="nf-field s3">
-                <label>Importe</label>
+                <label>{tx('Importe')}</label>
                 <input className="nf-control" value={form.amount} onChange={(e) => patch('amount', e.target.value)} inputMode="decimal" placeholder="0.00" />
                 {errors.amount ? <div className="nf-error">{errors.amount}</div> : null}
               </div>
               <div className="nf-field s2">
-                <label>Moneda</label>
+                <label>{tx('Moneda')}</label>
                 <select className="nf-control" value={form.currency} onChange={(e) => patch('currency', e.target.value)}>
                   <option value="PEN">PEN</option>
                   <option value="USD">USD</option>
                 </select>
               </div>
               <div className="nf-field s3">
-                <label>Periodicidad</label>
+                <label>{tx('Periodicidad')}</label>
                 <select className="nf-control" value={form.periodicity} onChange={(e) => patch('periodicity', e.target.value)}>
-                  <option value="MONTHLY">Mensual</option>
-                  <option value="ONE_TIME">Único</option>
-                  <option value="SEMIANNUAL">Semestral</option>
-                  <option value="ANNUAL">Anual</option>
+                  <option value="MONTHLY">{tx('Mensual')}</option>
+                  <option value="ONE_TIME">{tx('Único')}</option>
+                  <option value="SEMIANNUAL">{tx('Semestral')}</option>
+                  <option value="ANNUAL">{tx('Anual')}</option>
                 </select>
               </div>
               <div className="nf-field s6">
-                <label>Conceptos cubiertos</label>
+                <label>{tx('Conceptos cubiertos')}</label>
                 <div className="nf-segment">
                   {CONCEPTS.map((concept) => {
                     const active = form.coveredConcepts.includes(concept.code)
@@ -888,23 +1121,23 @@ export function NetworkNodeFormPage() {
                           )
                         }
                       >
-                        {concept.label}
+                        {tx(concept.label)}
                       </button>
                     )
                   })}
                 </div>
               </div>
               <div className="nf-field s6">
-                <label>Vigencia del acuerdo</label>
+                <label>{tx('Vigencia del acuerdo')}</label>
                 <div className="nf-inline">
-                  <input className="nf-control" type="date" value={form.agreementStartedOn} onChange={(e) => patch('agreementStartedOn', e.target.value)} aria-label="Fecha de inicio" />
-                  <input className="nf-control" type="date" value={form.agreementEndedOn} onChange={(e) => patch('agreementEndedOn', e.target.value)} aria-label="Fecha de fin" />
+                  <input className="nf-control" type="date" value={form.agreementStartedOn} onChange={(e) => patch('agreementStartedOn', e.target.value)} aria-label={tx('Fecha de inicio')} />
+                  <input className="nf-control" type="date" value={form.agreementEndedOn} onChange={(e) => patch('agreementEndedOn', e.target.value)} aria-label={tx('Fecha de fin')} />
                 </div>
                 {errors.agreementEndedOn ? <div className="nf-error">{errors.agreementEndedOn}</div> : null}
               </div>
               <div className="nf-field s12">
-                <label>Observaciones del acuerdo</label>
-                <input className="nf-control" value={form.agreementNotes} onChange={(e) => patch('agreementNotes', e.target.value)} placeholder="Condiciones adicionales relevantes (opcional)" />
+                <label>{tx('Observaciones del acuerdo')}</label>
+                <input className="nf-control" value={form.agreementNotes} onChange={(e) => patch('agreementNotes', e.target.value)} placeholder={tx('Condiciones adicionales relevantes (opcional)')} />
               </div>
             </div>
           </div>
@@ -915,11 +1148,11 @@ export function NetworkNodeFormPage() {
             <div className="nf-headleft">
               <div className="nf-section-icon">04</div>
               <div>
-                <h2>Imágenes del nodo</h2>
-                <p>Adjunta una fotografía principal y otras imágenes complementarias.</p>
+                <h2>{tx('Imágenes del nodo')}</h2>
+                <p>{tx('Adjunta una fotografía principal y otras imágenes complementarias.')}</p>
               </div>
             </div>
-            <span className="eyebrow">Opcional</span>
+            <span className="eyebrow">{tx('Opcional')}</span>
           </div>
           <div className="nf-cardbody">
             <div className="nf-image-grid">
@@ -927,21 +1160,21 @@ export function NetworkNodeFormPage() {
                 <div className="nf-upload-top">
                   <div className="nf-uploadicon">▧</div>
                   <div>
-                    <b>Fotografía principal</b>
-                    <p>Imagen de portada para la vista de bloques.</p>
+                    <b>{tx('Fotografía principal')}</b>
+                    <p>{tx('Imagen de portada para la vista de bloques.')}</p>
                   </div>
                 </div>
                 <div className="nf-dropzone">
-                  <span>Arrastra una imagen aquí o</span>
+                  <span>{tx('Arrastra una imagen aquí o')}</span>
                   <label className="nf-btn">
-                    Seleccionar archivo
+                    {tx('Seleccionar archivo')}
                     <input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onMainFile(e.target.files)} />
                   </label>
-                  <small>JPG, PNG o WEBP · Máx. 8 MB</small>
+                  <small>{tx('JPG, PNG o WEBP · Máx. 8 MB')}</small>
                 </div>
                 {mainPreview ? (
                   <div className="nf-preview">
-                    <img className="nf-thumb" src={mainPreview} alt="Vista previa principal" />
+                    <img className="nf-thumb" src={mainPreview} alt={tx('Vista previa principal')} />
                   </div>
                 ) : null}
                 {errors.mainImage ? <div className="nf-error">{errors.mainImage}</div> : null}
@@ -950,43 +1183,45 @@ export function NetworkNodeFormPage() {
                 <div className="nf-upload-top">
                   <div className="nf-uploadicon">＋</div>
                   <div>
-                    <b>Imágenes complementarias</b>
-                    <p>Antenas, gabinetes, accesos y equipos.</p>
+                    <b>{tx('Imágenes complementarias')}</b>
+                    <p>{tx('Antenas, gabinetes, accesos y equipos.')}</p>
                   </div>
                 </div>
                 <div className="nf-dropzone">
-                  <span>Agrega una o varias fotografías</span>
+                  <span>{tx('Agrega una o varias fotografías')}</span>
                   <label className="nf-btn">
-                    Agregar imágenes
+                    {tx('Agregar imágenes')}
                     <input hidden type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => onExtraFiles(e.target.files)} />
                   </label>
-                  <small>JPG, PNG o WEBP · Máx. 8 MB por archivo</small>
+                  <small>{tx('JPG, PNG o WEBP · Máx. 8 MB por archivo')}</small>
                 </div>
                 {extraPreviews.length ? (
                   <div className="nf-preview">
                     {extraPreviews.map((src) => (
-                      <img key={src} className="nf-thumb" src={src} alt="Vista previa adicional" />
+                      <img key={src} className="nf-thumb" src={src} alt={tx('Vista previa adicional')} />
                     ))}
                   </div>
                 ) : null}
               </div>
             </div>
           </div>
-          <div className="nf-footer">
-            <small>
-              Los campos marcados con <span className="nf-req">*</span> son obligatorios. <Link to="/infraestructura/nodos">Volver al directorio</Link>
-            </small>
-            <div className="nf-head-actions">
-              <button type="button" className="nf-btn" onClick={cancel} disabled={saving}>
-                Cancelar
-              </button>
-              <button type="button" className="nf-btn primary" onClick={() => void save()} disabled={saving || loading}>
-                {saving ? 'Guardando…' : 'Guardar nodo'}
-              </button>
-            </div>
-          </div>
         </section>
+        <div className="nf-footer">
+          <small>
+            {tx('Los campos marcados con')} <span className="nf-req">*</span> {'son obligatorios.'}
+          </small>
+          <div className="nf-head-actions">
+            <button type="button" className="nf-btn" onClick={leaveForm} disabled={saving}>
+              {tx('Cancelar')}
+            </button>
+            <button type="button" className="nf-btn primary" onClick={() => void
+  save()} disabled={saving || loading}>
+              {saving ? tx('Guardando…') : tx('Guardar nodo')}
+            </button>
+          </div>
+        </div>
       </div>
+      {dialog}
     </Workspace>
   )
 }

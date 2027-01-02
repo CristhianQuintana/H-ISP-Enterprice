@@ -16,7 +16,7 @@ export const CUSTOMER_EXPORT_COLUMNS = [
 export type CustomerExportColumnId = (typeof CUSTOMER_EXPORT_COLUMNS)[number]['id'];
 export type CustomerExportFormat = 'xlsx' | 'docx' | 'pdf';
 export type CustomerExportType = 'all' | 'domestic' | 'corporate';
-export type CustomerExportStatus = 'all' | 'active' | 'inactive';
+export type CustomerExportStatus = 'all' | 'active' | 'inactive' | 'suspended';
 
 export interface CustomerExportRow {
   code: string;
@@ -66,9 +66,8 @@ export function resolveExportStatus(
   modal: CustomerExportStatus,
   list?: string,
 ): 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'none' | undefined {
-  if (list === 'SUSPENDED') return 'none';
-  const fromModal = modal === 'active' ? 'ACTIVE' : modal === 'inactive' ? 'INACTIVE' : undefined;
-  const fromList = list === 'ACTIVE' || list === 'INACTIVE' ? list : undefined;
+  const fromModal = modal === 'active' ? 'ACTIVE' : modal === 'inactive' ? 'INACTIVE' : modal === 'suspended' ? 'SUSPENDED' : undefined;
+  const fromList = list === 'ACTIVE' || list === 'INACTIVE' || list === 'SUSPENDED' ? list : undefined;
   if (!fromModal) return fromList;
   if (!fromList) return fromModal;
   return fromModal === fromList ? fromModal : 'none';
@@ -207,7 +206,7 @@ async function renderDocx(columns: typeof CUSTOMER_EXPORT_COLUMNS[number][], row
       }),
   );
   const document = new Document({
-    creator: 'H-ISP',
+    creator: 'COTAS PERÚ S.A.C.',
     sections: [
       {
         properties: {
@@ -218,7 +217,7 @@ async function renderDocx(columns: typeof CUSTOMER_EXPORT_COLUMNS[number][], row
         },
         headers: {
           default: new Header({
-            children: [new Paragraph({ children: [new TextRun({ text: 'H-ISP · Listado de clientes', size: 18, color: '54758A' })] })],
+            children: [new Paragraph({ children: [new TextRun({ text: 'Listado de clientes', size: 18, color: '54758A' })] })],
           }),
         },
         children: [

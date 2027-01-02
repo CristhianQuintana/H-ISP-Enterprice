@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { apiClient } from '../../app/configuration/api.ts'
 import { clearUserDrafts } from '../drafts/form-drafts.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { isSessionRejected, nextSessionLoad, type SessionLoadState } from './session-load.ts'
+import { setPlatformPreferences } from '../../shared/platform-clock.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export interface CompanyOption {
   companyId: string
@@ -22,12 +25,12 @@ export interface SessionState {
   idleTimeoutMs: number
   absoluteTimeoutMs: number
   sessionTimeoutMs: number
+  timezone: string
+  language: string
+  internalNotificationsEnabled: boolean
 }
 
-type SessionLoad =
-  | { phase: 'loading' }
-  | { phase: 'anonymous' }
-  | { phase: 'ready'; session: SessionState }
+export type SessionLoad = SessionLoadState<SessionState>
 
 interface SessionContextValue {
   load: SessionLoad
@@ -42,27 +45,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = async () => {
     try {
-      const body = await apiClient.getJson('/api/v1/auth/session')
-      setLoad({ phase: 'ready', session: parseSession(body) })
-    } catch {
-      setLoad({ phase: 'anonymous' })
+      const session = await readSession()
+      setPlatformPreferences({ timezone: session.timezone, language: session.language })
+      setLoad({ phase: 'ready', session })
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'ACCOUNT_INACTIVE') {
+        sessionStorage.setItem('hisp.auth-notice', error.message)
+      }
+      setLoad((current) => nextSessionLoad(error, current))
     }
   }
 
   useEffect(() => {
     let active = true
-    void apiClient
-      .getJson('/api/v1/auth/session')
-      .then((body) => {
-        if (active) {
-          setLoad({ phase: 'ready', session: parseSession(body) })
+    void (async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const session = await readSession()
+          if (active) {
+            setPlatformPreferences({ timezone: session.timezone, language: session.language })
+            setLoad({ phase: 'ready', session })
+          }
+          return
+        } catch (error) {
+          if (isSessionRejected(error)) {
+            if (error instanceof ApiError && error.code === 'ACCOUNT_INACTIVE') {
+              sessionStorage.setItem('hisp.auth-notice', error.message)
+            }
+            if (active) {
+              setLoad({ phase: 'anonymous' })
+            }
+            return
+          }
+          if (attempt < 2) {
+            await wait(400 * (attempt + 1))
+          }
         }
-      })
-      .catch(() => {
-        if (active) {
-          setLoad({ phase: 'anonymous' })
-        }
-      })
+      }
+      if (active) {
+        setLoad((current) => (current.phase === 'ready' ? current : { phase: 'unavailable' }))
+      }
+    })()
     return () => {
       active = false
     }
@@ -95,14 +118,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 export function useSession(): SessionContextValue {
   const value = useContext(SessionContext)
   if (!value) {
-    throw new Error('SessionProvider is required.')
+    throw new Error(tx('SessionProvider is required.'))
   }
   return value
 }
 
+async function readSession(): Promise<SessionState> {
+  const body = await apiClient.getJson('/api/v1/auth/session')
+  return parseSession(body)
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms)
+  })
+}
+
 export function parseSession(value: unknown): SessionState {
   if (!isRecord(value) || !isRecord(value.user)) {
-    throw new Error('La sesión recibida no tiene el formato esperado.')
+    throw new Error(tx('La sesión recibida no tiene el formato esperado.'))
   }
   const user = value.user
   if (
@@ -114,7 +148,7 @@ export function parseSession(value: unknown): SessionState {
     !Array.isArray(value.permissions) ||
     !Array.isArray(value.roles)
   ) {
-    throw new Error('La sesión recibida no tiene el formato esperado.')
+    throw new Error(tx('La sesión recibida no tiene el formato esperado.'))
   }
   return {
     user: {
@@ -136,6 +170,9 @@ export function parseSession(value: unknown): SessionState {
       : (value.sessionPolicy === 'ABSOLUTE_TIMEOUT'
         ? (typeof value.absoluteTimeoutMs === 'number' ? value.absoluteTimeoutMs : 28_800_000)
         : (typeof value.idleTimeoutMs === 'number' ? value.idleTimeoutMs : 1_800_000)),
+    timezone: typeof value.timezone === 'string' && value.timezone ? value.timezone : 'America/Lima',
+    language: typeof value.language === 'string' && value.language ? value.language : 'es',
+    internalNotificationsEnabled: value.internalNotificationsEnabled !== false,
   }
 }
 

@@ -119,15 +119,19 @@
 
 .pay-reg .proof-notes-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;width:100%;align-items:stretch}
 .pay-reg .proof-notes-grid>.form-group{width:100%;min-width:0;grid-column:auto}
-.pay-reg .proof-upload{min-height:148px;height:148px;width:100%;border:1px dashed #b9d1d8;border-radius:12px;padding:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#f8fbfc;cursor:pointer;text-align:center}
-.pay-reg .proof-upload:hover{border-color:#168b99;background:#f0f8f8}
-.pay-reg .proof-upload-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#e4f3f3;color:#168493;font-size:20px;font-weight:800}
-.pay-reg .proof-upload strong{font-size:11px;color:#31566a}
-.pay-reg .proof-upload small{font-size:9px;color:#82939b;font-weight:500}
-.pay-reg .proof-upload .proof-file-name{color:#168493;font-weight:750;max-width:100%;overflow-wrap:anywhere}
+.pay-reg .proof-upload{min-height:196px;width:100%;border:1px dashed #b9d1d8;border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f8fbfc;text-align:center}
+.pay-reg .proof-upload:hover,.pay-reg .proof-upload.dragging{border-color:#168b99;background:#f0f8f8}
+.pay-reg .proof-upload-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#e4f3f3;color:#168493;font-size:20px;font-weight:800}
+.pay-reg .proof-upload-copy{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%}
+.pay-reg .proof-upload strong{font-size:13px;color:#31566a;font-weight:750}
+.pay-reg .proof-upload small{font-size:12px;color:#82939b;font-weight:500;line-height:1.45}
+.pay-reg .proof-upload .proof-formats{color:#5d7380}
+.pay-reg .proof-file-card{width:100%;padding:10px 12px;border:1px solid #d5e4e8;border-radius:10px;background:#fff;display:flex;flex-direction:column;gap:4px}
+.pay-reg .proof-file-card b{font-size:12px;color:#1d5363;overflow-wrap:anywhere}
+.pay-reg .proof-file-card span{font-size:11px;color:#5d7380}
 .pay-reg .proof-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.pay-reg .notes-area{min-height:148px;height:148px;resize:vertical;padding:12px;line-height:1.5;width:100%}
-.pay-reg .proof-actions{display:flex;gap:8px;justify-content:center}
+.pay-reg .notes-area{min-height:196px;resize:vertical;padding:12px;line-height:1.5;width:100%}
+.pay-reg .proof-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 
 /* 960px * --hisp-scale 0.75 = 720px de viewport, umbral pedido para apilar las tarjetas. */
 @media(max-width:960px){
@@ -140,7 +144,7 @@
   .pay-reg .extra-charge-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .pay-reg .extra-charge-row .remove-extra-charge{grid-column:2;justify-self:end}
   .pay-reg .extra-payment-head{align-items:flex-start;flex-direction:column}
-  .pay-reg .proof-upload,.pay-reg .notes-area{min-height:120px;height:120px}
+  .pay-reg .proof-upload,.pay-reg .notes-area{min-height:168px}
 }
 
 .cob-page{--navy:#17384f;--teal:#16899b;--line:#e3ebef;--muted:#7d8d97;color:#243b4b}
@@ -155,6 +159,7 @@
 .cob-page .company-pick select{display:block;margin-top:6px;height:40px;border:1px solid #dce5e9;border-radius:9px;padding:0 11px;background:#fff}
 .cob-page .primary,.cob-modal .primary{border:0;background:linear-gradient(135deg,#176c8b,#1599a4);color:#fff;padding:11px 16px;border-radius:9px;font-weight:750;cursor:pointer}
 .cob-page .secondary,.cob-modal .secondary{border:1px solid #dce5e9;background:#fff;color:#496170;padding:10px 14px;border-radius:9px;font-weight:700;cursor:pointer}
+.cob-page .secondary:disabled{opacity:.55;cursor:not-allowed}
 .cob-error{color:#b42318;font-size:13px;margin:0 0 12px}
 .cob-notice{color:#1c4056;font-size:13px;margin:0 0 12px}
 .cob-page .period-head{display:flex;justify-content:space-between;align-items:flex-end;margin:8px 0 13px}

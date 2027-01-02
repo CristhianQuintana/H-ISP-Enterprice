@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
           if [ ! -f "$expected/.env" ]; then
-            echo "Falta ${expected}/.env. El pipeline no crea ni modifica ese archivo."
+            echo "Falta ${expected}/.env. El pipeline no crea ese archivo."
             exit 1
           fi
           if [ ! -f "$expected/infrastructure/deploy/vps-deploy.sh" ]; then
@@ -52,6 +52,41 @@ jobs:
             exit 1
           fi
           echo "Directorio de trabajo verificado: ${actual}"
+
+      - name: Ensure WhatsApp service token exists
+        run: |
+          set -euo pipefail
+          current="$(awk -F= '/^WHATSAPP_SERVICE_TOKEN=/{print substr($0, index($0,$2))}' .env | tr -d '\r')"
+          if [ "${#current}" -ge 16 ]; then
+            echo "WHATSAPP_SERVICE_TOKEN ya está definido."
+            exit 0
+          fi
+          token="$(openssl rand -hex 24)"
+          if grep -q '^WHATSAPP_SERVICE_TOKEN=' .env; then
+            sed -i "s|^WHATSAPP_SERVICE_TOKEN=.*|WHATSAPP_SERVICE_TOKEN=${token}|" .env
+          else
+            printf '\nWHATSAPP_SERVICE_TOKEN=%s\n' "$token" >> .env
+          fi
+          chmod 600 .env
+          echo "WHATSAPP_SERVICE_TOKEN quedó configurado en el servidor."
+
+      - name: Back up PostgreSQL and uploaded files
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          target="/opt/h-isp-enterprise/backups/${stamp}"
+          mkdir -p "$target"
+          chmod 700 /opt/h-isp-enterprise/backups "$target"
+          docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' > "${target}/hisp.dump"
+          if [ -d /opt/h-isp-enterprise/var ]; then
+            tar -C /opt/h-isp-enterprise -czf "${target}/var-files.tgz" var
+          fi
+          chmod 600 "${target}/hisp.dump"
+          if [ -f "${target}/var-files.tgz" ]; then
+            chmod 600 "${target}/var-files.tgz"
+          fi
+          test -s "${target}/hisp.dump"
+          echo "Copia de seguridad creada en ${target}"
 
       - name: Deploy on the VPS
         run: bash /opt/h-isp-enterprise/infrastructure/deploy/vps-deploy.sh

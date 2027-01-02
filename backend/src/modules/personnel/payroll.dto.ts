@@ -118,6 +118,17 @@ export class PayrollSettlementDto {
   @IsOptional()
   @IsIn(['DRAFT', 'PENDING'])
   status?: 'DRAFT' | 'PENDING';
+
+  @IsOptional()
+  @IsDateString()
+  expectedUpdatedAt?: string;
+}
+
+export class SettlementExportDto {
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID('4', { each: true })
+  settlementIds!: string[];
 }
 
 export class PayrollPayDto {
@@ -131,41 +142,16 @@ export class PayrollPayDto {
   note?: string;
 }
 
-export class CashBoxItemDto {
-  @IsOptional()
-  @IsUUID()
-  settlementId?: string;
-
-  @IsString()
-  @MaxLength(120)
-  expenseType!: string;
-
-  @IsString()
-  @MaxLength(80)
-  periodLabel!: string;
-
-  @IsString()
-  @MaxLength(300)
-  detail!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
-  documentNumber?: string;
-
-  @IsString()
-  @MaxLength(20)
-  amount!: string;
-}
-
-export class CashBoxRequestDto {
+export class CashBoxExportDto {
   @IsUUID()
   companyId!: string;
 
-  @IsOptional()
+  @IsUUID()
+  expenseCompanyId!: string;
+
   @IsString()
   @MaxLength(40)
-  requestNumber?: string;
+  requestNumber!: string;
 
   @IsString()
   @MaxLength(200)
@@ -182,13 +168,32 @@ export class CashBoxRequestDto {
   @MaxLength(80)
   periodLabel!: string;
 
+  @IsIn(['OPENING', 'REPLENISHMENT', 'CLOSING'])
+  requestType!: 'OPENING' | 'REPLENISHMENT' | 'CLOSING';
+
   @IsString()
   @MaxLength(300)
   requestDescription!: string;
 
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  expenseYear!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  expenseMonth!: number;
+
   @IsArray()
   @ArrayMaxSize(200)
-  @ValidateNested({ each: true })
-  @Type(() => CashBoxItemDto)
-  items!: CashBoxItemDto[];
+  @IsUUID('4', { each: true })
+  settlementIds!: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  observations?: string;
 }

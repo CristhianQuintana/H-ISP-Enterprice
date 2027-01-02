@@ -8,7 +8,8 @@ export async function fetchUnreadCount(): Promise<number> {
 
 export async function fetchRecent(): Promise<NotificationItem[]> {
   const body = await apiClient.getJson('/api/v1/notifications/recent')
-  if (!isRecord(body) || !Array.isArray(body.items)) return []
+  if (!isRecord(body) || !Array.isArray(body.items))
+  return []
   return body.items.filter(isItem)
 }
 

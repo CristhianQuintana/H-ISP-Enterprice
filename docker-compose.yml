@@ -86,11 +86,24 @@ services:
       VERIFICATION_MAX_RESENDS: ${VERIFICATION_MAX_RESENDS:-3}
       VERIFICATION_CODE_PEPPER: ${VERIFICATION_CODE_PEPPER:?VERIFICATION_CODE_PEPPER is required}
       SESSION_ABSOLUTE_TIMEOUT_MINUTES: ${SESSION_ABSOLUTE_TIMEOUT_MINUTES:-480}
+      FACTILIZA_API_BASE_URL: ${FACTILIZA_API_BASE_URL:-https://api.factiliza.com}
+      FACTILIZA_API_TOKEN: ${FACTILIZA_API_TOKEN:-}
+      FACTILIZA_TIMEOUT_MS: ${FACTILIZA_TIMEOUT_MS:-10000}
+      GOOGLE_MAPS_BACKEND_API_KEY: ${GOOGLE_MAPS_BACKEND_API_KEY:-}
+      GOOGLE_MAPS_TIMEOUT_MS: ${GOOGLE_MAPS_TIMEOUT_MS:-10000}
+      TAX_CREDENTIALS_KEY: ${TAX_CREDENTIALS_KEY:-}
+      EMPLOYEE_FILES_DIR: /app/var/employee-files
+      COMPANY_FILES_DIR: /app/var/company-files
+      USER_FILES_DIR: /app/var/user-files
+      WHATSAPP_SERVICE_URL: http://whatsapp-service:3010
+      WHATSAPP_SERVICE_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+    volumes:
+      - ./var:/app/var
     networks:
       - internal
     healthcheck:
@@ -113,6 +126,8 @@ services:
       context: ./backend
     command: ["node", "dist/worker.js"]
     environment: *app-env
+    volumes:
+      - ./var:/app/var
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -134,13 +149,47 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  whatsapp-service:
+    build:
+      context: ./whatsapp-service
+    image: hisp-whatsapp:local
+    environment:
+      NODE_ENV: production
+      PORT: "3010"
+      HOST: 0.0.0.0
+      SERVICE_AUTH_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
+      LOG_LEVEL: info
+      SESSION_STORAGE_PATH: /app/storage
+      MAX_SESSIONS: "4"
+      NESTJS_EVENTS_URL: http://api:3000/api/v1/internal/whatsapp/events
+      NESTJS_EVENTS_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
+    volumes:
+      - whatsapp-storage:/app/storage
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3010/internal/v1/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
   web:
     image: hisp-web:local
     build:
       context: .
       dockerfile: infrastructure/nginx/Dockerfile
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
     ports:
-      - "${HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -155,3 +204,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  whatsapp-storage:

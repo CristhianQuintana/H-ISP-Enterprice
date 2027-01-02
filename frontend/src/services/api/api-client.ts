@@ -1,4 +1,5 @@
 import { ApiError } from './api-error.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export class ApiClient {
   private readonly baseUrl: string
@@ -39,6 +40,13 @@ export class ApiClient {
     return response.blob()
   }
 
+  async getBlobFile(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+    const response = await this.request(path, 'GET')
+    const disposition = response.headers.get('Content-Disposition') ?? ''
+    const match = /filename="([^"]+)"/.exec(disposition)
+    return { blob: await response.blob(), fileName: match?.[1] ?? null }
+  }
+
   async postBlob(path: string, body: unknown): Promise<{ blob: Blob; fileName: string | null }> {
     const response = await this.request(path, 'POST', body)
     const disposition = response.headers.get('Content-Disposition') ?? ''
@@ -56,7 +64,7 @@ export class ApiClient {
 
   private async request(path: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', body?: unknown, form = false): Promise<Response> {
     if (!path.startsWith('/')) {
-      throw new Error('API path must start with /.')
+      throw new Error(tx('API path must start with /.'))
     }
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (method !== 'GET') {
@@ -64,7 +72,7 @@ export class ApiClient {
       if (csrf) {
         headers['x-csrf-token'] = csrf
       }
-      if (!form) {
+      if (!form && body !== undefined) {
         headers['Content-Type'] = 'application/json'
       }
     }

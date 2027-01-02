@@ -6,7 +6,11 @@ import { RegisterModal } from './user-register-modal.tsx'
 import { UserDetailDrawer } from './user-detail-drawer.tsx'
 import { UserEditModal } from './user-edit-modal.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
+import { ViewModeToggle } from '../shell/view-mode-toggle.tsx'
 import './web-users-directory.css'
+import { platformTimeZone } from '../../shared/platform-clock.ts'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const PAGE_SIZE = 10
 const COLUMN_KEY = 'hisp-web-user-columns'
@@ -56,6 +60,7 @@ export function UsersPage() {
   const session = load.phase === 'ready' ? load.session : null
   const canManage = Boolean(session?.permissions.includes('users.manage'))
   const userId = session?.user.id ?? null
+  const { ask, dialog } = useConfirmDialog()
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState('')
@@ -99,10 +104,11 @@ export function UsersPage() {
     if (role) params.set('role', role)
     if (status) params.set('status', status)
     setLoading(true)
-    void apiClient.getJson(`/api/v1/users?${params.toString()}`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/users?${params.toString()}`).then((body) => {
       if (!active) return
       if (!isDirectory(body)) {
-        setError('No se pudo leer el directorio de usuarios.')
+        setError(tx('No se pudo leer el directorio de usuarios.'))
         return
       }
       setDirectory(body)
@@ -204,6 +210,22 @@ export function UsersPage() {
     localStorage.setItem(VIEW_KEY, next)
   }
 
+  async function removeUser(account: Account) {
+    if (account.id === userId) return
+    if (!(await ask({ title: tx('Eliminar usuario'), body: tx('La cuenta quedará desactivada y no podrá iniciar sesión.'), record: `${account.firstName} ${account.lastName} · ${account.email}`, confirmLabel: tx('Eliminar'), tone: 'danger' }))) return
+    setBusy(true)
+    setError(null)
+    try {
+      await apiClient.deleteJson(`/api/v1/users/${account.id}`)
+      setDetail(null)
+      setToast(tx('Usuario eliminado.'))
+    } catch (caught) {
+      setError(messageOf(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function openDetail(account: Account, source: HTMLElement) {
     remember(source)
     setDetail(account)
@@ -215,13 +237,24 @@ export function UsersPage() {
     setError(null)
     try {
       const body = await apiClient.postJson('/api/v1/users/bulk', { userIds: ids, action, ...extra })
-      if (!isBulk(body)) throw new Error('resultado')
+      if (!isBulk(body))
+  throw new Error('resultado')
       const updated = body.results.filter((item) => item.status === 'updated').length
       const rejected = body.results.filter((item) => item.status === 'rejected')
       const reason = rejected[0]?.message
-      setToast(rejected.length === 0
-        ? `Se actualizaron ${updated} cuentas.`
-        : `Se actualizaron ${updated} cuentas. ${rejected.length} no se pudieron modificar${reason ? `: ${reason}` : '.'}`)
+      if (rejected.length === 0 && action === 'deactivate' && ids.length === 1) {
+        setToast(tx('El usuario fue desactivado correctamente. Su acceso a la plataforma ha sido revocado.'))
+      } else if (rejected.length === 0 && action === 'activate' && ids.length === 1) {
+        setToast(tx('El usuario fue activado correctamente.'))
+      } else if (rejected.length === 0) {
+        setToast(action === 'deactivate'
+          ? tx('{v0} usuarios fueron desactivados correctamente. Su acceso a la plataforma ha sido revocado.', { v0: updated })
+          : tx('Se actualizaron {v0} cuentas.', { v0: updated }))
+      } else if (ids.length === 1) {
+        setToast(reason ?? tx('No se pudo modificar la cuenta.'))
+      } else {
+        setToast(tx('{v0} no se pudieron modificar{v1}', { v0: rejected.length, v1: reason ? `: ${reason}` : '.' }))
+      }
       setSelected(new Set())
       setConfirming(null)
       setRoleOpen(false)
@@ -235,116 +268,113 @@ export function UsersPage() {
   }
 
   const visible = (key: ColumnKey) => view === 'cards' || columns.includes(key)
-
   return (
-    <Workspace title="Plataforma web">
+    <Workspace title={tx('Plataforma web')}>
       <div className="hisp-web-users">
         <div className="page-head">
           <div>
-            <div className="eyebrow">Administración del sistema / Usuarios y permisos</div>
-            <h1>Plataforma web</h1>
-            <p className="lead">Administra las cuentas de acceso, las empresas asociadas, los roles y los permisos de los usuarios de H-ISP.</p>
+            <div className="eyebrow">{tx('Administración del sistema / Usuarios y permisos')}</div>
+            <h1>{tx('Plataforma web')}</h1>
+            <p className="lead">{tx('Gestiona las cuentas de usuario, las empresas asignadas, los roles y los permisos de acceso a la plataforma web.')}</p>
           </div>
-          {canManage ? <button type="button" className="btn primary" onClick={(event) => { remember(event.currentTarget); setRegisterOpen(true) }}>＋ Registrar usuario</button> : null}
+          {canManage ? <button type="button" className="btn primary" onClick={(event) => { remember(event.currentTarget); setRegisterOpen(true) }}>{tx('＋ Registrar usuario')}</button> : null}
         </div>
-        <section className="metrics" aria-label="Indicadores de cuentas">
-          <Metric tone="" label="Usuarios registrados" value={indicators.total} foot="Cuentas creadas en la plataforma" icon={<UsersIcon />} />
-          <Metric tone="green" label="Usuarios activos" value={indicators.active} foot="Con acceso habilitado" icon={<CheckIcon />} />
-          <Metric tone="amber" label="Pendientes de activación" value={indicators.pending} foot="A la espera de activar su cuenta" icon={<ClockIcon />} />
-          <Metric tone="slate" label="Acceso deshabilitado" value={indicators.disabled} foot="Cuentas sin acceso operativo" icon={<BlockIcon />} />
+        <section className="metrics" aria-label={tx('Indicadores de cuentas')}>
+          <Metric tone="" label={tx('Usuarios registrados')} value={indicators.total} foot="Cuentas creadas en la plataforma" icon={<UsersIcon />} />
+          <Metric tone="green" label={tx('Usuarios activos')} value={indicators.active} foot="Con acceso habilitado" icon={<CheckIcon />} />
+          <Metric tone="amber" label={tx('Pendientes de activación')} value={indicators.pending} foot="A la espera de activar su cuenta" icon={<ClockIcon />} />
+          <Metric tone="slate" label={tx('Acceso deshabilitado')} value={indicators.disabled} foot="Cuentas sin acceso operativo" icon={<BlockIcon />} />
         </section>
         <section className="directory">
           <div className="directory-head">
             <div className="directory-title">
               <div>
-                <h2>Directorio de usuarios</h2>
-                <p>Consulta y administra las cuentas de acceso a la plataforma web.</p>
+                <h2>{tx('Directorio de usuarios')}</h2>
+                <p>{tx('Consulta y administra las cuentas de acceso a la plataforma web.')}</p>
               </div>
               <span className="count">{total} usuarios</span>
             </div>
             <div className="toolbar">
               <div className="search">
                 <SearchIcon />
-                <input value={query} placeholder="Buscar por nombre, correo o empresa..." aria-label="Buscar por nombre, correo o empresa" onChange={(event) => setQuery(event.target.value)} />
+                <input value={query} placeholder={tx('Buscar por nombre, correo o empresa...')} aria-label={tx('Buscar por nombre, correo o empresa')} onChange={(event) => setQuery(event.target.value)} />
               </div>
-              <select className="control" aria-label="Empresa" value={companyId} onChange={(event) => changeFilter(() => setCompanyId(event.target.value))}>
-                <option value="">Todas las empresas</option>
+              <select className="control" aria-label={tx('Empresa')} value={companyId} onChange={(event) => changeFilter(() => setCompanyId(event.target.value))}>
+                <option value="">{tx('Todas las empresas')}</option>
                 {companies.map((company) => <option key={company.id} value={company.id}>{company.legalName}</option>)}
               </select>
-              <select className="control" aria-label="Rol" value={role} onChange={(event) => changeFilter(() => setRole(event.target.value))}>
-                <option value="">Todos los roles</option>
+              <select className="control" aria-label={tx('Rol')} value={role} onChange={(event) => changeFilter(() => setRole(event.target.value))}>
+                <option value="">{tx('Todos los roles')}</option>
                 {roles.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
-              <select className="control" aria-label="Estado" value={status} onChange={(event) => changeFilter(() => setStatus(event.target.value))}>
-                <option value="">Todos los estados</option>
-                <option value="active">Activo</option>
-                <option value="pending">Pendiente</option>
-                <option value="inactive">Inactivo</option>
+              <select className="control" aria-label={tx('Estado')} value={status} onChange={(event) => changeFilter(() => setStatus(event.target.value))}>
+                <option value="">{tx('Todos los estados')}</option>
+                <option value="active">{tx('Activo')}</option>
+                <option value="pending">{tx('Pendiente')}</option>
+                <option value="inactive">{tx('Inactivo')}</option>
               </select>
               <div className="column-wrap" ref={columnRef}>
-                <button type="button" className="btn" aria-expanded={columnsOpen} aria-haspopup="true" disabled={view === 'cards'} onClick={() => setColumnsOpen((open) => !open)}>Columnas</button>
+                <button type="button" className="btn" aria-expanded={columnsOpen} aria-haspopup="true" disabled={view === 'cards'} onClick={() => setColumnsOpen((open) => !open)}>{tx('Columnas')}</button>
                 {columnsOpen && view === 'table' ? (
-                  <div className="column-menu" role="group" aria-label="Columnas visibles">
-                    <strong>Columnas visibles</strong>
+                  <div className="column-menu" role="group" aria-label={tx('Columnas visibles')}>
+                    <strong>{tx('Columnas visibles')}</strong>
                     {COLUMNS.map(([key, label]) => (
-                      <label key={key}><input type="checkbox" checked={columns.includes(key)} onChange={() => toggleColumn(key)} /> {label}</label>
+                      <label key={key}><input type="checkbox" checked={columns.includes(key)} onChange={() => toggleColumn(key)} /> {tx(label)}</label>
                     ))}
                   </div>
                 ) : null}
               </div>
-              <div className="view-toggle" role="group" aria-label="Vista del directorio">
-                <button type="button" className={view === 'table' ? 'active' : ''} aria-label="Vista de tabla" aria-pressed={view === 'table'} onClick={() => changeView('table')}><TableIcon /></button>
-                <button type="button" className={view === 'cards' ? 'active' : ''} aria-label="Vista de bloques" aria-pressed={view === 'cards'} onClick={() => changeView('cards')}><GridIcon /></button>
-              </div>
+              <ViewModeToggle listActive={view === 'table'} onList={() => changeView('table')} onBlocks={() => changeView('cards')} />
             </div>
           </div>
           {selected.size > 0 && canManage ? (
             <div className="bulkbar">
               <div className="bulk-left">
                 <span>{selected.size} seleccionados</span>
-                <button type="button" className="linkish" onClick={() => setSelected(new Set())}>Quitar selección</button>
+                <button type="button" className="linkish" onClick={() => setSelected(new Set())}>{tx('Quitar selección')}</button>
               </div>
               <div className="bulk-actions">
-                <button type="button" className="btn soft" disabled={busy} onClick={(event) => { remember(event.currentTarget); setConfirming({ ids: [...selected], activate: true }) }}>Activar</button>
-                <button type="button" className="btn" disabled={busy} onClick={(event) => { remember(event.currentTarget); setConfirming({ ids: [...selected], activate: false }) }}>Desactivar</button>
-                <button type="button" className="btn" disabled={busy} onClick={(event) => { remember(event.currentTarget); setRoleOpen(true) }}>Cambiar rol</button>
+                <button type="button" className="btn soft" disabled={busy} onClick={(event) => { remember(event.currentTarget); setConfirming({ ids: [...selected], activate: true }) }}>{tx('Activar')}</button>
+                <button type="button" className="btn" disabled={busy} onClick={(event) => { remember(event.currentTarget); setConfirming({ ids: [...selected], activate: false }) }}>{tx('Desactivar')}</button>
+                <button type="button" className="btn" disabled={busy} onClick={(event) => { remember(event.currentTarget); setRoleOpen(true) }}>{tx('Cambiar rol')}</button>
               </div>
             </div>
           ) : null}
           {error ? <div className="banner error" role="alert">{error}</div> : null}
           {loading && !directory ? <div className="banner"><div className="skeleton" /></div> : null}
-          {!loading && items.length === 0 ? <div className="empty">No se encontraron usuarios con esos filtros.</div> : null}
+          {!loading && items.length === 0 ? <div className="empty">{tx('No se encontraron usuarios con esos filtros.')}</div> : null}
           {view === 'table' && items.length > 0 ? (
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th className="select-col"><input type="checkbox" aria-label="Seleccionar la página actual" checked={pageIds.length > 0 && selectedOnPage === pageIds.length} ref={(node) => { if (node) node.indeterminate = selectedOnPage > 0 && selectedOnPage < pageIds.length }} onChange={togglePage} /></th>
-                    <th>Usuario</th>
-                    {visible('company') ? <th>Empresa</th> : null}
-                    {visible('role') ? <th>Rol</th> : null}
-                    {visible('status') ? <th>Estado</th> : null}
-                    {visible('activation') ? <th>Activación</th> : null}
-                    {visible('created') ? <th>Registro</th> : null}
-                    {visible('last') ? <th>Último acceso</th> : null}
-                    <th>Acciones</th>
+                    <th className="select-col"><input type="checkbox" aria-label={tx('Seleccionar la página actual')} checked={pageIds.length > 0 && selectedOnPage === pageIds.length} ref={(node) => { if (node) node.indeterminate = selectedOnPage > 0 && selectedOnPage < pageIds.length }} onChange={togglePage} /></th>
+                    <th>{tx('Usuario')}</th>
+                    {visible('company') ? <th>{tx('Empresa')}</th> : null}
+                    {visible('role') ? <th>{tx('Rol')}</th> : null}
+                    {visible('status') ? <th>{tx('Estado')}</th> : null}
+                    {visible('activation') ? <th>{tx('Activación')}</th> : null}
+                    {visible('created') ? <th>{tx('Registro')}</th> : null}
+                    {visible('last') ? <th>{tx('Último acceso')}</th> : null}
+                    <th>{tx('Acciones')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((account) => (
                     <tr key={account.id}>
-                      <td className="select-col"><input type="checkbox" aria-label={`Seleccionar ${account.firstName} ${account.lastName}`} checked={selected.has(account.id)} onChange={() => toggleOne(account.id)} /></td>
+                      <td className="select-col"><input type="checkbox" aria-label={tx('Seleccionar {v0} {v1}', { v0: account.firstName, v1: account.lastName })} checked={selected.has(account.id)} onChange={() => toggleOne(account.id)} /></td>
                       <td><UserIdentity account={account} /></td>
                       {visible('company') ? <td>{companyLabel(account)}</td> : null}
                       {visible('role') ? <td>{roleLabel(account)}</td> : null}
                       {visible('status') ? <td><StatusPill account={account} /></td> : null}
                       {visible('activation') ? <td className="subtle">{activationLabel(account)}</td> : null}
                       {visible('created') ? <td className="subtle">{formatDate(account.createdAt)}</td> : null}
-                      {visible('last') ? <td className="subtle">{account.lastLoginAt ? formatDate(account.lastLoginAt) : 'Sin acceso'}</td> : null}
+                      {visible('last') ? <td className="subtle">{account.lastLoginAt ? formatDate(account.lastLoginAt) : tx('Sin acceso')}</td> : null}
                       <td>
                         <div className="actions">
-                          <button type="button" className="btn icon" aria-label="Ver detalles" title="Ver detalles" onClick={(event) => void openDetail(account, event.currentTarget)}><SearchIcon /></button>
-                          {canManage ? <button type="button" className="btn icon" aria-label="Editar usuario" title="Editar usuario" onClick={(event) => { remember(event.currentTarget); setEditing(account) }}><PencilIcon /></button> : null}
+                          <button type="button" className="btn icon" aria-label={tx('Ver detalles')} title={tx('Ver detalles')} onClick={(event) => void
+  openDetail(account, event.currentTarget)}><SearchIcon /></button>
+                          {canManage ? <button type="button" className="btn icon" aria-label={tx('Editar usuario')} title={tx('Editar usuario')} onClick={(event) => { remember(event.currentTarget); setEditing(account) }}><PencilIcon /></button> : null}
                         </div>
                       </td>
                     </tr>
@@ -358,7 +388,7 @@ export function UsersPage() {
               {items.map((account) => (
                 <article key={account.id} className="user-card">
                   <div className="user-card-top">
-                    <input type="checkbox" aria-label={`Seleccionar ${account.firstName} ${account.lastName}`} checked={selected.has(account.id)} onChange={() => toggleOne(account.id)} />
+                    <input type="checkbox" aria-label={tx('Seleccionar {v0} {v1}', { v0: account.firstName, v1: account.lastName })} checked={selected.has(account.id)} onChange={() => toggleOne(account.id)} />
                     <Avatar account={account} large />
                     <div>
                       <div className="user-name">{account.firstName} {account.lastName}</div>
@@ -366,27 +396,28 @@ export function UsersPage() {
                     </div>
                   </div>
                   <div className="user-card-body">
-                    <Info label="Empresa" value={companyLabel(account)} />
-                    <Info label="Rol" value={roleLabel(account)} />
-                    <Info label="Estado" value={<StatusPill account={account} />} />
-                    <Info label="Último acceso" value={account.lastLoginAt ? formatDate(account.lastLoginAt) : 'Sin acceso'} />
+                    <Info label={tx('Empresa')} value={companyLabel(account)} />
+                    <Info label={tx('Rol')} value={roleLabel(account)} />
+                    <Info label={tx('Estado')} value={<StatusPill account={account} />} />
+                    <Info label={tx('Último acceso')} value={account.lastLoginAt ? formatDate(account.lastLoginAt) : tx('Sin acceso')} />
                   </div>
                   <div className="user-card-actions">
-                    <button type="button" className="btn soft" onClick={(event) => void openDetail(account, event.currentTarget)}>Ver detalles</button>
-                    {canManage ? <button type="button" className="btn" onClick={(event) => { remember(event.currentTarget); setEditing(account) }}>Editar</button> : null}
+                    <button type="button" className="btn soft" onClick={(event) => void
+  openDetail(account, event.currentTarget)}>{tx('Ver detalles')}</button>
+                    {canManage ? <button type="button" className="btn" onClick={(event) => { remember(event.currentTarget); setEditing(account) }}>{tx('Editar')}</button> : null}
                   </div>
                 </article>
               ))}
             </div>
           ) : null}
           <div className="table-footer">
-            <span>Mostrando {from}–{to} de {total} usuarios</span>
+            <span>{tx('Mostrando')} {from}–{to} de {total} usuarios</span>
             <div className="pagination">
-              <button type="button" aria-label="Página anterior" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
+              <button type="button" aria-label={tx('Página anterior')} disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
               {Array.from({ length: pageCount }, (_, index) => (
                 <button type="button" key={index} className={index === safePage ? 'current' : ''} aria-current={index === safePage ? 'page' : undefined} onClick={() => setPage(index)}>{index + 1}</button>
               ))}
-              <button type="button" aria-label="Página siguiente" disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>›</button>
+              <button type="button" aria-label={tx('Página siguiente')} disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>›</button>
             </div>
           </div>
         </section>
@@ -401,7 +432,10 @@ export function UsersPage() {
             onClose={() => { setDetail(null); restoreFocus() }}
             onEdit={() => setEditing(detail)}
             onToggle={(activate) => setConfirming({ ids: [detail.id], activate })}
-            onResend={() => void resend(detail.id, setToast, setError)}
+            onResend={() => void
+  resend(detail.id, setToast, setError)}
+            onDelete={() => void
+  removeUser(detail)}
           />
         ) : null}
         {registerOpen ? (
@@ -435,7 +469,8 @@ export function UsersPage() {
             count={confirming.ids.length}
             busy={busy}
             onCancel={() => { setConfirming(null); restoreFocus() }}
-            onConfirm={() => void runBulk(confirming.activate ? 'activate' : 'deactivate', confirming.ids)}
+            onConfirm={() => void
+  runBulk(confirming.activate ? 'activate' : 'deactivate', confirming.ids)}
           />
         ) : null}
         {roleOpen ? (
@@ -445,10 +480,12 @@ export function UsersPage() {
             roles={roles}
             busy={busy}
             onCancel={() => { setRoleOpen(false); restoreFocus() }}
-            onConfirm={(extra) => void runBulk('assign_role', [...selected], extra)}
+            onConfirm={(extra) => void
+  runBulk('assign_role', [...selected], extra)}
           />
         ) : null}
         {toast ? <div className="toast" role="status">{toast}</div> : null}
+        {dialog}
       </div>
     </Workspace>
   )
@@ -456,17 +493,17 @@ export function UsersPage() {
 
 function ConfirmModal({ activate, count, busy, onCancel, onConfirm }: { activate: boolean; count: number; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
   return (
-    <div className="modal-backdrop">
-      <div className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-        <div className="modal-head"><div><h3 id="confirm-title">{activate ? 'Activar cuentas' : 'Desactivar cuentas'}</h3><p>{count} {count === 1 ? 'cuenta seleccionada' : 'cuentas seleccionadas'}.</p></div></div>
+    <div className="modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !busy) onCancel() }}>
+      <div className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(event) => event.stopPropagation()}>
+        <div className="modal-head"><div><h3 id="confirm-title">{activate ? tx('Activar cuentas') : tx('Desactivar cuentas')}</h3><p>{count} {count === 1 ? 'cuenta seleccionada' : 'cuentas seleccionadas'}.</p></div></div>
         <div className="modal-body">
           <p className="hint">{activate
-            ? 'Solo se activan las cuentas que ya completaron la invitación. Una cuenta pendiente debe aceptar el correo.'
-            : 'La desactivación revoca las sesiones abiertas y bloquea el ingreso. No se puede desactivar la propia cuenta ni el último administrador activo.'}</p>
+            ? tx('Solo se activan las cuentas que ya completaron la invitación. Una cuenta pendiente debe aceptar el correo.')
+            : tx('La desactivación revoca las sesiones abiertas y bloquea el ingreso. No se puede desactivar la propia cuenta ni el último administrador activo.')}</p>
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
-          <button type="button" className={activate ? 'btn primary' : 'btn danger'} disabled={busy} onClick={onConfirm}>{activate ? 'Activar' : 'Desactivar'}</button>
+          <button type="button" className="btn" onClick={onCancel}>{tx('Cancelar')}</button>
+          <button type="button" className={activate ? 'btn primary' : 'btn danger'} disabled={busy} onClick={onConfirm}>{activate ? tx('Activar') : tx('Desactivar')}</button>
         </div>
       </div>
     </div>
@@ -486,22 +523,22 @@ function RoleModal({ count, companies, roles, busy, onCancel, onConfirm }: {
   const [roleCode, setRoleCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   return (
-    <div className="modal-backdrop">
-      <form className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="role-title" onSubmit={(event) => {
+    <div className="modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !busy) onCancel() }}>
+      <form className="modal narrow" role="dialog" aria-modal="true" aria-labelledby="role-title" onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
         event.preventDefault()
-        if (!companyId || !roleCode) { setError('Selecciona la empresa y el rol.'); return }
+        if (!companyId || !roleCode) { setError(tx('Selecciona la empresa y el rol.')); return }
         onConfirm({ companyId, roleCode })
       }}>
-        <div className="modal-head"><div><h3 id="role-title">Cambiar rol</h3><p>{count} {count === 1 ? 'cuenta recibirá' : 'cuentas recibirán'} el rol en la empresa indicada.</p></div></div>
+        <div className="modal-head"><div><h3 id="role-title">{tx('Cambiar rol')}</h3><p>{count} {count === 1 ? tx('cuenta recibirá') : tx('cuentas recibirán')} {'el rol en la empresa indicada.'}</p></div></div>
         <div className="modal-body">
-          <SelectField label="Empresa" required value={companyId} onChange={setCompanyId} options={activeCompanies.map((item) => ({ value: item.id, label: item.legalName }))} placeholder="Seleccionar empresa" />
-          <SelectField label="Rol destino" required value={roleCode} onChange={setRoleCode} options={roles.map((item) => ({ value: item.code, label: item.name }))} placeholder="Seleccionar rol" />
-          <p className="hint">El cambio reemplaza el rol de ese ámbito. No puede modificar su propio rol ni retirar al último administrador general activo.</p>
+          <SelectField label={tx('Empresa')} required value={companyId} onChange={setCompanyId} options={activeCompanies.map((item) => ({ value: item.id, label: item.legalName }))} placeholder={tx('Seleccionar empresa')} />
+          <SelectField label={tx('Rol destino')} required value={roleCode} onChange={setRoleCode} options={roles.map((item) => ({ value: item.code, label: item.name }))} placeholder={tx('Seleccionar rol')} />
+          <p className="hint">{tx('El cambio reemplaza el rol de ese ámbito. No puede modificar su propio rol ni retirar al último administrador general activo.')}</p>
           {error ? <p className="field-error" role="alert">{error}</p> : null}
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy}>Confirmar</button>
+          <button type="button" className="btn" onClick={onCancel}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{tx('Confirmar')}</button>
         </div>
       </form>
     </div>
@@ -537,7 +574,7 @@ function Avatar({ account, large = false }: { account: Account; large?: boolean 
 
 function StatusPill({ account }: { account: Account }) {
   const tone = visualStatus(account)
-  const label = tone === 'pending' ? 'Pendiente' : tone === 'inactive' ? 'Inactivo' : 'Activo'
+  const label = tone === 'pending' ? tx('Pendiente') : tone === 'inactive' ? tx('Inactivo') : tx('Activo')
   return <span className={`pill ${tone}`}>{label}</span>
 }
 
@@ -567,12 +604,6 @@ function SelectField({ label, value, onChange, options, placeholder, required = 
 function SearchIcon() {
   return <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 16l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
 }
-function TableIcon() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-}
-function GridIcon() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="14" y="4" width="6" height="6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="4" y="14" width="6" height="6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="14" y="14" width="6" height="6" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-}
 function UsersIcon() {
   return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M4 18c.6-2.4 2.4-3.5 5-3.5s4.4 1.1 5 3.5M16 8.2a2.4 2.4 0 0 1 0 4.2M17 14.6c1.8.4 3 1.5 3.4 3.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
 }
@@ -590,20 +621,25 @@ function PencilIcon() {
 }
 
 function visualStatus(account: Account): VisualStatus {
-  if (account.accountStatus === 'PENDING_ACTIVATION') return 'pending'
-  if (account.accountStatus === 'INACTIVE' || !account.isActive) return 'inactive'
+  if (account.accountStatus === 'PENDING_ACTIVATION')
+  return 'pending'
+  if (account.accountStatus === 'INACTIVE' || !account.isActive)
+  return 'inactive'
   return 'active'
 }
 
 function activationLabel(account: Account): string {
-  if (account.accountStatus === 'PENDING_ACTIVATION') return 'Correo pendiente'
-  if (account.activatedAt || account.accountStatus === 'ACTIVE') return 'Correo activado'
-  return 'Sin activación de correo'
+  if (account.accountStatus === 'PENDING_ACTIVATION')
+  return tx('Correo pendiente')
+  if (account.activatedAt || account.accountStatus === 'ACTIVE')
+  return tx('Correo activado')
+  return tx('Sin activación de correo')
 }
 
 function companyLabel(account: Account): string {
   const primary = account.companies.find((item) => item.isDefault) ?? account.companies[0]
-  if (!primary) return 'Sin empresa'
+  if (!primary)
+  return tx('Sin empresa')
   const extra = account.companies.length - 1
   return extra > 0 ? `${primary.legalName} +${extra}` : primary.legalName
 }
@@ -611,20 +647,22 @@ function companyLabel(account: Account): string {
 function roleLabel(account: Account): string {
   const general = account.roles.find((item) => item.companyId === null)
   const primary = general ?? account.roles[0]
-  if (!primary) return 'Sin rol'
+  if (!primary)
+  return tx('Sin rol')
   const extra = account.roles.length - 1
   return extra > 0 ? `${primary.name} +${extra}` : primary.name
 }
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? 'Sin registro' : new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'America/Lima' }).format(date)
+  return Number.isNaN(date.getTime()) ? tx('Sin registro') : new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: platformTimeZone() }).format(date)
 }
 
 function readColumns(): ColumnKey[] {
   try {
     const stored = JSON.parse(localStorage.getItem(COLUMN_KEY) ?? '') as unknown
-    if (!Array.isArray(stored)) return COLUMNS.map(([key]) => key)
+    if (!Array.isArray(stored))
+  return COLUMNS.map(([key]) => key)
     const valid = stored.filter((item): item is ColumnKey => typeof item === 'string' && COLUMNS.some(([key]) => key === item))
     return valid.length > 0 ? valid : COLUMNS.map(([key]) => key)
   } catch {
@@ -635,14 +673,14 @@ function readColumns(): ColumnKey[] {
 async function resend(userId: string, setToast: (value: string) => void, setError: (value: string) => void) {
   try {
     await apiClient.postJson(`/api/v1/users/${userId}/invitation`, {})
-    setToast('Se reenvió la invitación de activación.')
+    setToast(tx('Se reenvió la invitación de activación.'))
   } catch (caught) {
     setError(messageOf(caught))
   }
 }
 
 function messageOf(caught: unknown): string {
-  return caught instanceof ApiError ? caught.message : 'No se pudo completar la operación.'
+  return caught instanceof ApiError ? caught.message : tx('No se pudo completar la operación.')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

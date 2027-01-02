@@ -13,9 +13,11 @@ El CI existente no cambia y sigue en `ubuntu-latest`. El despliegue no corre en 
 3. Evita despliegues simultáneos con `concurrency`.
 4. El runner `crm-isn-deploy`, con etiquetas `self-hosted`, `linux`, `x64` y `hisp-production`, toma el job.
 5. Se comprueba que el directorio de trabajo sea `/opt/h-isp-enterprise` y que exista `.env`, sin mostrar su contenido.
-6. Se ejecuta `bash /opt/h-isp-enterprise/infrastructure/deploy/vps-deploy.sh`.
+6. Si `WHATSAPP_SERVICE_TOKEN` no existe o tiene menos de 16 caracteres, el servidor genera uno y lo guarda en `.env`. El valor no se imprime.
+7. Se crea una copia de PostgreSQL y de `var` en `/opt/h-isp-enterprise/backups` antes de migrar.
+8. Se ejecuta `bash /opt/h-isp-enterprise/infrastructure/deploy/vps-deploy.sh`.
 
-El script actualiza el código con `git pull --ff-only origin main`, valida Compose, reconstruye los servicios y deja que el servicio `migrate` ejecute `prisma migrate deploy` una sola vez. Después comprueba healthchecks, PostgreSQL, Redis, la API y el frontend.
+El script vuelve a respaldar, actualiza el código con `git pull --ff-only origin main`, valida Compose, reconstruye los servicios y deja que el servicio `migrate` ejecute `prisma migrate deploy` una sola vez. Después comprueba healthchecks de PostgreSQL, Redis, API, worker, WhatsApp y el frontend.
 
 No se copian secretos desde GitHub, no se imprime `.env` y no se eliminan volúmenes.
 

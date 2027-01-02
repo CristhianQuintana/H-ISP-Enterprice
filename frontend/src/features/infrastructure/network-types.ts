@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 export type OperationalStatus = 'ACTIVE' | 'WARNING' | 'INACTIVE' | 'IMPLEMENTING' | string
 export type NodeType = 'PRIMARY' | 'DISTRIBUTION' | 'ACCESS' | string
 
@@ -83,19 +84,28 @@ export interface NetworkNodesSummary {
 }
 
 export function statusLabel(status: OperationalStatus | null | undefined): string | null {
-  if (!status) return null
-  if (status === 'ACTIVE') return 'Operativo'
-  if (status === 'WARNING') return 'Alerta'
-  if (status === 'INACTIVE') return 'Inactivo'
-  if (status === 'IMPLEMENTING' || status === 'PENDING') return 'En implementación'
+  if (!status)
+  return null
+  if (status === 'ACTIVE')
+  return tx('Operativo')
+  if (status === 'WARNING')
+  return tx('Alerta')
+  if (status === 'INACTIVE')
+  return tx('Inactivo')
+  if (status === 'IMPLEMENTING' || status === 'PENDING')
+  return tx('En implementación')
   return status
 }
 
 export function statusTone(status: OperationalStatus | null | undefined): 'ok' | 'warn' | 'off' | 'pending' | null {
-  if (!status) return null
-  if (status === 'ACTIVE') return 'ok'
-  if (status === 'WARNING') return 'warn'
-  if (status === 'INACTIVE') return 'off'
+  if (!status)
+  return null
+  if (status === 'ACTIVE')
+  return 'ok'
+  if (status === 'WARNING')
+  return 'warn'
+  if (status === 'INACTIVE')
+  return 'off'
   return 'pending'
 }
 
@@ -104,10 +114,13 @@ export function nodeTitle(node: Pick<NetworkNodeItem, 'code' | 'name'>): string 
 }
 
 export function feeLabel(node: Pick<NetworkNodeItem, 'economicCondition' | 'paymentSummary' | 'amount' | 'currency' | 'periodicity'>): string {
-  if (node.economicCondition) return node.economicCondition
-  if (node.paymentSummary) return node.paymentSummary
-  if (node.amount == null) return '—'
-  const prefix = node.currency === 'USD' ? 'US$' : 'S/'
+  if (node.economicCondition)
+  return node.economicCondition
+  if (node.paymentSummary)
+  return node.paymentSummary
+  if (node.amount == null)
+  return '—'
+  const prefix = node.currency === 'USD' ? tx('US$') : 'S/'
   const period =
     node.periodicity === 'MONTHLY'
       ? ' / mes'
@@ -116,7 +129,7 @@ export function feeLabel(node: Pick<NetworkNodeItem, 'economicCondition' | 'paym
         : node.periodicity === 'SEMIANNUAL'
           ? ' / semestre'
           : node.periodicity === 'ONE_TIME'
-            ? ' (único)'
+            ? tx(' (único)')
             : ''
   return `${prefix} ${node.amount.toFixed(2)}${period}`
 }

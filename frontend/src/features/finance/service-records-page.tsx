@@ -4,6 +4,7 @@ import { ApiError } from '../../services/api/api-error.ts'
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 import { ServiceExportModal } from './service-export-modal.tsx'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
 import {
   DOCUMENT_TYPES,
   PAYMENT_METHODS,
@@ -18,6 +19,7 @@ import {
   type FieldErrors,
 } from './service-record-rules.ts'
 import './service-records.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 interface SupplierHit {
   id: string
@@ -100,9 +102,11 @@ const BLANK = {
 }
 
 function formatDate(value: string | null | undefined) {
-  if (!value) return '—'
+  if (!value)
+  return '—'
   const [y, m, d] = value.slice(0, 10).split('-')
-  if (!y || !m || !d) return value
+  if (!y || !m || !d)
+  return value
   return `${d}/${m}/${y}`
 }
 
@@ -114,7 +118,8 @@ function providerLabel(row: ServiceRecord) {
   return row.supplier?.name?.trim() || '—'
 }
 
-export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?: boolean }) {
+export function ServiceRecordsPage({ embedded = false }: { embedded?: boolean }) {
+  const { ask, dialog } = useConfirmDialog()
   const { load } = useSession()
   const session = load.phase === 'ready' ? load.session : null
   const companies = session?.companies ?? []
@@ -195,7 +200,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
       setTotal(typeof list.pagination?.total === 'number' ? list.pagination.total : 0)
       if (summaryBody && typeof summaryBody === 'object') setSummary(summaryBody as Summary)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar el registro de servicios.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el registro de servicios.'))
       setRows([])
     } finally {
       setLoading(false)
@@ -203,13 +208,15 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
   }
 
   useEffect(() => {
-    void reload()
+    void
+  reload()
   }, [])
 
   useEffect(() => {
     if (searchDebounce.current) window.clearTimeout(searchDebounce.current)
     searchDebounce.current = window.setTimeout(() => {
-      void reload(q, companyFilter, statusFilter)
+      void
+  reload(q, companyFilter, statusFilter)
     }, 280)
     return () => {
       if (searchDebounce.current) window.clearTimeout(searchDebounce.current)
@@ -244,7 +251,8 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
     setProviderLoading(true)
     setProviderSearchError(null)
     debounceRef.current = window.setTimeout(() => {
-      void apiClient
+      void
+  apiClient
         .getJson(`/api/v1/company-service-records/suppliers?companyId=${form.companyId}&q=${encodeURIComponent(providerQuery.trim())}`)
         .then((body) => {
           setProviderHits(Array.isArray(body) ? body.filter((row): row is SupplierHit => Boolean(row && typeof row === 'object' && typeof (row as SupplierHit).id === 'string')) : [])
@@ -298,9 +306,9 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
     return Boolean(selectedProvider || lookupResult || externalNumber || providerQuery)
   }
 
-  function switchMode(next: ProviderMode) {
+  async function switchMode(next: ProviderMode) {
     if (next === providerMode) return
-    if (hasProviderData() && !window.confirm('Al cambiar de modalidad se limpiarán los datos del proveedor seleccionado. ¿Deseas continuar?')) return
+    if (hasProviderData() && !(await ask({ title: tx('Cambiar modalidad'), body: tx('Al cambiar de modalidad se limpiarán los datos del proveedor seleccionado. ¿Deseas continuar?'), confirmLabel: tx('Continuar') }))) return
     setProviderMode(next)
     resetProviderState()
     setFieldErrors((current) => {
@@ -328,7 +336,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
   }
 
   async function lookupExternal() {
-    const typeIssue = !externalType ? 'Selecciona una opción de la lista.' : ''
+    const typeIssue = !externalType ? tx('Selecciona una opción de la lista.') : ''
     const numberIssue = documentError(externalType, externalNumber)
     setFieldErrors((current) => ({ ...current, externalType: typeIssue, externalNumber: numberIssue }))
     if (typeIssue || numberIssue || lookupBusy || !form.companyId) {
@@ -351,7 +359,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
       }
       setLookupResult(body)
     } catch (caught) {
-      setLookupError(caught instanceof ApiError ? caught.message : 'No se pudo consultar el servicio. Intenta nuevamente')
+      setLookupError(caught instanceof ApiError ? caught.message : tx('No se pudo consultar el servicio. Intenta nuevamente'))
     } finally {
       setLookupBusy(false)
     }
@@ -363,7 +371,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
       if (!values.companyId) next.companyId = 'Este campo es obligatorio.'
       if (providerMode === 'REGISTERED' && !selectedProvider) next.provider = 'Selecciona un proveedor registrado o confirma los datos del proveedor externo.'
       if (providerMode === 'EXTERNAL') {
-        next.externalType = !externalType ? 'Selecciona una opción de la lista.' : ''
+        next.externalType = !externalType ? tx('Selecciona una opción de la lista.') : ''
         next.externalNumber = documentError(externalType, externalNumber)
         if (!externalConfirmed) next.provider = 'Selecciona un proveedor registrado o confirma los datos del proveedor externo.'
       }
@@ -425,7 +433,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
       setView('list')
       await reload()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo guardar el registro.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar el registro.'))
     } finally {
       setBusy(false)
     }
@@ -492,7 +500,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
       setEditing(false)
       await reload()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo guardar los cambios.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar los cambios.'))
     } finally {
       setBusy(false)
     }
@@ -500,14 +508,14 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
 
   async function removeSelected() {
     if (!selected || busy) return
-    if (!window.confirm(`¿Eliminar el registro «${selected.serviceDescription}»?`)) return
+    if (!(await ask({ title: tx('Eliminar registro'), body: tx('Se eliminará el registro seleccionado. Esta acción no se puede deshacer.'), confirmLabel: tx('Eliminar'), tone: 'danger', record: selected.serviceDescription }))) return
     setBusy(true)
     try {
       await apiClient.deleteJson(`/api/v1/company-service-records/${selected.id}`)
       closeDrawer()
       await reload()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo eliminar el registro.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo eliminar el registro.'))
     } finally {
       setBusy(false)
     }
@@ -515,29 +523,28 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
 
   const progress = requiredDone.total ? Math.round((requiredDone.done / requiredDone.total) * 100) : 0
   const emptyMessage = total === 0 && !q && !statusFilter
-    ? { title: 'Aún no hay registros disponibles', text: 'Cuando registres un servicio, aparecerá aquí. Desde cada fila podrás abrir su ficha, consultar la información, editarla o eliminarla según tus permisos.' }
-    : { title: 'No se encontraron coincidencias', text: 'Modifica los criterios de búsqueda o los filtros aplicados.' }
+    ? { title: tx('Aún no hay registros disponibles'), text: tx('Cuando registres un servicio, aparecerá aquí. Desde cada fila podrás abrir su ficha, consultar la información, editarla o eliminarla según tus permisos.') }
+    : { title: tx('No se encontraron coincidencias'), text: tx('Modifica los criterios de búsqueda o los filtros aplicados.') }
 
-  return (
-    <Workspace title={view === 'form' ? 'Registrar servicio' : 'Servicios y planes'}>
+  const page = (
       <div className="hisp-srec mx-auto w-full max-w-[1550px]">
         {view === 'list' ? (
           <>
             <div className="list-pagehead">
               <div>
-                <div className="eyebrow-light">GESTIÓN ADMINISTRATIVA · CONTROL DE OBLIGACIONES</div>
-                <h1>Registro de servicios</h1>
-                <p>Administra los servicios contratados, sus comprobantes, vencimientos y pagos desde un solo lugar.</p>
+                <div className="eyebrow-light">{tx('GESTIÓN ADMINISTRATIVA · CONTROL DE OBLIGACIONES')}</div>
+                <h1>{tx('Registro de servicios')}</h1>
+                <p>{tx('Administra los servicios contratados, sus comprobantes, vencimientos y pagos desde un solo lugar.')}</p>
               </div>
               <div className="heading-actions">
                 <button ref={exportRef} type="button" className="btn export-btn" onClick={() => setExportOpen(true)}>
                   <DownloadGlyph />
-                  Exportar
+                  {tx('Exportar')}
                 </button>
                 {canManage ? (
                   <button type="button" className="btn primary list-create" onClick={openForm}>
                     <span className="plus">＋</span>
-                    <span>Registrar servicio</span>
+                    <span>{tx('Registrar servicio')}</span>
                   </button>
                 ) : null}
               </div>
@@ -547,29 +554,29 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
             <section className="card list-dashboard">
               <div className="dashboard-heading">
                 <div>
-                  <span className="section-kicker">RESUMEN GENERAL</span>
-                  <h2>Estado de los registros</h2>
-                  <p>Indicadores del registro histórico y seguimiento de pagos.</p>
+                  <span className="section-kicker">{tx('RESUMEN GENERAL')}</span>
+                  <h2>{tx('Estado de los registros')}</h2>
+                  <p>{tx('Indicadores del registro histórico y seguimiento de pagos.')}</p>
                 </div>
               </div>
               <div className="statrow">
                 <article className="stat stat-total">
-                  <div className="stat-top"><span className="stat-icon">▤</span><span className="stat-caption">HISTÓRICO</span></div>
+                  <div className="stat-top"><span className="stat-icon">▤</span><span className="stat-caption">{tx('HISTÓRICO')}</span></div>
                   <b>{summary && summary.historicalImported > 0 ? summary.historicalImported : '—'}</b>
-                  <span>Registros históricos importados</span>
-                  <small>La migración del Excel se realiza como proceso validado aparte</small>
+                  <span>{tx('Registros históricos importados')}</span>
+                  <small>{tx('La migración del Excel se realiza como proceso validado aparte')}</small>
                 </article>
                 <article className="stat stat-pending">
-                  <div className="stat-top"><span className="stat-icon">◷</span><span className="stat-caption">SEGUIMIENTO</span></div>
+                  <div className="stat-top"><span className="stat-icon">◷</span><span className="stat-caption">{'SEGUIMIENTO'}</span></div>
                   <b>{summary ? summary.pendingPayment : '—'}</b>
-                  <span>Pendientes de pago</span>
-                  <small>Sin fecha de pago confirmada</small>
+                  <span>{tx('Pendientes de pago')}</span>
+                  <small>{tx('Sin fecha de pago confirmada')}</small>
                 </article>
                 <article className="stat stat-paid">
-                  <div className="stat-top"><span className="stat-icon">✓</span><span className="stat-caption">CUMPLIMIENTO</span></div>
+                  <div className="stat-top"><span className="stat-icon">✓</span><span className="stat-caption">{'CUMPLIMIENTO'}</span></div>
                   <b>{summary ? summary.paidInPeriod : '—'}</b>
-                  <span>Pagados en el periodo</span>
-                  <small>{summary?.periodLabel ? `Periodo ${summary.periodLabel}` : 'Mes calendario actual'}</small>
+                  <span>{tx('Pagados en el periodo')}</span>
+                  <small>{summary?.periodLabel ? tx('Periodo {v0}', { v0: summary.periodLabel }) : tx('Mes calendario actual')}</small>
                 </article>
               </div>
 
@@ -577,9 +584,9 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
 
               <div className="table-toolbar-head">
                 <div>
-                  <span className="section-kicker">CONSULTA Y SEGUIMIENTO</span>
-                  <h2>Registros de servicios</h2>
-                  <p>Busca, filtra y consulta los servicios registrados.</p>
+                  <span className="section-kicker">{tx('CONSULTA Y SEGUIMIENTO')}</span>
+                  <h2>{tx('Registros de servicios')}</h2>
+                  <p>{tx('Busca, filtra y consulta los servicios registrados.')}</p>
                 </div>
                 <div className="result-count"><strong>{total}</strong><span>registros</span></div>
               </div>
@@ -587,32 +594,32 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
               <div className="filters list-filters">
                 <label className="searchbox">
                   <span>⌕</span>
-                  <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Buscar por proveedor, servicio o comprobante" aria-label="Buscar registros" />
+                  <input value={q} onChange={(event) => setQ(event.target.value)} placeholder={tx('Buscar por proveedor, servicio o comprobante')} aria-label={tx('Buscar registros')} />
                 </label>
                 <label className="filter-select">
-                  <span>Empresa</span>
+                  <span>{tx('Empresa')}</span>
                   <select value={companyFilter} onChange={(event) => setCompanyFilter(event.target.value)}>
-                    <option value="">Todas las empresas</option>
+                    <option value="">{tx('Todas las empresas')}</option>
                     {companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.legalName}</option>)}
                   </select>
                 </label>
                 <label className="filter-select">
-                  <span>Estado de pago</span>
+                  <span>{tx('Estado de pago')}</span>
                   <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                    <option value="">Todos los estados</option>
-                    <option value="PENDING">Pendiente</option>
-                    <option value="PAID">Pagado</option>
+                    <option value="">{tx('Todos los estados')}</option>
+                    <option value="PENDING">{tx('Pendiente')}</option>
+                    <option value="PAID">{tx('Pagado')}</option>
                   </select>
                 </label>
                 <div className="column-menu-wrap" ref={columnWrapRef}>
                   <button type="button" className="column-menu-button" aria-expanded={columnMenuOpen} onClick={() => setColumnMenuOpen((open) => !open)}>
-                    ☷ &nbsp; Columnas <span>{visibleColumns.length}/9</span>
+                    {tx('☷ &nbsp; Columnas')} <span>{visibleColumns.length}/9</span>
                   </button>
                   {columnMenuOpen ? (
                     <div className="column-menu open">
                       <div className="column-menu-head">
-                        <strong>Columnas visibles</strong>
-                        <button type="button" onClick={() => setVisibleColumns(COLUMNS.map(([key]) => key))}>Restablecer</button>
+                        <strong>{tx('Columnas visibles')}</strong>
+                        <button type="button" onClick={() => setVisibleColumns(COLUMNS.map(([key]) => key))}>{tx('Restablecer')}</button>
                       </div>
                       {COLUMNS.map(([key, label]) => (
                         <label key={key} className="column-option">
@@ -628,7 +635,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                           <span>{label}</span>
                         </label>
                       ))}
-                      <div className="column-menu-foot">Selecciona qué información mostrar en la tabla.</div>
+                      <div className="column-menu-foot">{tx('Selecciona qué información mostrar en la tabla.')}</div>
                     </div>
                   ) : null}
                 </div>
@@ -638,27 +645,27 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
 
               <div className="tablewrap list-tablewrap">
                 <div className="table-caption">
-                  <span>DETALLE DE SERVICIOS</span>
-                  <span className="column-count">{visibleColumns.length} columnas visibles · Desliza horizontalmente para ver más</span>
+                  <span>{tx('DETALLE DE SERVICIOS')}</span>
+                  <span className="column-count">{visibleColumns.length} {tx('columnas visibles · Desliza horizontalmente para ver más')}</span>
                 </div>
                 <div className="table-scroll">
                   <table>
                     <thead>
                       <tr>
                         {COLUMNS.map(([key, label]) => visibleColumns.includes(key) ? <th key={key}>{label}</th> : null)}
-                        <th>Detalle</th>
+                        <th>{tx('Detalle')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {loading ? (
-                        <tr><td colSpan={visibleColumns.length + 1} className="empty-state"><strong>Cargando registros…</strong></td></tr>
+                        <tr><td colSpan={visibleColumns.length + 1} className="empty-state"><strong>{tx('Cargando registros…')}</strong></td></tr>
                       ) : rows.length === 0 ? (
                         <tr>
                           <td colSpan={visibleColumns.length + 1} className="empty-state">
                             <div className="empty-illustration"><div className="empty-icon">▤</div></div>
                             <strong>{emptyMessage.title}</strong>
                             <span>{emptyMessage.text}</span>
-                            <small>Los registros históricos del Excel se incorporarán mediante una migración validada.</small>
+                            <small>{tx('Los registros históricos del Excel se incorporarán mediante una migración validada.')}</small>
                           </td>
                         </tr>
                       ) : rows.map((row) => (
@@ -667,7 +674,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                             <td>
                               <span className="row-main">{providerLabel(row)}</span>
                               <small className="row-sub">
-                                {row.providerType === 'EXTERNAL' ? 'Proveedor externo' : 'Proveedor registrado'}
+                                {row.providerType === 'EXTERNAL' ? tx('Proveedor externo') : tx('Proveedor registrado')}
                                 {row.supplier?.documentNumber ? ` · ${row.supplier.documentType || 'Doc.'} ${row.supplier.documentNumber}` : ''}
                               </small>
                             </td>
@@ -675,7 +682,7 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                           {visibleColumns.includes('service') ? (
                             <td>
                               <span className="row-main">{row.serviceDescription}</span>
-                              <small className="row-sub">{row.modelReference || 'Servicio contratado'}</small>
+                              <small className="row-sub">{row.modelReference || tx('Servicio contratado')}</small>
                             </td>
                           ) : null}
                           {visibleColumns.includes('document') ? <td>{row.documentNumber || row.documentType || '—'}</td> : null}
@@ -687,12 +694,12 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                           {visibleColumns.includes('status') ? (
                             <td>
                               <span className={`status-pill ${row.paymentStatus === 'PAID' ? 'status-paid' : 'status-pending'}`}>
-                                {row.paymentStatus === 'PAID' ? 'Pagado' : 'Pendiente'}
+                                {row.paymentStatus === 'PAID' ? tx('Pagado') : tx('Pendiente')}
                               </span>
                             </td>
                           ) : null}
                           <td>
-                            <button type="button" className="row-action" aria-label="Ver detalle" onClick={(event) => { event.stopPropagation(); openRecord(row) }}>⋯</button>
+                            <button type="button" className="row-action" aria-label={tx('Ver detalle')} onClick={(event) => { event.stopPropagation(); openRecord(row) }}>⋯</button>
                           </td>
                         </tr>
                       ))}
@@ -701,102 +708,105 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                 </div>
               </div>
               <div className="table-foot">
-                <span><i /> Vista conectada a registros del sistema</span>
-                <span>Migración histórica pendiente de conciliación</span>
+                <span><i /> {tx('Vista conectada a registros del sistema')}</span>
+                <span>{tx('Migración histórica pendiente de conciliación')}</span>
               </div>
             </section>
           </>
         ) : (
           <>
-            <button type="button" className="back" onClick={closeForm}>← Volver al registro de servicios</button>
+            <button type="button" className="back" onClick={closeForm}>{tx('← Volver al registro de servicios')}</button>
             <div className="pagehead">
               <div>
-                <h1>Registrar servicio</h1>
-                <p>Complete la ficha del servicio contratado, su comprobante y la información de pago.</p>
+                <h1>{tx('Registrar servicio')}</h1>
+                <p>{tx('Complete la ficha del servicio contratado, su comprobante y la información de pago.')}</p>
               </div>
-              <span className="draft">NUEVO REGISTRO</span>
+              <span className="draft">{tx('NUEVO REGISTRO')}</span>
             </div>
             <section className="workflow">
               <div className="workflow-intro">
                 <div>
-                  <span className="eyebrow">GESTIÓN ADMINISTRATIVA</span>
-                  <h2>Información del servicio contratado</h2>
-                  <p>Registra los datos del proveedor, el servicio, los vencimientos y los pagos.</p>
+                  <span className="eyebrow">{tx('GESTIÓN ADMINISTRATIVA')}</span>
+                  <h2>{tx('Información del servicio contratado')}</h2>
+                  <p>{tx('Registra los datos del proveedor, el servicio, los vencimientos y los pagos.')}</p>
                 </div>
-                <div className="workflow-mark"><span>H</span><small>H-ISP<br />Gestión administrativa</small></div>
+                <div className="workflow-mark"><span>H</span><small>{tx('Gestión')}<br />administrativa</small></div>
               </div>
               <div className="progress">
                 <div className="progress-track"><span className="progress-fill" style={{ width: `${progress}%` }} /></div>
                 <div className="progress-meta">
-                  <strong>{progress}% completado</strong>
-                  <span>{requiredDone.done} de {requiredDone.total} campos obligatorios</span>
+                  <strong>{progress}{'% completado'}</strong>
+                  <span>{requiredDone.done} de {requiredDone.total} {'campos obligatorios'}</span>
                 </div>
               </div>
             </section>
 
-            <form ref={formRef} className="card" onSubmit={(event) => void saveForm(event)} noValidate>
+            <form ref={formRef} className="card" onSubmit={(event) => void
+  saveForm(event)} noValidate>
               <div className="formtop">
                 <div>
-                  <h2>Ficha del servicio</h2>
-                  <p>Los campos obligatorios están identificados con asterisco.</p>
+                  <h2>{tx('Ficha del servicio')}</h2>
+                  <p>{tx('Los campos obligatorios están identificados con asterisco.')}</p>
                 </div>
-                <span><b style={{ color: '#187a60' }}>●</b> Obligatorio · Los campos opcionales están identificados</span>
+                <span><b style={{ color: '#187a60' }}>●</b> {tx('Obligatorio · Los campos opcionales están identificados')}</span>
               </div>
               <div className="formbody">
                 {error ? <p className="banner-error" role="alert">{error}</p> : null}
                 <section className="section">
-                  <div className="sectionhead"><span className="step">01</span><div><h3>Proveedor del servicio</h3><p>Selecciona un proveedor registrado o consulta un proveedor externo por RUC o DNI.</p></div><div className="sectionline" /></div>
+                  <div className="sectionhead"><span className="step">01</span><div><h3>{tx('Proveedor del servicio')}</h3><p>{tx('Selecciona un proveedor registrado o consulta un proveedor externo por RUC o DNI.')}</p></div><div className="sectionline" /></div>
                   <div className="grid">
                     <div className={`field span-4 ${fieldErrors.companyId ? 'invalid' : ''}`} data-field="companyId">
-                      <label htmlFor="company">Empresa responsable *</label>
+                      <label htmlFor="company">{tx('Empresa responsable *')}</label>
                       <select id="company" className="control" value={form.companyId} onChange={(event) => {
                         const companyId = event.target.value
                         setForm((current) => ({ ...current, companyId, supplierId: '' }))
                         resetProviderState()
-                        setFieldErrors((current) => ({ ...current, companyId: companyId ? '' : 'Este campo es obligatorio.' }))
+                        setFieldErrors((current) => ({ ...current, companyId: companyId ? '' : tx('Este campo es obligatorio.') }))
                       }}>
-                        <option value="">Seleccionar empresa</option>
+                        <option value="">{tx('Seleccionar empresa')}</option>
                         {companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.legalName}</option>)}
                       </select>
                       {fieldErrors.companyId ? <p className="error">{fieldErrors.companyId}</p> : null}
                     </div>
                     <div className="field full">
-                      <label>Modalidad *</label>
-                      <div className="mode-switch" role="radiogroup" aria-label="Proveedor del servicio">
-                        <button type="button" className={providerMode === 'REGISTERED' ? 'mode-card active' : 'mode-card'} aria-pressed={providerMode === 'REGISTERED'} onClick={() => switchMode('REGISTERED')}>Proveedor registrado</button>
-                        <button type="button" className={providerMode === 'EXTERNAL' ? 'mode-card active' : 'mode-card'} aria-pressed={providerMode === 'EXTERNAL'} onClick={() => switchMode('EXTERNAL')}>Proveedor externo</button>
+                      <label>{tx('Modalidad *')}</label>
+                      <div className="mode-switch" role="radiogroup" aria-label={tx('Proveedor del servicio')}>
+                        <button type="button" className={providerMode === 'REGISTERED' ? 'mode-card active' : 'mode-card'} aria-pressed={providerMode === 'REGISTERED'} onClick={() => void
+  switchMode('REGISTERED')}>{tx('Proveedor registrado')}</button>
+                        <button type="button" className={providerMode === 'EXTERNAL' ? 'mode-card active' : 'mode-card'} aria-pressed={providerMode === 'EXTERNAL'} onClick={() => void
+  switchMode('EXTERNAL')}>{tx('Proveedor externo')}</button>
                       </div>
                     </div>
                     {providerMode === 'REGISTERED' ? (
                       <div className={`field full ${fieldErrors.provider ? 'invalid' : ''}`} data-field="provider">
-                        <label htmlFor="providerSearch">Buscar proveedor registrado *</label>
+                        <label htmlFor="providerSearch">{tx('Buscar proveedor registrado *')}</label>
                         <div className="autocomplete">
                           <input
                             id="providerSearch"
                             className="control"
                             value={providerQuery}
                             disabled={Boolean(selectedProvider) || !form.companyId}
-                            placeholder="Escribe el nombre o número de RUC / DNI del proveedor"
+                            placeholder={tx('Escribe el nombre o número de RUC / DNI del proveedor')}
                             onChange={(event) => { setProviderQuery(event.target.value); setForm((current) => ({ ...current, supplierId: '' })); setSelectedProvider(null) }}
                             onFocus={() => setProviderOpen(true)}
                           />
                           {providerOpen && !selectedProvider ? (
                             <div className="suggestions show" role="listbox">
                               {providerLoading ? (
-                                <div className="suggestion"><strong>Buscando proveedores...</strong></div>
+                                <div className="suggestion"><strong>{tx('Buscando proveedores...')}</strong></div>
                               ) : providerSearchError ? (
                                 <div className="suggestion"><strong>{providerSearchError}</strong></div>
                               ) : !providerQuery.trim() ? (
-                                <div className="suggestion"><strong>Busca por nombre, RUC o DNI</strong></div>
+                                <div className="suggestion"><strong>{tx('Busca por nombre, RUC o DNI')}</strong></div>
                               ) : providerHits.length === 0 ? (
                                 <div className="suggestion">
-                                  <strong>Sin coincidencias</strong>
-                                  <small>Verifica el dato o cambia a Proveedor externo si deseas registrar un servicio de un proveedor que no está registrado.</small>
+                                  <strong>{tx('Sin coincidencias')}</strong>
+                                  <small>{tx('Verifica el dato o cambia a Proveedor externo si deseas registrar un servicio de un proveedor que no está registrado.')}</small>
                                 </div>
                               ) : providerHits.map((hit) => (
                                 <button key={hit.id} type="button" className="suggestion" onClick={() => pickProvider(hit)}>
                                   <strong>{hit.legalName}</strong>
-                                  <small>{hit.documentType || 'Documento'}: {hit.taxId || 'No registrado'}{hit.status ? ` · ${hit.status}` : ''}</small>
+                                  <small>{hit.documentType || tx('Documento')}: {hit.taxId || tx('No registrado')}{hit.status ? ` · ${hit.status}` : ''}</small>
                                 </button>
                               ))}
                             </div>
@@ -806,40 +816,40 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                           <div className="selected-provider">
                             <div>
                               <strong>{selectedProvider.legalName}</strong>
-                              <small>{selectedProvider.documentType || 'Documento'}: {selectedProvider.taxId || 'No registrado'}{selectedProvider.status ? ` · ${selectedProvider.status}` : ''}</small>
+                              <small>{selectedProvider.documentType || tx('Documento')}: {selectedProvider.taxId || tx('No registrado')}{selectedProvider.status ? ` · ${selectedProvider.status}` : ''}</small>
                             </div>
-                            <button type="button" onClick={clearProvider}>Cambiar proveedor</button>
+                            <button type="button" onClick={clearProvider}>{tx('Cambiar proveedor')}</button>
                           </div>
                         ) : (
-                          <p className="provider-status">Busca y selecciona un proveedor existente. El texto libre no se acepta como proveedor.</p>
+                          <p className="provider-status">{tx('Busca y selecciona un proveedor existente. El texto libre no se acepta como proveedor.')}</p>
                         )}
                         {fieldErrors.provider ? <p className="error">{fieldErrors.provider}</p> : null}
                       </div>
                     ) : (
                       <>
                         <div className={`field span-4 ${fieldErrors.externalType ? 'invalid' : ''}`} data-field="externalType">
-                          <label htmlFor="externalType">Tipo de documento *</label>
+                          <label htmlFor="externalType">{tx('Tipo de documento *')}</label>
                           <select id="externalType" className="control" value={externalType} onChange={(event) => {
                             setExternalType(event.target.value as 'RUC' | 'DNI' | '')
                             setExternalNumber('')
                             setLookupResult(null)
                             setExternalConfirmed(false)
                           }}>
-                            <option value="">Seleccionar tipo</option>
+                            <option value="">{tx('Seleccionar tipo')}</option>
                             <option value="RUC">RUC</option>
                             <option value="DNI">DNI</option>
                           </select>
                           {fieldErrors.externalType ? <p className="error">{fieldErrors.externalType}</p> : null}
                         </div>
                         <div className={`field span-4 ${fieldErrors.externalNumber ? 'invalid' : ''}`} data-field="externalNumber">
-                          <label htmlFor="externalNumber">Buscar proveedor externo por RUC o DNI *</label>
+                          <label htmlFor="externalNumber">{tx('Buscar proveedor externo por RUC o DNI *')}</label>
                           <input
                             id="externalNumber"
                             className="control"
                             inputMode="numeric"
                             value={externalNumber}
                             disabled={!externalType}
-                            placeholder={externalType === 'DNI' ? '8 dígitos' : '11 dígitos'}
+                            placeholder={externalType === 'DNI' ? tx('8 dígitos') : tx('11 dígitos')}
                             onChange={(event) => {
                               setExternalNumber(onlyDigits(event.target.value, externalType === 'DNI' ? 8 : 11))
                               setLookupResult(null)
@@ -850,9 +860,10 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                           {fieldErrors.externalNumber ? <p className="error">{fieldErrors.externalNumber}</p> : null}
                         </div>
                         <div className="field span-4 lookup-action">
-                          <label>&nbsp;</label>
-                          <button type="button" className="btn secondary" disabled={lookupBusy || !form.companyId} onClick={() => void lookupExternal()}>
-                            {lookupBusy ? 'Consultando documento...' : 'Buscar'}
+                          <label>{tx('&nbsp;')}</label>
+                          <button type="button" className="btn secondary" disabled={lookupBusy || !form.companyId} onClick={() => void
+  lookupExternal()}>
+                            {lookupBusy ? tx('Consultando documento...') : tx('Buscar')}
                           </button>
                         </div>
                         {lookupError ? <p className="field full error">{lookupError}</p> : null}
@@ -861,95 +872,95 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                             <div className="selected-provider external">
                               <div>
                                 <strong>{lookupResult.name}</strong>
-                                <small>{lookupResult.documentType} {lookupResult.documentNumber}{lookupResult.status ? ` · ${lookupResult.status}` : ''} · Consulta {lookupResult.source}</small>
-                                {lookupResult.registeredMatch ? <small>Este documento ya existe como proveedor registrado: {lookupResult.registeredMatch.legalName}.</small> : null}
+                                <small>{lookupResult.documentType} {lookupResult.documentNumber}{lookupResult.status ? ` · ${lookupResult.status}` : ''} {tx('· Consulta')} {lookupResult.source}</small>
+                                {lookupResult.registeredMatch ? <small>{tx('Este documento ya existe como proveedor registrado:')} {lookupResult.registeredMatch.legalName}.</small> : null}
                               </div>
                               {externalConfirmed ? (
-                                <span className="confirmed-tag">Proveedor externo confirmado. No se creará una ficha en Proveedores.</span>
+                                <span className="confirmed-tag">{tx('Proveedor externo confirmado. No se creará una ficha en Proveedores.')}</span>
                               ) : (
-                                <button type="button" onClick={() => { setExternalConfirmed(true); setFieldErrors((current) => ({ ...current, provider: '' })) }}>Confirmar proveedor</button>
+                                <button type="button" onClick={() => { setExternalConfirmed(true); setFieldErrors((current) => ({ ...current, provider: '' })) }}>{tx('Confirmar proveedor')}</button>
                               )}
                             </div>
                           </div>
                         ) : (
-                          <p className="field full provider-status">Selecciona el tipo e ingresa el número de documento.</p>
+                          <p className="field full provider-status">{tx('Selecciona el tipo e ingresa el número de documento.')}</p>
                         )}
                         {fieldErrors.provider ? <p className="field full error">{fieldErrors.provider}</p> : null}
                       </>
                     )}
                     <div className={`field span-4 ${fieldErrors.documentType ? 'invalid' : ''}`} data-field="documentType">
-                      <label htmlFor="documentType">Tipo de documento *</label>
+                      <label htmlFor="documentType">{tx('Tipo de documento *')}</label>
                       <select id="documentType" className="control" disabled={serviceLocked} value={form.documentType} onChange={(event) => setForm((current) => ({ ...current, documentType: event.target.value }))}>
-                        <option value="">Seleccionar tipo</option>
-                        {DOCUMENT_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
+                        <option value="">{tx('Seleccionar tipo')}</option>
+                        {DOCUMENT_TYPES.map((item) => <option key={item} value={item}>{tx(item)}</option>)}
                       </select>
                       {fieldErrors.documentType ? <p className="error">{fieldErrors.documentType}</p> : null}
                     </div>
                     <div className={`field span-8 ${fieldErrors.documentNumber ? 'invalid' : ''}`} data-field="documentNumber">
-                      <label htmlFor="documentNumber">N.º de factura / recibo <span className="optional">Opcional según comprobante</span></label>
-                      <input id="documentNumber" className="control" disabled={serviceLocked} value={form.documentNumber} placeholder="Serie y número del comprobante" onChange={(event) => setForm((current) => ({ ...current, documentNumber: event.target.value }))} />
+                      <label htmlFor="documentNumber">{tx('N.º de factura / recibo')} <span className="optional">{tx('Opcional según comprobante')}</span></label>
+                      <input id="documentNumber" className="control" disabled={serviceLocked} value={form.documentNumber} placeholder={tx('Serie y número del comprobante')} onChange={(event) => setForm((current) => ({ ...current, documentNumber: event.target.value }))} />
                       {fieldErrors.documentNumber ? <p className="error">{fieldErrors.documentNumber}</p> : null}
                     </div>
                   </div>
                 </section>
 
                 <section className="section">
-                  <div className="sectionhead"><span className="step">02</span><div><h3>Detalle del servicio contratado</h3><p>Describe el servicio o concepto y registra sus fechas y periodo.</p></div><div className="sectionline" /></div>
+                  <div className="sectionhead"><span className="step">02</span><div><h3>{tx('Detalle del servicio contratado')}</h3><p>{tx('Describe el servicio o concepto y registra sus fechas y periodo.')}</p></div><div className="sectionline" /></div>
                   <div className="grid">
                     <div className={`field span-4 ${fieldErrors.modelReference ? 'invalid' : ''}`} data-field="modelReference">
-                      <label htmlFor="modelReference">Modelo / marca / código <span className="optional">Opcional</span></label>
+                      <label htmlFor="modelReference">{tx('Modelo / marca / código')} <span className="optional">{tx('Opcional')}</span></label>
                       <input id="modelReference" className="control" disabled={serviceLocked} value={form.modelReference} onChange={(event) => setForm((current) => ({ ...current, modelReference: event.target.value }))} />
                       {fieldErrors.modelReference ? <p className="error">{fieldErrors.modelReference}</p> : null}
                     </div>
                     <div className={`field span-8 ${fieldErrors.serviceDescription ? 'invalid' : ''}`} data-field="serviceDescription">
-                      <label htmlFor="serviceDescription">Servicio contratado *</label>
+                      <label htmlFor="serviceDescription">{tx('Servicio contratado *')}</label>
                       <input id="serviceDescription" className="control" disabled={serviceLocked} value={form.serviceDescription} onChange={(event) => setForm((current) => ({ ...current, serviceDescription: event.target.value }))} />
                       {fieldErrors.serviceDescription ? <p className="error">{fieldErrors.serviceDescription}</p> : null}
                     </div>
                     <div className={`field span-4 ${fieldErrors.issueDate ? 'invalid' : ''}`} data-field="issueDate">
-                      <label htmlFor="issueDate">Fecha de emisión <span className="optional">Opcional</span></label>
+                      <label htmlFor="issueDate">{tx('Fecha de emisión')} <span className="optional">{tx('Opcional')}</span></label>
                       <input id="issueDate" className="control" type="date" disabled={serviceLocked} value={form.issueDate} onChange={(event) => setForm((current) => ({ ...current, issueDate: event.target.value }))} />
                       {fieldErrors.issueDate ? <p className="error">{fieldErrors.issueDate}</p> : null}
                     </div>
                     <div className={`field span-4 ${fieldErrors.dueDate ? 'invalid' : ''}`} data-field="dueDate">
-                      <label htmlFor="dueDate">Fecha de vencimiento <span className="optional">Opcional</span></label>
+                      <label htmlFor="dueDate">{tx('Fecha de vencimiento')} <span className="optional">{tx('Opcional')}</span></label>
                       <input id="dueDate" className="control" type="date" disabled={serviceLocked} value={form.dueDate} onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value }))} />
                       {fieldErrors.dueDate ? <p className="error">{fieldErrors.dueDate}</p> : null}
                     </div>
                     <div className={`field span-4 ${fieldErrors.period ? 'invalid' : ''}`} data-field="period">
-                      <label htmlFor="period">Periodo <span className="optional">Opcional</span></label>
-                      <input id="period" className="control" disabled={serviceLocked} value={form.period} placeholder="Ej. JULIO 2026" onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))} />
+                      <label htmlFor="period">{tx('Periodo')} <span className="optional">{tx('Opcional')}</span></label>
+                      <input id="period" className="control" disabled={serviceLocked} value={form.period} placeholder={tx('Ej. JULIO 2026')} onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))} />
                       {fieldErrors.period ? <p className="error">{fieldErrors.period}</p> : null}
                     </div>
                   </div>
                 </section>
 
                 <section className="section">
-                  <div className="sectionhead"><span className="step">03</span><div><h3>Importe y pago</h3><p>Registra el monto y, cuando corresponda, los datos de cancelación.</p></div><div className="sectionline" /></div>
+                  <div className="sectionhead"><span className="step">03</span><div><h3>{tx('Importe y pago')}</h3><p>{tx('Registra el monto y, cuando corresponda, los datos de cancelación.')}</p></div><div className="sectionline" /></div>
                   <div className="grid">
                     <div className={`field span-4 ${fieldErrors.amount ? 'invalid' : ''}`} data-field="amount">
-                      <label htmlFor="amount">Monto *</label>
+                      <label htmlFor="amount">{tx('Monto *')}</label>
                       <div className="amount-wrap">
-                        <span>S/</span>
+                        <span>{'S/'}</span>
                         <input id="amount" className="control" inputMode="decimal" disabled={serviceLocked} value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: onlyAmount(event.target.value) }))} />
                       </div>
                       {fieldErrors.amount ? <p className="error">{fieldErrors.amount}</p> : null}
                     </div>
                     <div className={`field span-4 ${fieldErrors.paymentDate ? 'invalid' : ''}`} data-field="paymentDate">
-                      <label htmlFor="paymentDate">Fecha de pago <span className="optional">Opcional si está pendiente</span></label>
+                      <label htmlFor="paymentDate">{tx('Fecha de pago')} <span className="optional">{tx('Opcional si está pendiente')}</span></label>
                       <input id="paymentDate" className="control" type="date" disabled={serviceLocked} value={form.paymentDate} onChange={(event) => setForm((current) => ({ ...current, paymentDate: event.target.value }))} />
                       {fieldErrors.paymentDate ? <p className="error">{fieldErrors.paymentDate}</p> : null}
                     </div>
                     <div className={`field span-4 ${fieldErrors.paymentMethod ? 'invalid' : ''}`} data-field="paymentMethod">
-                      <label htmlFor="paymentMethod">Medio de pago <span className="optional">Opcional si está pendiente</span></label>
+                      <label htmlFor="paymentMethod">{tx('Medio de pago')} <span className="optional">{tx('Opcional si está pendiente')}</span></label>
                       <select id="paymentMethod" className="control" disabled={serviceLocked} value={form.paymentMethod} onChange={(event) => setForm((current) => ({ ...current, paymentMethod: event.target.value }))}>
-                        <option value="">Seleccionar medio</option>
-                        {PAYMENT_METHODS.map((item) => <option key={item} value={item}>{item}</option>)}
+                        <option value="">{tx('Seleccionar medio')}</option>
+                        {PAYMENT_METHODS.map((item) => <option key={item} value={item}>{tx(item)}</option>)}
                       </select>
                       {fieldErrors.paymentMethod ? <p className="error">{fieldErrors.paymentMethod}</p> : null}
                     </div>
                     <div className={`field full ${fieldErrors.observations ? 'invalid' : ''}`} data-field="observations">
-                      <label htmlFor="observations">Observaciones <span className="optional">Opcional</span></label>
+                      <label htmlFor="observations">{tx('Observaciones')} <span className="optional">{tx('Opcional')}</span></label>
                       <textarea id="observations" className="control area" disabled={serviceLocked} value={form.observations} onChange={(event) => setForm((current) => ({ ...current, observations: event.target.value }))} />
                       {fieldErrors.observations ? <p className="error">{fieldErrors.observations}</p> : null}
                     </div>
@@ -957,12 +968,12 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
                 </section>
               </div>
               <div className="footer">
-                <div className="footnote">Los datos se registrarán en la empresa seleccionada y quedarán sujetos a los permisos de tu cuenta.</div>
+                <div className="footnote">{tx('Los datos se registrarán en la empresa seleccionada y quedarán sujetos a los permisos de tu cuenta.')}</div>
                 <div className="actions">
-                  <button type="button" className="btn ghost" onClick={closeForm}>Cancelar</button>
-                  <button type="button" className="btn secondary" onClick={resetForm}>Limpiar</button>
+                  <button type="button" className="btn ghost" onClick={closeForm}>{tx('Cancelar')}</button>
+                  <button type="button" className="btn secondary" onClick={resetForm}>{tx('Limpiar')}</button>
                   <button type="submit" className="btn primary" disabled={busy}>
-                    {busy ? 'Guardando…' : 'Guardar registro →'}
+                    {busy ? tx('Guardando…') : tx('Guardar registro →')}
                   </button>
                 </div>
               </div>
@@ -971,92 +982,94 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
         )}
 
         <div className={`drawer-backdrop ${selected ? 'open' : ''}`} onClick={closeDrawer} />
-        <aside className={`detail-drawer ${selected ? 'open' : ''} ${editing ? 'editing' : ''}`} aria-hidden={!selected} aria-label="Detalle del servicio">
+        <aside className={`detail-drawer ${selected ? 'open' : ''} ${editing ? 'editing' : ''}`} aria-hidden={!selected} aria-label={tx('Detalle del servicio')}>
           {selected ? (
             <>
               <div className="drawer-head">
                 <div>
-                  <span className="drawer-kicker">{editing ? 'EDICIÓN DEL REGISTRO' : 'FICHA DEL REGISTRO'}</span>
+                  <span className="drawer-kicker">{editing ? tx('EDICIÓN DEL REGISTRO') : tx('FICHA DEL REGISTRO')}</span>
                   <h2>{selected.serviceDescription}</h2>
-                  <p>{providerLabel(selected)} · {selected.documentNumber || 'Sin comprobante'}</p>
+                  <p>{providerLabel(selected)} · {selected.documentNumber || tx('Sin comprobante')}</p>
                 </div>
-                <button type="button" className="drawer-close" aria-label="Cerrar" onClick={closeDrawer}>×</button>
+                <button type="button" className="drawer-close" aria-label={tx('Cerrar')} onClick={closeDrawer}>×</button>
               </div>
               <div className="drawer-body">
                 {editing ? (
                   <div className="drawer-edit-grid">
-                    <label>Servicio contratado<input value={editForm.serviceDescription} onChange={(event) => setEditForm((current) => ({ ...current, serviceDescription: event.target.value }))} />{editErrors.serviceDescription ? <small className="error">{editErrors.serviceDescription}</small> : null}</label>
-                    <label>Tipo de documento
+                    <label>{tx('Servicio contratado')}<input value={editForm.serviceDescription} onChange={(event) => setEditForm((current) => ({ ...current, serviceDescription: event.target.value }))} />{editErrors.serviceDescription ? <small className="error">{editErrors.serviceDescription}</small> : null}</label>
+                    <label>{tx('Tipo de documento')}
                       <select value={editForm.documentType} onChange={(event) => setEditForm((current) => ({ ...current, documentType: event.target.value }))}>
-                        {DOCUMENT_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
+                        {DOCUMENT_TYPES.map((item) => <option key={item} value={item}>{tx(item)}</option>)}
                       </select>
                     </label>
-                    <label>N.º de comprobante<input value={editForm.documentNumber} onChange={(event) => setEditForm((current) => ({ ...current, documentNumber: event.target.value }))} />{editErrors.documentNumber ? <small className="error">{editErrors.documentNumber}</small> : null}</label>
-                    <label>Modelo / marca / código<input value={editForm.modelReference} onChange={(event) => setEditForm((current) => ({ ...current, modelReference: event.target.value }))} /></label>
-                    <label>Fecha de emisión<input type="date" value={editForm.issueDate} onChange={(event) => setEditForm((current) => ({ ...current, issueDate: event.target.value }))} />{editErrors.issueDate ? <small className="error">{editErrors.issueDate}</small> : null}</label>
-                    <label>Fecha de vencimiento<input type="date" value={editForm.dueDate} onChange={(event) => setEditForm((current) => ({ ...current, dueDate: event.target.value }))} />{editErrors.dueDate ? <small className="error">{editErrors.dueDate}</small> : null}</label>
-                    <label>Periodo<input value={editForm.period} onChange={(event) => setEditForm((current) => ({ ...current, period: event.target.value }))} /></label>
-                    <label>Monto<input inputMode="decimal" value={editForm.amount} onChange={(event) => setEditForm((current) => ({ ...current, amount: onlyAmount(event.target.value) }))} />{editErrors.amount ? <small className="error">{editErrors.amount}</small> : null}</label>
-                    <label>Fecha de pago<input type="date" value={editForm.paymentDate} onChange={(event) => setEditForm((current) => ({ ...current, paymentDate: event.target.value }))} />{editErrors.paymentDate ? <small className="error">{editErrors.paymentDate}</small> : null}</label>
-                    <label>Medio de pago
+                    <label>{tx('N.º de comprobante')}<input value={editForm.documentNumber} onChange={(event) => setEditForm((current) => ({ ...current, documentNumber: event.target.value }))} />{editErrors.documentNumber ? <small className="error">{editErrors.documentNumber}</small> : null}</label>
+                    <label>{tx('Modelo / marca / código')}<input value={editForm.modelReference} onChange={(event) => setEditForm((current) => ({ ...current, modelReference: event.target.value }))} /></label>
+                    <label>{tx('Fecha de emisión')}<input type="date" value={editForm.issueDate} onChange={(event) => setEditForm((current) => ({ ...current, issueDate: event.target.value }))} />{editErrors.issueDate ? <small className="error">{editErrors.issueDate}</small> : null}</label>
+                    <label>{tx('Fecha de vencimiento')}<input type="date" value={editForm.dueDate} onChange={(event) => setEditForm((current) => ({ ...current, dueDate: event.target.value }))} />{editErrors.dueDate ? <small className="error">{editErrors.dueDate}</small> : null}</label>
+                    <label>{tx('Periodo')}<input value={editForm.period} onChange={(event) => setEditForm((current) => ({ ...current, period: event.target.value }))} /></label>
+                    <label>{tx('Monto')}<input inputMode="decimal" value={editForm.amount} onChange={(event) => setEditForm((current) => ({ ...current, amount: onlyAmount(event.target.value) }))} />{editErrors.amount ? <small className="error">{editErrors.amount}</small> : null}</label>
+                    <label>{tx('Fecha de pago')}<input type="date" value={editForm.paymentDate} onChange={(event) => setEditForm((current) => ({ ...current, paymentDate: event.target.value }))} />{editErrors.paymentDate ? <small className="error">{editErrors.paymentDate}</small> : null}</label>
+                    <label>{tx('Medio de pago')}
                       <select value={editForm.paymentMethod} onChange={(event) => setEditForm((current) => ({ ...current, paymentMethod: event.target.value }))}>
-                        <option value="">Sin medio</option>
-                        {PAYMENT_METHODS.map((item) => <option key={item} value={item}>{item}</option>)}
+                        <option value="">{tx('Sin medio')}</option>
+                        {PAYMENT_METHODS.map((item) => <option key={item} value={item}>{tx(item)}</option>)}
                       </select>
                     </label>
-                    <label className="full">Observaciones<textarea value={editForm.observations} onChange={(event) => setEditForm((current) => ({ ...current, observations: event.target.value }))} /></label>
+                    <label className="full">{tx('Observaciones')}<textarea value={editForm.observations} onChange={(event) => setEditForm((current) => ({ ...current, observations: event.target.value }))} /></label>
                   </div>
                 ) : (
                   <>
-                    <div className="drawer-summary"><small>PROVEEDOR</small><strong>{providerLabel(selected)}</strong></div>
+                    <div className="drawer-summary"><small>{'PROVEEDOR'}</small><strong>{providerLabel(selected)}</strong></div>
                     <section className="drawer-section">
-                      <h3>Identificación y proveedor</h3>
+                      <h3>{tx('Identificación y proveedor')}</h3>
                       <div className="detail-grid">
-                        <Detail label="Modalidad" value={selected.providerType === 'EXTERNAL' ? 'Proveedor externo' : 'Proveedor registrado'} />
-                        <Detail label="Proveedor" value={selected.supplier?.name} />
-                        <Detail label="Empresa responsable" value={selected.company?.legalName} />
-                        <Detail label="RUC / DNI" value={selected.supplier?.documentNumber ? `${selected.supplier.documentType || ''} ${selected.supplier.documentNumber}`.trim() : null} />
-                        <Detail label="Estado / condición" value={selected.externalProviderStatus} />
-                        <Detail label="Tipo de documento" value={selected.documentType} />
-                        <Detail label="Número de comprobante" value={selected.documentNumber} />
+                        <Detail label={tx('Modalidad')} value={selected.providerType === 'EXTERNAL' ? tx('Proveedor externo') : tx('Proveedor registrado')} />
+                        <Detail label={tx('Proveedor')} value={selected.supplier?.name} />
+                        <Detail label={tx('Empresa responsable')} value={selected.company?.legalName} />
+                        <Detail label={tx('RUC / DNI')} value={selected.supplier?.documentNumber ? `${selected.supplier.documentType || ''} ${selected.supplier.documentNumber}`.trim() : null} />
+                        <Detail label={tx('Estado / condición')} value={selected.externalProviderStatus} />
+                        <Detail label={tx('Tipo de documento')} value={selected.documentType} />
+                        <Detail label={tx('Número de comprobante')} value={selected.documentNumber} />
                       </div>
                     </section>
                     <section className="drawer-section">
-                      <h3>Detalle del servicio</h3>
+                      <h3>{tx('Detalle del servicio')}</h3>
                       <div className="detail-grid">
-                        <Detail label="Servicio contratado" value={selected.serviceDescription} />
-                        <Detail label="Modelo / marca / código" value={selected.modelReference} />
-                        <Detail label="Fecha de emisión" value={formatDate(selected.issueDate)} />
-                        <Detail label="Fecha de vencimiento" value={formatDate(selected.dueDate)} />
-                        <Detail label="Periodo" value={selected.period} />
+                        <Detail label={tx('Servicio contratado')} value={selected.serviceDescription} />
+                        <Detail label={tx('Modelo / marca / código')} value={selected.modelReference} />
+                        <Detail label={tx('Fecha de emisión')} value={formatDate(selected.issueDate)} />
+                        <Detail label={tx('Fecha de vencimiento')} value={formatDate(selected.dueDate)} />
+                        <Detail label={tx('Periodo')} value={selected.period} />
                       </div>
                     </section>
                     <section className="drawer-section">
-                      <h3>Importe y pago</h3>
+                      <h3>{tx('Importe y pago')}</h3>
                       <div className="detail-grid">
-                        <Detail label="Monto" value={selected.amount} />
-                        <Detail label="Fecha de pago" value={formatDate(selected.paymentDate)} />
-                        <Detail label="Medio de pago" value={selected.paymentMethod} />
-                        <Detail label="Estado de pago" value={selected.paymentStatus === 'PAID' ? 'Pagado' : 'Pendiente'} />
-                        <Detail label="Observaciones" value={selected.observations} />
-                        <Detail label="Registrado por" value={selected.createdBy?.name} />
+                        <Detail label={tx('Monto')} value={selected.amount} />
+                        <Detail label={tx('Fecha de pago')} value={formatDate(selected.paymentDate)} />
+                        <Detail label={tx('Medio de pago')} value={selected.paymentMethod} />
+                        <Detail label={tx('Estado de pago')} value={selected.paymentStatus === 'PAID' ? tx('Pagado') : tx('Pendiente')} />
+                        <Detail label={tx('Observaciones')} value={selected.observations} />
+                        <Detail label={tx('Registrado por')} value={selected.createdBy?.name} />
                       </div>
                     </section>
                   </>
                 )}
               </div>
               <div className="drawer-foot">
-                <span className="drawer-mode-note">{editing ? 'Modifica los campos permitidos y guarda los cambios.' : 'Acciones disponibles según permisos.'}</span>
+                <span className="drawer-mode-note">{editing ? tx('Modifica los campos permitidos y guarda los cambios.') : tx('Acciones disponibles según permisos.')}</span>
                 {canManage ? (
                   editing ? (
                     <div className="drawer-actions">
-                      <button type="button" className="btn secondary compact" onClick={() => setEditing(false)}>Cancelar</button>
-                      <button type="button" className="btn primary compact" disabled={busy} onClick={() => void saveEdit()}>Guardar cambios</button>
+                      <button type="button" className="btn secondary compact" onClick={() => setEditing(false)}>{tx('Cancelar')}</button>
+                      <button type="button" className="btn primary compact" disabled={busy} onClick={() => void
+  saveEdit()}>{tx('Guardar cambios')}</button>
                     </div>
                   ) : (
                     <div className="drawer-actions">
-                      <button type="button" className="btn danger compact" disabled={busy} onClick={() => void removeSelected()}>Eliminar</button>
-                      <button type="button" className="btn primary compact" onClick={startEdit}>Editar registro</button>
+                      <button type="button" className="btn danger compact" disabled={busy} onClick={() => void
+  removeSelected()}>{tx('Eliminar')}</button>
+                      <button type="button" className="btn primary compact" onClick={startEdit}>{tx('Editar registro')}</button>
                     </div>
                   )
                 ) : null}
@@ -1073,7 +1086,14 @@ export function ServiceRecordsPage({ embedded: _embedded = false }: { embedded?:
           }}
           onDone={(message) => setNotice(message)}
         />
+        {dialog}
       </div>
+  )
+  if (embedded)
+  return page
+  return (
+    <Workspace title={view === 'form' ? tx('Registrar servicio') : tx('Servicios y planes')}>
+      {page}
     </Workspace>
   )
 }

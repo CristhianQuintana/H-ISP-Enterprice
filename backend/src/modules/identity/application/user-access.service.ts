@@ -10,7 +10,11 @@ import {
   ADMINISTRATOR_ROLE,
   GENERAL_ADMINISTRATOR_ROLE,
   MANDATORY_REGISTRATION_PERMISSIONS,
+  SUPERSEDED_REGISTRATION_KEYS,
+  expandLegacyPermissions,
+  isRegistrationPermission,
   permissionLabel,
+  registrationTemplate,
 } from '../domain/access-catalog';
 import {
   canAccessCompany,
@@ -53,6 +57,7 @@ export interface EditUserInput {
     applyRoleTemplate?: boolean;
   };
   acknowledgePending?: boolean;
+  isActive?: boolean;
 }
 
 const CLOSED = ['COMPLETED', 'DONE', 'CANCELLED', 'CANCELED', 'ANULLED', 'VOID', 'CLOSED'];
@@ -111,7 +116,7 @@ export class UserAccessService {
                 description: role.description,
                 requiresCompany: true,
                 canSelectAllCompanies: true,
-                permissions: role.permissions.map((item) => item.permission.code),
+                permissions: registrationTemplate(role.code, role.permissions.map((item) => item.permission.code)),
               })),
             ...this.catalog(rows),
           },
@@ -134,6 +139,9 @@ export class UserAccessService {
         } catch {
           warning = 'Los cambios se guardaron, pero no se pudo enviar la invitación al nuevo correo. Reenvíela desde los detalles del usuario.';
         }
+      }
+      if (typeof input.isActive === 'boolean') {
+        await this.identity.updateUser(actor, userId, { isActive: input.isActive }, meta);
       }
       return { id: userId, warning };
     } catch (error) {
@@ -387,26 +395,6 @@ export class UserAccessService {
       select: { createdAt: true },
     });
     const catalog = this.catalog(rows);
-    const catalogCodes = new Set(catalog.permissions.map((permission) => permission.code));
-    // Conservar en la lectura cualquier permiso efectivo anterior que ya no figure en el catálogo activo.
-    const extra = effective.filter((code) => !catalogCodes.has(code));
-    if (extra.length > 0) {
-      for (const code of extra) {
-        const stored = rows.find((row) => row.code === code);
-        catalog.permissions.push({
-          id: stored?.id ?? code,
-          code,
-          name: permissionLabel(code, stored?.name),
-          description: stored?.description ?? '',
-          dependsOn: [],
-          mandatory: false,
-          action: ACCESS_PERMISSIONS.find((item) => item.code === code)?.action ?? 'view',
-        });
-      }
-      const other = catalog.modules.find((module) => module.code === 'other');
-      if (other) other.permissions.push(...extra);
-      else catalog.modules.push({ code: 'other', name: 'Otros permisos', permissions: extra });
-    }
 
     const active = user.isActive && user.accountStatus === 'ACTIVE';
     let emailVerified = false;
@@ -484,8 +472,8 @@ export class UserAccessService {
         .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.legalName.localeCompare(b.legalName, 'es')),
       defaultCompanyId:
         state.defaultCompanyId && this.visible(actor, state.defaultCompanyId) ? state.defaultCompanyId : null,
-      permissions: effective,
-      inheritedPermissions: state.base.filter((code) => effective.includes(code)),
+      permissions: expandLegacyPermissions(effective).filter((code) => isRegistrationPermission(code) || (!SUPERSEDED_REGISTRATION_KEYS.includes(code) && effective.includes(code))),
+      inheritedPermissions: expandLegacyPermissions(state.base).filter((code) => isRegistrationPermission(code)),
       removedPermissions: state.base.filter((code) => !effective.includes(code)),
       permissionCompanies: Object.fromEntries(
         effective.map((code) => [
@@ -604,7 +592,10 @@ export class UserAccessService {
       const companyIds = resolvedCompanies.companyIds;
       const defaultCompanyId = resolvedCompanies.defaultCompanyId;
       const roleId = access.roleId.toLowerCase();
-      const selected = [...access.permissions];
+      const selected = [
+        ...access.permissions,
+        ...before.effective.filter((code) => !isRegistrationPermission(code) && !SUPERSEDED_REGISTRATION_KEYS.includes(code)),
+      ];
 
       const roleChanged = roleId !== before.principal?.roleId;
       const companiesChanged = !sameSet(companyIds, beforeCompanies);

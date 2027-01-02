@@ -402,7 +402,7 @@ export class OperationsService {
   }
 
   async performance(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'work_orders.view');
+    if (companyId) this.assert(actor, companyId, 'work_orders.summary.view');
     const scope = this.scope(actor, companyId);
     const [orders, tasks, assignments] = await Promise.all([
       this.prisma.workOrder.groupBy({ by: ['status'], where: scope, _count: { _all: true } }),
@@ -437,8 +437,8 @@ export class OperationsService {
   }
 
   async dashboardSummary(actor: ActorContext, query: { companyId?: string; period?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.view');
-    else if (!actor.memberships.some((m) => hasPermission(actor, 'work_orders.view', m.companyId)) && !isGeneralAdministrator(actor)) {
+    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.summary.view');
+    else if (!actor.memberships.some((m) => hasPermission(actor, 'work_orders.summary.view', m.companyId)) && !isGeneralAdministrator(actor)) {
       throw new AppError('FORBIDDEN', 'No tiene permiso para consultar el dashboard.', 403);
     }
     const scope = this.scope(actor, query.companyId);
@@ -755,8 +755,8 @@ export class OperationsService {
   }
 
   async dashboardTrend(actor: ActorContext, query: { companyId?: string; granularity?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.view');
-    else if (!actor.memberships.some((m) => hasPermission(actor, 'work_orders.view', m.companyId)) && !isGeneralAdministrator(actor)) {
+    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.summary.view');
+    else if (!actor.memberships.some((m) => hasPermission(actor, 'work_orders.summary.view', m.companyId)) && !isGeneralAdministrator(actor)) {
       throw new AppError('FORBIDDEN', 'No tiene permiso para consultar el dashboard.', 403);
     }
     const scope = this.scope(actor, query.companyId);
@@ -784,11 +784,18 @@ export class OperationsService {
     });
     const total = points.reduce((sum, point) => sum + point.value, 0);
     const previousTotal = tasks.filter((task) => task.createdAt.getTime() >= previous.from.getTime() && task.createdAt.getTime() < previous.to.getTime()).length;
-    const peak = points.reduce((best, point) => (point.value > best.value ? point : best), points[0] ?? { label: '—', date: range.from.toISOString(), value: 0 });
-    const peakIndex = points.findIndex((point) => point.label === peak.label && point.value === peak.value);
+    const maxValue = points.reduce((best, point) => Math.max(best, point.value), 0);
+    const leaders = maxValue === 0 ? [] : points.filter((point) => point.value === maxValue);
+    const peak = {
+      label: leaders.length === 0 ? '—' : leaders.map((point) => point.label).join(', '),
+      value: maxValue,
+      shared: leaders.length > 1,
+    };
+    const peakIndex = leaders.length === 1 ? points.findIndex((point) => point.label === leaders[0]?.label && point.value === leaders[0]?.value) : -1;
     const previousPoint = peakIndex > 0 ? points[peakIndex - 1] : null;
     let insight = 'Sin variación destacada en el periodo seleccionado.';
-    if (peak.value === 0) insight = 'No hay tareas registradas en el periodo de la tendencia.';
+    if (peak.value === 0) insight = 'Sin tareas en este intervalo.';
+    else if (peak.shared) insight = `${peak.label} compartieron la mayor actividad del periodo.`;
     else if (previousPoint && previousPoint.value > 0) {
       const delta = Math.round(((peak.value - previousPoint.value) / previousPoint.value) * 100);
       insight = delta >= 0
@@ -809,7 +816,7 @@ export class OperationsService {
       total,
       previousPeriodTotal: previousTotal,
       variationPercent: variationPercent(total, previousTotal),
-      peak: { label: peak.label, value: peak.value },
+      peak: { label: peak.label, value: peak.value, shared: peak.shared },
       insight,
       unit: granularity === 'week' ? 'Cantidad de tareas por día' : granularity === 'month' ? 'Cantidad de tareas por semana' : 'Cantidad de tareas por mes',
       points,
@@ -1066,13 +1073,13 @@ function stamp(value?: string | null) {
 }
 
 function money(value?: string | null) {
-  const trimmed = value?.trim();
+  const trimmed = value?.trim().replace(',', '.');
   if (!trimmed) return null;
   return new Prisma.Decimal(trimmed);
 }
 
 function decimal(value?: string | null) {
-  const trimmed = value?.trim();
+  const trimmed = value?.trim().replace(',', '.');
   if (!trimmed) return null;
   return new Prisma.Decimal(trimmed);
 }

@@ -42,6 +42,8 @@ export interface EmployeeInput {
   areaId?: string | null;
   employmentStartDate?: string | null;
   employmentType?: string | null;
+  temporaryStartDate?: string | null;
+  temporaryEndDate?: string | null;
   workModality?: string | null;
   workStartTime?: string | null;
   workEndTime?: string | null;
@@ -484,6 +486,7 @@ export class EmployeeService {
       areaId: input.areaId || null,
       employmentStartDate: input.employmentStartDate ? new Date(`${input.employmentStartDate}T00:00:00.000Z`) : null,
       employmentType: empty(input.employmentType),
+      ...temporaryContractDates(input),
       workModality: empty(input.workModality),
       ...resolveSchedule(input.workStartTime, input.workEndTime, input.nightShift === true),
       ...(canPay ? resolveSalary(input.salaryAmount, input.salaryCurrency) : {}),
@@ -529,6 +532,8 @@ export class EmployeeService {
       areaCoverUpdatedAt: row.area?.coverImageUpdatedAt?.toISOString() ?? null,
       employmentStartDate: row.employmentStartDate ? row.employmentStartDate.toISOString().slice(0, 10) : null,
       employmentType: row.employmentType,
+      temporaryStartDate: row.temporaryStartDate ? row.temporaryStartDate.toISOString().slice(0, 10) : null,
+      temporaryEndDate: row.temporaryEndDate ? row.temporaryEndDate.toISOString().slice(0, 10) : null,
       workModality: row.workModality,
       workStartTime: clock(row.workStartTime),
       workEndTime: clock(row.workEndTime),
@@ -658,6 +663,7 @@ export class EmployeeService {
     if (input.documentType === 'CE' && !/^[A-Z0-9]{9,12}$/.test(documentNumber)) {
       throw new AppError('INVALID_DOCUMENT', 'El carné de extranjería debe tener entre 9 y 12 caracteres.', 400);
     }
+    temporaryContractDates(input);
   }
 
   private canSeePay(actor: ActorContext, companyId: string): boolean {
@@ -961,6 +967,24 @@ function clock(value: Date | null): string | null {
 function empty(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? '';
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function temporaryContractDates(input: EmployeeInput): { temporaryStartDate: Date | null; temporaryEndDate: Date | null } {
+  if (empty(input.employmentType) !== 'TEMPORAL') {
+    return { temporaryStartDate: null, temporaryEndDate: null };
+  }
+  const start = empty(input.temporaryStartDate);
+  const end = empty(input.temporaryEndDate);
+  if (!start || !end) {
+    throw new AppError('INVALID_EMPLOYEE', 'Indique la fecha de inicio y la fecha de fin de la contratación temporal.', 400);
+  }
+  if (end < start) {
+    throw new AppError('INVALID_EMPLOYEE', 'La fecha de fin no puede ser anterior a la fecha de inicio.', 400);
+  }
+  return {
+    temporaryStartDate: new Date(`${start}T00:00:00.000Z`),
+    temporaryEndDate: new Date(`${end}T00:00:00.000Z`),
+  };
 }
 
 function mask(value: string): string {

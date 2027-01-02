@@ -17,7 +17,8 @@ describe('customer export', () => {
     expect(resolveExportCustomerType('domestic', 'CORPORATE')).toBe('none');
     expect(resolveExportStatus('all', 'ACTIVE')).toBe('ACTIVE');
     expect(resolveExportStatus('inactive', 'ACTIVE')).toBe('none');
-    expect(resolveExportStatus('all', 'SUSPENDED')).toBe('none');
+    expect(resolveExportStatus('all', 'SUSPENDED')).toBe('SUSPENDED');
+    expect(resolveExportStatus('active', 'SUSPENDED')).toBe('none');
   });
 
   it('builds descriptive filenames with Lima date and category', () => {

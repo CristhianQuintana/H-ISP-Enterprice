@@ -23,7 +23,7 @@ const RECURRENCES = ['NONE', 'DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY', 'YEARLY',
 const SCOPES = ['NONE', 'SINGLE', 'FILTERED', 'ALL'] as const;
 const MODULES = ['clients', 'contracts', 'suppliers', 'workorders', 'nodes', 'billing'] as const;
 const STATUSES = ['PENDING', 'IN_PROGRESS', 'DONE', 'CANCELLED', 'OVERDUE'] as const;
-const CHANNELS = ['SYSTEM', 'EMAIL'] as const;
+const CHANNELS = ['SYSTEM', 'EMAIL', 'WHATSAPP'] as const;
 const RESOLUTIONS = ['FIXED', 'DYNAMIC'] as const;
 
 export class ActivityRecipientInputDto {

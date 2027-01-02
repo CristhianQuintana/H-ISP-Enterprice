@@ -81,6 +81,10 @@ export class EditUserDto {
   @IsOptional()
   @IsBoolean()
   acknowledgePending?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 @Controller('users')

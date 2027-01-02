@@ -72,7 +72,7 @@ export class TechnicalFollowUpService {
   ) {}
 
   async overview(actor: ActorContext, query: { companyId?: string; q?: string; state?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'work_orders.followup.records.view');
     const companyScope = this.companyScope(actor, query.companyId);
     const employees = await this.prisma.employee.findMany({
       where: {
@@ -143,7 +143,7 @@ export class TechnicalFollowUpService {
         user: { select: { id: true, lastLoginAt: true, accountStatus: true, isActive: true } },
       },
     });
-    if (!employee || !canAccessCompany(actor, employee.companyId) || !hasPermission(actor, 'work_orders.view', employee.companyId)) {
+    if (!employee || !canAccessCompany(actor, employee.companyId) || !hasPermission(actor, 'work_orders.followup.records.view', employee.companyId)) {
       throw new AppError('NOT_FOUND', 'El técnico no está disponible o no tienes permisos.', 404);
     }
 
@@ -219,7 +219,7 @@ export class TechnicalFollowUpService {
             }
           : null,
         device: {
-          app: 'H-ISP Técnico',
+          app: 'SIGO',
           lastConnection: employee.user?.lastLoginAt?.toISOString() ?? card.location?.recordedAt ?? null,
           sessionStatus: !employee.user
             ? 'Sin cuenta'
@@ -237,7 +237,7 @@ export class TechnicalFollowUpService {
         canViewPersonal,
         canExport:
           hasPermission(actor, 'reports.view', employee.companyId) ||
-          hasPermission(actor, 'work_orders.view', employee.companyId) ||
+          hasPermission(actor, 'work_orders.followup.records.view', employee.companyId) ||
           isGeneralAdministrator(actor),
       },
     };
@@ -270,7 +270,7 @@ export class TechnicalFollowUpService {
         locationReports: { orderBy: { recordedAt: 'desc' }, take: 1 },
       },
     });
-    if (!task || !canAccessCompany(actor, task.companyId) || !hasPermission(actor, 'work_orders.view', task.companyId)) {
+    if (!task || !canAccessCompany(actor, task.companyId) || !hasPermission(actor, 'work_orders.followup.records.view', task.companyId)) {
       throw new AppError('NOT_FOUND', 'La tarea no está disponible.', 404);
     }
 
@@ -407,7 +407,7 @@ export class TechnicalFollowUpService {
       include: { task: { select: { id: true, companyId: true, deletedAt: true } } },
     });
     if (!evidence || evidence.task.deletedAt || !canAccessCompany(actor, evidence.task.companyId) || !(
-      hasPermission(actor, 'work_orders.view', evidence.task.companyId)
+      hasPermission(actor, 'work_orders.followup.records.view', evidence.task.companyId)
       || hasPermission(actor, 'mobile.access', evidence.task.companyId)
       || hasPermission(actor, 'mobile.tasks.read', evidence.task.companyId)
       || hasPermission(actor, 'mobile.installations.read', evidence.task.companyId)

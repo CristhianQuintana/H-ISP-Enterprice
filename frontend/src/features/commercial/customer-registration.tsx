@@ -4,20 +4,25 @@ import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { geocodeAddress, reverseGeocode, type GeocodeHit } from '../../services/maps/geocode-api.ts'
 import { getGoogleMapsApi, loadGoogleMapsApi } from '../../services/maps/google-maps-loader.ts'
-import { fetchPlaceLocation, searchPlaceSuggestions, type PlaceSuggestion } from '../../services/maps/places-api.ts'
-import { clearFormDraft, writeFormDraft, type FormDraft } from '../drafts/form-drafts.ts'
+import { fetchPlaceLocation, placesErrorMessage, searchPlaceSuggestions, type PlaceSuggestion } from '../../services/maps/places-api.ts'
+import { clearFormDraft, type FormDraft } from '../drafts/form-drafts.ts'
 import { Workspace } from '../shell/Workspace.tsx'
 import {
   blankServiceDraft,
+  catalogRequiresPlan,
   commercialValid,
   CustomerEditEquipmentStep,
   CustomerEditServicesStep,
   draftFromService,
   draftPayload,
   equipmentValid,
+  parseCatalogOffers,
   type ServiceDraft,
 } from './customer-edit-services.tsx'
+import { ClientRegistrationProgress } from './client-registration-progress.tsx'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
 import './customer-registration.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export interface RegistrationFields {
   companyId: string
@@ -140,8 +145,15 @@ function blank(companyId: string, type: 'DOMESTIC' | 'CORPORATE'): RegistrationF
 function fromCustomer(row: EditingCustomer): RegistrationFields {
   const type = row.customerType === 'CORPORATE' ? 'CORPORATE' : 'DOMESTIC'
   const documentType = row.documentType === 'RUC' || row.documentType === 'CE' ? row.documentType : 'DNI'
+  const nodeSource = (row.services ?? []).find((service) => {
+    const nodeId = typeof service.nodeId === 'string' ? service.nodeId.trim() : ''
+    const nodeName = typeof service.nodeName === 'string' ? service.nodeName.trim() : ''
+    return Boolean(nodeId || nodeName)
+  })
   return {
     ...blank(row.companyId, type),
+    nodeId: typeof nodeSource?.nodeId === 'string' ? nodeSource.nodeId : '',
+    nodeName: typeof nodeSource?.nodeName === 'string' ? nodeSource.nodeName : '',
     documentType,
     documentNumber: row.documentNumber ?? '',
     givenNames: row.givenNames || (type === 'DOMESTIC' ? row.displayName : ''),
@@ -172,24 +184,34 @@ function fromCustomer(row: EditingCustomer): RegistrationFields {
 
 function documentError(type: RegistrationFields['documentType'], value: string): string | null {
   const text = value.trim()
-  if (!text) return 'Ingrese el número de documento.'
-  if (type === 'DNI' && !/^\d{8}$/.test(text)) return 'El DNI debe tener 8 dígitos.'
-  if (type === 'RUC' && !/^\d{11}$/.test(text)) return 'El RUC debe tener 11 dígitos.'
-  if (type === 'CE' && !/^[A-Za-z0-9]{9,12}$/.test(text)) return 'El carné de extranjería debe tener entre 9 y 12 caracteres.'
+  if (!text)
+  return tx('Ingrese el número de documento.')
+  if (type === 'DNI' && !/^\d{8}$/.test(text))
+  return tx('El DNI debe tener 8 dígitos.')
+  if (type === 'RUC' && !/^\d{11}$/.test(text))
+  return tx('El RUC debe tener 11 dígitos.')
+  if (type === 'CE' && !/^[A-Za-z0-9]{9,12}$/.test(text))
+  return tx('El carné de extranjería debe tener entre 9 y 12 caracteres.')
   return null
 }
 
 function emailError(value: string): string | null {
-  if (!value.trim()) return 'Ingrese el correo electrónico.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return 'El correo no tiene un formato válido.'
+  if (!value.trim())
+  return tx('Ingrese el correo electrónico.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()))
+  return tx('El correo no tiene un formato válido.')
   return null
 }
 
 function phoneError(value: string, required: boolean): string | null {
-  if (!value) return required ? 'Ingrese el celular principal.' : null
-  if (/\D/.test(value)) return 'Solo se permiten números.'
-  if (required && !/^\d{9}$/.test(value)) return 'El celular debe tener exactamente 9 dígitos.'
-  if (!required && !/^\d{7,15}$/.test(value)) return 'Use entre 7 y 15 dígitos.'
+  if (!value)
+  return required ? tx('Ingrese el celular principal.') : null
+  if (/\D/.test(value))
+  return tx('Solo se permiten números.')
+  if (required && !/^\d{9}$/.test(value))
+  return tx('El celular debe tener exactamente 9 dígitos.')
+  if (!required && !/^\d{7,15}$/.test(value))
+  return tx('Use entre 7 y 15 dígitos.')
   return null
 }
 
@@ -197,27 +219,80 @@ function digitsOnly(value: string, max: number): string {
   return value.replace(/\D/g, '').slice(0, max)
 }
 
+function sanitizeDocumentNumber(type: RegistrationFields['documentType'], value: string): string {
+  if (type === 'DNI')
+  return digitsOnly(value, 8)
+  if (type === 'RUC')
+  return digitsOnly(value, 11)
+  return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12)
+}
+
+function sanitizeCoordinateInput(value: string): string {
+  const cleaned = value.replace(/[^\d.,-]/g, '')
+  const negative = cleaned.startsWith('-')
+  const body = cleaned.replace(/-/g, '').replace(',', '.')
+  const [whole, ...rest] = body.split('.')
+  const decimals = rest.join('').slice(0, 8)
+  return `${negative ? '-' : ''}${whole}${rest.length > 0 ? `.${decimals}` : ''}`
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024)
+  return `${bytes} B`
+  if (bytes < 1024 * 1024)
+  return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+const LOOKUP_PERSONAL_KEYS = ['givenNames', 'paternalSurname', 'maternalSurname', 'birthDate', 'sex'] as const
+const LOOKUP_CORPORATE_KEYS = ['displayName', 'tradeName', 'sunatStatus', 'sunatCondition'] as const
+const LOOKUP_ADDRESS_KEYS = ['billingAddress', 'installationAddress', 'department', 'province', 'district'] as const
+
 function coordinateError(latitude: string, longitude: string): string | null {
   const lat = latitude.trim().replace(',', '.')
   const lng = longitude.trim().replace(',', '.')
-  if (!lat && !lng) return null
-  if (!lat || !lng) return 'Indique latitud y longitud juntas, o deje ambas vacías.'
+  if (!lat && !lng)
+  return null
+  if (!lat || !lng)
+  return tx('Indique latitud y longitud juntas, o deje ambas vacías.')
   const latNumber = Number(lat)
   const lngNumber = Number(lng)
-  if (!Number.isFinite(latNumber) || latNumber < -90 || latNumber > 90) return 'La latitud debe estar entre -90 y 90.'
-  if (!Number.isFinite(lngNumber) || lngNumber < -180 || lngNumber > 180) return 'La longitud debe estar entre -180 y 180.'
+  if (!Number.isFinite(latNumber) || latNumber < -90 || latNumber > 90)
+  return tx('La latitud debe estar entre -90 y 90.')
+  if (!Number.isFinite(lngNumber) || lngNumber < -180 || lngNumber > 180)
+  return tx('La longitud debe estar entre -180 y 180.')
+  if (latNumber === 0 && lngNumber === 0)
+  return tx('Las coordenadas 0,0 no corresponden a una ubicación real del cliente.')
   return null
 }
 
 function parseCoord(value: string): number | null {
-  const n = Number(value.trim().replace(',', '.'))
+  const text = value.trim().replace(',', '.')
+  if (!text)
+  return null
+  const n = Number(text)
   return Number.isFinite(n) ? n : null
 }
 
+function confirmedCoords(latitude: string, longitude: string): { lat: number; lng: number } | null {
+  const lat = parseCoord(latitude)
+  const lng = parseCoord(longitude)
+  if (lat == null || lng == null)
+  return null
+  if (lat === 0 && lng === 0)
+  return null
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180)
+  return null
+  return { lat, lng }
+}
+
 function step1Valid(type: 'DOMESTIC' | 'CORPORATE', fields: RegistrationFields): boolean {
-  if (!fields.companyId) return false
-  if (documentError(fields.documentType, fields.documentNumber)) return false
-  if (type === 'DOMESTIC') return Boolean(fields.givenNames.trim() && fields.paternalSurname.trim())
+  if (!fields.companyId)
+  return false
+  if (documentError(fields.documentType, fields.documentNumber))
+  return false
+  if (type === 'DOMESTIC')
+  return Boolean(fields.givenNames.trim() && fields.paternalSurname.trim())
   return Boolean(fields.displayName.trim())
 }
 
@@ -242,6 +317,7 @@ type GoogleMap = {
 }
 type GoogleMarker = {
   setPosition: (pos: { lat: number; lng: number }) => void
+  setMap: (map: unknown) => void
   addListener: (event: string, cb: (e: { latLng: { lat: () => number; lng: () => number } }) => void) => void
 }
 
@@ -256,14 +332,11 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   onCancel: () => void
   onSaved: (message: string) => Promise<void>
 }) {
+  const { ask, dialog } = useConfirmDialog()
   const initialType = editing?.customerType ?? resume?.customerType ?? (resume?.fields.documentType === 'RUC' ? 'CORPORATE' : 'DOMESTIC')
   const initialCompany = companies.length === 1 ? companies[0]?.companyId ?? '' : ''
   const [customerType, setCustomerType] = useState<'DOMESTIC' | 'CORPORATE'>(initialType)
-  const [step, setStep] = useState(() => {
-    const restored = resume?.step
-    if (typeof restored === 'number' && restored >= 0) return Math.min(3, restored)
-    return 0
-  })
+  const [step, setStep] = useState(0)
   const [reviewed, setReviewed] = useState(resume?.reviewed === true)
   const [bags, setBags] = useState(() => {
     const domestic = blank(initialCompany, 'DOMESTIC')
@@ -300,6 +373,13 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [placeSuggestions, setPlaceSuggestions] = useState<PlaceSuggestion[]>([])
   const [placeStatus, setPlaceStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle')
+  const [placeError, setPlaceError] = useState<string | null>(null)
+  const [locationMethod, setLocationMethod] = useState<'address' | 'coordinates'>('address')
+  const [idAttempted, setIdAttempted] = useState(false)
+  const [contactAttempted, setContactAttempted] = useState(false)
+  const [servicesAttempted, setServicesAttempted] = useState(false)
+  const [equipmentAttempted, setEquipmentAttempted] = useState(false)
+  const [documentTouched, setDocumentTouched] = useState(false)
   const [geoChoices, setGeoChoices] = useState<GeocodeHit[]>([])
   const [nodeQuery, setNodeQuery] = useState('')
   const [nodeHits, setNodeHits] = useState<LookupOption[]>([])
@@ -318,39 +398,34 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   const mapInstance = useRef<GoogleMap | null>(null)
   const mapMarker = useRef<GoogleMarker | null>(null)
   const applyCoordinatesRef = useRef<(lat: number, lng: number, status: string) => void>(() => undefined)
+  const lookupSeq = useRef(0)
+  const lookupApplied = useRef<{ documentNumber: string; documentType: RegistrationFields['documentType']; snapshot: Partial<RegistrationFields> } | null>(null)
+  const placesSeq = useRef(0)
+  const suppressPlaces = useRef(false)
+  const hadMapQuery = useRef(false)
+  const placesTimer = useRef<number | null>(null)
+  const [searchingPlaces, setSearchingPlaces] = useState(false)
 
   const fields = customerType === 'CORPORATE' ? bags.corporate : bags.domestic
-  const progress = ((step + 1) / 4) * 100
+  const documentFormatError = documentError(fields.documentType, fields.documentNumber)
+  const documentFieldError = documentTouched || fields.documentNumber || idAttempted ? documentFormatError : null
+  const companyFieldError = idAttempted && !fields.companyId ? tx('Seleccione la empresa responsable.') : null
+  const givenNamesError = idAttempted && customerType === 'DOMESTIC' && !fields.givenNames.trim() ? tx('Ingrese los nombres.') : null
+  const paternalSurnameError = idAttempted && customerType === 'DOMESTIC' && !fields.paternalSurname.trim() ? tx('Ingrese el apellido paterno.') : null
+  const displayNameError = idAttempted && customerType === 'CORPORATE' && !fields.displayName.trim() ? tx('Ingrese la razón social.') : null
 
-  useEffect(() => {
-    if (editing || discarded.current) return
-    const timer = window.setTimeout(() => {
-      if (discarded.current) return
-      const files: Record<string, { name: string; type: string; blob: Blob }> = housing ? { housing: { name: housing.name, type: housing.type, blob: housing } } : {}
-      void writeFormDraft(userId, 'customer-create', { updatedAt: Date.now(), fields, files, step, customerType, reviewed }).catch(() => undefined)
-      void apiClient.putJson('/api/v1/form-drafts/customer-create', {
-        step,
-        payload: { fields, customerType, reviewed },
-      }).then(() => {
-        if (!discarded.current) return
-        return apiClient.deleteJson('/api/v1/form-drafts/customer-create').catch(() => undefined)
-      }).catch(() => undefined)
-    }, 400)
-    return () => window.clearTimeout(timer)
-  }, [fields, editing, userId, step, customerType, reviewed, housing])
-
-  useEffect(() => {
-    if (editing || !resume?.files?.housing) return
-    const file = resume.files.housing
-    const restored = new File([file.blob], file.name, { type: file.type })
-    choosePhoto(restored)
-  }, [editing, resume])
+  useEffect(() => () => {
+    lookupSeq.current += 1
+    placesSeq.current += 1
+    if (placesTimer.current != null) window.clearTimeout(placesTimer.current)
+  }, [])
 
   useEffect(() => {
     if (!editing?.hasHousingImage) return
     let cancelled = false
     let objectUrl = ''
-    void apiClient.getBlob(`/api/v1/customers/${editing.id}/housing`).then((blob) => {
+    void
+  apiClient.getBlob(`/api/v1/customers/${editing.id}/housing`).then((blob) => {
       if (cancelled) return
       objectUrl = URL.createObjectURL(blob)
       setPreview(objectUrl)
@@ -363,8 +438,9 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
 
   useEffect(() => {
     if (!fields.companyId) return
-    void apiClient.getJson(`/api/v1/catalog/services/available-for-contract?companyId=${encodeURIComponent(fields.companyId)}&segment=${customerType}`).then((body) => {
-      setCatalogs({ services: Array.isArray(body) ? body as import('./customer-edit-services.tsx').CatalogServiceOffer[] : [] })
+    void
+  apiClient.getJson(`/api/v1/catalog/services/available-for-contract?companyId=${encodeURIComponent(fields.companyId)}&segment=${customerType}`).then((body) => {
+      setCatalogs({ services: parseCatalogOffers(body) })
     }).catch(() => setCatalogs({ services: [] }))
   }, [fields.companyId, customerType])
 
@@ -380,20 +456,12 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
     return () => window.removeEventListener('keydown', onKey)
   }, [leaveOpen])
 
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (!dirty.current) return
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [])
 
   useEffect(() => {
     if (mapsReady) return
     let cancelled = false
-    void loadGoogleMapsApi()
+    void
+  loadGoogleMapsApi()
       .then(() => {
         if (!cancelled) setMapsReady(true)
       })
@@ -411,25 +479,26 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
     if (!mapsReady || step !== 1 || !mapCanvasRef.current) return
     const maps = getGoogleMapsApi()
     if (!maps) return
-    const startLat = parseCoord(fields.latitude)
-    const startLng = parseCoord(fields.longitude)
-    const start = startLat != null && startLng != null
-      ? { lat: startLat, lng: startLng }
-      : HUANCAYO
+    const confirmed = confirmedCoords(fields.latitude, fields.longitude)
+    const start = confirmed ?? HUANCAYO
     const map = new maps.Map(mapCanvasRef.current, {
       center: start,
-      zoom: startLat != null && startLng != null ? 17 : 14,
+      zoom: confirmed ? 17 : 13,
       mapTypeControl: true,
       streetViewControl: false,
       fullscreenControl: true,
     }) as unknown as GoogleMap
     mapInstance.current = map
     mapMarker.current = null
+    window.setTimeout(() => {
+      maps.event.trigger(map, 'resize')
+      map.setCenter(start)
+    }, 0)
     map.addListener('click', (event) => {
       applyCoordinatesRef.current(event.latLng.lat(), event.latLng.lng(), 'Coordenadas seleccionadas en el mapa.')
     })
-    if (startLat != null && startLng != null) {
-      applyCoordinatesRef.current(startLat, startLng, `Ubicación cargada: ${startLat}, ${startLng}.`)
+    if (confirmed) {
+      applyCoordinatesRef.current(confirmed.lat, confirmed.lng, tx('Ubicación cargada: {v0}, {v1}.', { v0: confirmed.lat, v1: confirmed.lng }))
     }
     return () => {
       mapInstance.current = null
@@ -439,13 +508,34 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
 
   function update(patch: Partial<RegistrationFields>) {
     dirty.current = true
+    const applied = lookupApplied.current
+    const documentChanged = (patch.documentNumber !== undefined && patch.documentNumber !== fields.documentNumber)
+      || (patch.documentType !== undefined && patch.documentType !== fields.documentType)
+    let nextPatch = patch
+    if (documentChanged && applied) {
+      lookupSeq.current += 1
+      const keys = [
+        ...(applied.documentType === 'RUC' ? LOOKUP_CORPORATE_KEYS : LOOKUP_PERSONAL_KEYS),
+        ...LOOKUP_ADDRESS_KEYS,
+      ] as Array<keyof RegistrationFields>
+      const cleared: Partial<RegistrationFields> = {}
+      for (const key of keys) {
+        if (fields[key] === applied.snapshot[key]) {
+          cleared[key] = (key === 'sex' ? '' : '') as never
+        }
+      }
+      nextPatch = { ...cleared, ...patch }
+      lookupApplied.current = null
+      setLooking(false)
+      setLookup({ tone: 'warn', text: tx('El documento cambió. Consulte de nuevo para verificar los datos.') })
+    }
     setBags((current) => {
       const next = customerType === 'CORPORATE'
-        ? { ...current, corporate: { ...current.corporate, ...patch } }
-        : { ...current, domestic: { ...current.domestic, ...patch } }
-      if (patch.companyId) {
-        next.domestic = { ...next.domestic, companyId: patch.companyId }
-        next.corporate = { ...next.corporate, companyId: patch.companyId }
+        ? { ...current, corporate: { ...current.corporate, ...nextPatch } }
+        : { ...current, domestic: { ...current.domestic, ...nextPatch } }
+      if (nextPatch.companyId) {
+        next.domestic = { ...next.domestic, companyId: nextPatch.companyId }
+        next.corporate = { ...next.corporate, companyId: nextPatch.companyId }
       }
       return next
     })
@@ -467,16 +557,17 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
           const nextLat = event.latLng.lat()
           const nextLng = event.latLng.lng()
           applyCoordinatesRef.current(nextLat, nextLng, 'Marcador ajustado. Actualizando dirección…')
-          void reverseGeocode(nextLat, nextLng)
+          void
+  reverseGeocode(nextLat, nextLng)
             .then((hit) => {
               if (hit.formattedAddress) {
                 setMapSearch(hit.formattedAddress)
                 update({ installationAddress: fields.installationAddress.trim() ? fields.installationAddress : hit.formattedAddress })
               }
-              setMapStatus(`Marcador ajustado: ${nextLat.toFixed(7)}, ${nextLng.toFixed(7)}.`)
+              setMapStatus(tx('Marcador ajustado: {v0}, {v1}.', { v0: nextLat.toFixed(7), v1: nextLng.toFixed(7) }))
             })
             .catch(() => {
-              setMapStatus(`Marcador ajustado: ${nextLat.toFixed(7)}, ${nextLng.toFixed(7)}.`)
+              setMapStatus(tx('Marcador ajustado: {v0}, {v1}.', { v0: nextLat.toFixed(7), v1: nextLng.toFixed(7) }))
             })
         })
       } else {
@@ -488,36 +579,85 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   }
   applyCoordinatesRef.current = applyCoordinates
 
+  function uniqueSuggestions(rows: PlaceSuggestion[]): PlaceSuggestion[] {
+    const seen = new Set<string>()
+    return rows.filter((row) => {
+      if (seen.has(row.placeId))
+  return false
+      seen.add(row.placeId)
+      return true
+    })
+  }
+
+  function resetMapToHuancayo() {
+    update({ latitude: '', longitude: '' })
+    if (mapMarker.current) {
+      mapMarker.current.setMap(null)
+      mapMarker.current = null
+    }
+    if (mapInstance.current) {
+      mapInstance.current.setCenter(HUANCAYO)
+      mapInstance.current.setZoom(13)
+    }
+    setMapStatus('El mapa muestra Huancayo como vista inicial. Esta ubicación no se guarda como punto del cliente.')
+  }
+
   useEffect(() => {
-    if (!mapsReady || step !== 1) return
+    if (step !== 1 || locationMethod !== 'address') return
+    if (suppressPlaces.current) return
     const query = mapSearch.trim()
     if (query.length < 3) {
+      placesSeq.current += 1
       setPlaceSuggestions([])
       setPlaceStatus('idle')
+      setPlaceError(null)
+      setSearchingPlaces(false)
+      if (!query && hadMapQuery.current) {
+        hadMapQuery.current = false
+        resetMapToHuancayo()
+      }
       return
     }
+    hadMapQuery.current = true
+    const requestId = ++placesSeq.current
     setPlaceStatus('loading')
-    const timer = window.setTimeout(() => {
-      void searchPlaceSuggestions(query, placesSession.current)
+    setPlaceError(null)
+    if (placesTimer.current != null) window.clearTimeout(placesTimer.current)
+    placesTimer.current = window.setTimeout(() => {
+      placesTimer.current = null
+      void
+  searchPlaceSuggestions(query, placesSession.current)
         .then((rows) => {
-          setPlaceSuggestions(rows)
+          if (requestId !== placesSeq.current || suppressPlaces.current) return
+          setPlaceSuggestions(uniqueSuggestions(rows))
           setPlaceStatus(rows.length === 0 ? 'empty' : 'idle')
         })
         .catch((caught: unknown) => {
+          if (requestId !== placesSeq.current) return
           console.error('Google Places', caught)
           setPlaceSuggestions([])
           setPlaceStatus('error')
+          setPlaceError(placesErrorMessage(caught))
+        })
+        .finally(() => {
+          if (requestId === placesSeq.current) setSearchingPlaces(false)
         })
     }, 400)
-    return () => window.clearTimeout(timer)
-  }, [mapSearch, mapsReady, step])
+    return () => {
+      if (placesTimer.current != null) {
+        window.clearTimeout(placesTimer.current)
+        placesTimer.current = null
+      }
+    }
+  }, [mapSearch, step, locationMethod])
 
   useEffect(() => {
     if (!fields.companyId) return
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams({ companyId: fields.companyId })
       if (nodeQuery.trim()) params.set('q', nodeQuery.trim())
-      void apiClient.getJson(`/api/v1/customers/lookups/nodes?${params.toString()}`).then((body) => {
+      void
+  apiClient.getJson(`/api/v1/customers/lookups/nodes?${params.toString()}`).then((body) => {
         const rows = Array.isArray(body) ? body.filter(isLookup) : []
         setNodeHits(rows)
         setNodeEmpty(rows.length === 0 && nodeQuery.trim().length > 0)
@@ -527,29 +667,43 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   }, [fields.companyId, nodeQuery, fields.nodeId])
 
   function selectPlace(placeId: string, description: string) {
-    void fetchPlaceLocation(placeId, placesSession.current)
+    suppressPlaces.current = true
+    placesSeq.current += 1
+    setPlaceSuggestions([])
+    setPlaceStatus('idle')
+    void
+  fetchPlaceLocation(placeId, placesSession.current)
       .then((place) => {
         placesSession.current = crypto.randomUUID()
         setMapSearch(place.formattedAddress || description)
         setPlaceSuggestions([])
-        applyCoordinates(place.latitude, place.longitude, `Ubicación encontrada: ${place.formattedAddress || description}.`)
+        applyCoordinates(place.latitude, place.longitude, tx('Ubicación encontrada: {v0}.', { v0: place.formattedAddress || description }))
+        if (place.formattedAddress) update({ installationAddress: fields.installationAddress.trim() ? fields.installationAddress : place.formattedAddress })
       })
       .catch((caught: unknown) => {
         console.error('Google Places details', caught)
-        setMapStatus('No se encontró una ubicación precisa. Seleccione el punto en el mapa.')
+        const message = placesErrorMessage(caught)
+        setPlaceError(message)
+        setMapStatus(message)
       })
   }
 
   function switchType(next: 'DOMESTIC' | 'CORPORATE') {
     if (next === customerType) return
     dirty.current = true
+    lookupSeq.current += 1
+    lookupApplied.current = null
     setLookup(null)
+    setIdAttempted(false)
+    setDocumentTouched(false)
     setCustomerType(next)
   }
 
   async function discardCreateDraft() {
     if (editing) return
     discarded.current = true
+    lookupSeq.current += 1
+    placesSeq.current += 1
     sessionStorage.setItem('hisp-customer-create-closed', '1')
     await clearFormDraft(userId, 'customer-create').catch(() => undefined)
     await apiClient.deleteJson('/api/v1/form-drafts/customer-create').catch(() => undefined)
@@ -557,76 +711,107 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
 
   function leave(action: () => void) {
     setLeaveAction(() => () => {
-      void discardCreateDraft().then(action)
+      void
+  discardCreateDraft().then(action)
     })
     setLeaveOpen(true)
   }
 
   async function consult() {
-    if (fields.documentType === 'CE') {
-      setLookup({ tone: 'info', text: 'El carné de extranjería se valida de forma manual. La consulta RENIEC disponible aplica a DNI.' })
+    const formatError = documentError(fields.documentType, fields.documentNumber)
+    if (formatError) {
+      setDocumentTouched(true)
+      setLookup({ tone: 'warn', text: formatError })
       return
     }
+    if (fields.documentType === 'CE') {
+      setLookup({ tone: 'info', text: tx('El carné de extranjería se valida de forma manual. La consulta RENIEC disponible aplica a DNI.') })
+      return
+    }
+    const requestedNumber = fields.documentNumber.trim()
+    const requestedType = fields.documentType
+    const requestId = ++lookupSeq.current
+    const hadPrevious = Boolean(lookupApplied.current)
     setLooking(true)
-    setLookup({ tone: 'info', text: 'Consultando al proveedor desde el servidor…' })
+    setLookup({ tone: 'info', text: tx('Consultando al proveedor desde el servidor…') })
     try {
-      const kind = fields.documentType === 'RUC' ? 'ruc' : 'dni'
-      const body = await apiClient.postJson(`/api/v1/customers/lookup/${kind}`, { number: fields.documentNumber.trim() })
+      const kind = requestedType === 'RUC' ? 'ruc' : 'dni'
+      const body = await apiClient.postJson(`/api/v1/customers/lookup/${kind}`, { number: requestedNumber })
+      if (requestId !== lookupSeq.current) return
       const row = body as {
         fullName?: string | null; firstName?: string | null; paternalSurname?: string | null; maternalSurname?: string | null
         birthDate?: string | null; sex?: string | null; address?: string | null
         locationDepartment?: string | null; locationProvince?: string | null; locationDistrict?: string | null
         legalName?: string | null; tradeName?: string | null; taxStatus?: string | null; taxpayerCondition?: string | null
       }
-      if (fields.documentType === 'RUC') {
-        update({
-          displayName: fields.displayName.trim() ? fields.displayName : (row.legalName || row.fullName || ''),
-          tradeName: fields.tradeName.trim() ? fields.tradeName : (row.tradeName || ''),
+      const nextSex: RegistrationFields['sex'] = row.sex === 'F' ? 'FEMALE' : row.sex === 'M' ? 'MALE' : ''
+      const snapshot: Partial<RegistrationFields> = requestedType === 'RUC'
+        ? {
+          displayName: row.legalName || row.fullName || '',
+          tradeName: row.tradeName || '',
           sunatStatus: row.taxStatus || '',
           sunatCondition: row.taxpayerCondition || '',
-          billingAddress: fields.billingAddress.trim() ? fields.billingAddress : (row.address || ''),
-          installationAddress: fields.installationAddress.trim() ? fields.installationAddress : (row.address || ''),
-          department: fields.department.trim() ? fields.department : (row.locationDepartment || ''),
-          province: fields.province.trim() ? fields.province : (row.locationProvince || ''),
-          district: fields.district.trim() ? fields.district : (row.locationDistrict || ''),
-        })
-      } else {
-        update({
-          givenNames: fields.givenNames.trim() ? fields.givenNames : (row.firstName || ''),
-          paternalSurname: fields.paternalSurname.trim() ? fields.paternalSurname : (row.paternalSurname || ''),
-          maternalSurname: fields.maternalSurname.trim() ? fields.maternalSurname : (row.maternalSurname || ''),
-          birthDate: fields.birthDate ? fields.birthDate : (row.birthDate || ''),
-          sex: fields.sex || (row.sex === 'F' ? 'FEMALE' : row.sex === 'M' ? 'MALE' : ''),
-          billingAddress: fields.billingAddress.trim() ? fields.billingAddress : (row.address || ''),
-          installationAddress: fields.installationAddress.trim() ? fields.installationAddress : (row.address || ''),
-          department: fields.department.trim() ? fields.department : (row.locationDepartment || ''),
-          province: fields.province.trim() ? fields.province : (row.locationProvince || ''),
-          district: fields.district.trim() ? fields.district : (row.locationDistrict || ''),
-        })
-      }
-      setLookup({ tone: 'ok', text: 'Se encontraron datos. Revíselos y corríjalos si corresponde antes de registrar.' })
-      const address = (fields.documentType === 'RUC' ? (row.address || '') : (row.address || '')).trim()
+          billingAddress: row.address || '',
+          installationAddress: row.address || '',
+          department: row.locationDepartment || '',
+          province: row.locationProvince || '',
+          district: row.locationDistrict || '',
+        }
+        : {
+          givenNames: row.firstName || '',
+          paternalSurname: row.paternalSurname || '',
+          maternalSurname: row.maternalSurname || '',
+          birthDate: (row.birthDate || '').slice(0, 10),
+          sex: nextSex,
+          billingAddress: row.address || '',
+          installationAddress: row.address || '',
+          department: row.locationDepartment || '',
+          province: row.locationProvince || '',
+          district: row.locationDistrict || '',
+        }
+      dirty.current = true
+      setBags((current) => {
+        const source = customerType === 'CORPORATE' ? current.corporate : current.domestic
+        if (source.documentNumber.trim() !== requestedNumber || source.documentType !== requestedType)
+  return current
+        const merged = { ...source, ...snapshot }
+        return customerType === 'CORPORATE'
+          ? { ...current, corporate: merged }
+          : { ...current, domestic: merged }
+      })
+      lookupApplied.current = { documentNumber: requestedNumber, documentType: requestedType, snapshot }
+      setLookup({
+        tone: 'ok',
+        text: hadPrevious
+          ? tx('Datos actualizados correctamente con la nueva consulta.')
+          : tx('Datos actualizados correctamente con la consulta.'),
+      })
+      const address = (row.address || '').trim()
       const located = [address, row.locationDistrict, row.locationProvince, row.locationDepartment].filter(Boolean).join(', ')
       if (located) {
         setMapSearch(located)
-        void geocodeAddress(located)
+        void
+  geocodeAddress(located)
           .then((hit) => {
+            if (requestId !== lookupSeq.current) return
             if (hit.ambiguous || hit.reliable === false) {
               setGeoChoices(hit.candidates?.length ? hit.candidates : [hit])
               setMapStatus('La dirección de RENIEC no identifica un punto exacto. Confirme una coincidencia o busque manualmente. No se guardaron coordenadas.')
               return
             }
-            applyCoordinates(hit.latitude, hit.longitude, `Ubicación sugerida a partir de la dirección de RENIEC: ${hit.formattedAddress || located}. Confirme el marcador antes de guardar.`)
+            applyCoordinates(hit.latitude, hit.longitude, tx('Ubicación sugerida a partir de la dirección de RENIEC: {v0}. Confirme el marcador antes de guardar.', { v0: hit.formattedAddress || located }))
           })
           .catch(() => {
+            if (requestId !== lookupSeq.current) return
             setMapStatus('Se conservó la dirección de RENIEC. No se encontró una coincidencia geográfica; busque el punto manualmente.')
           })
       }
     } catch (caught) {
-      const text = caught instanceof ApiError ? caught.message : 'El proveedor no respondió. Puede completar el registro manualmente.'
-      setLookup({ tone: 'warn', text })
+      if (requestId !== lookupSeq.current) return
+      const text = caught instanceof ApiError ? caught.message : tx('El proveedor no respondió. Puede completar el registro manualmente.')
+      setLookup({ tone: 'warn', text: tx('{v0} Los datos ingresados se conservaron.', { v0: text }) })
     } finally {
-      setLooking(false)
+      if (requestId === lookupSeq.current) setLooking(false)
     }
   }
 
@@ -657,93 +842,107 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
   async function searchMapLocation() {
     const query = mapSearch.trim() || fields.installationAddress.trim()
     if (!query) {
-      setMapStatus('Ingrese una dirección o ambas coordenadas para buscar.')
+      setMapStatus('Ingrese una dirección para buscar.')
       return
     }
-    setMapStatus('Geocodificando dirección…')
+    if (searchingPlaces) return
+    suppressPlaces.current = false
+    if (placesTimer.current != null) {
+      window.clearTimeout(placesTimer.current)
+      placesTimer.current = null
+    }
+    const requestId = ++placesSeq.current
+    setSearchingPlaces(true)
+    setPlaceStatus('loading')
+    setPlaceError(null)
     setGeoChoices([])
-    void geocodeAddress(query)
-      .then((hit) => {
-        if (hit.ambiguous || hit.reliable === false) {
-          setGeoChoices(hit.candidates?.length ? hit.candidates : [hit])
-          setMapStatus('Hay varias coincidencias o la ubicación es imprecisa. Seleccione una alternativa o ajuste el marcador. No se guardaron coordenadas automáticamente.')
-          return
-        }
-        applyCoordinates(
-          hit.latitude,
-          hit.longitude,
-          'Ubicación geocodificada. Confirme el marcador antes de guardar.',
-        )
-        if (hit.formattedAddress) setMapSearch(hit.formattedAddress)
-      })
-      .catch((caught: unknown) => {
-        setMapStatus(caught instanceof ApiError ? caught.message : 'No se pudo geocodificar la dirección.')
-      })
+    try {
+      const rows = uniqueSuggestions(await searchPlaceSuggestions(query, placesSession.current))
+      if (requestId !== placesSeq.current) return
+      setPlaceSuggestions(rows)
+      setPlaceStatus(rows.length === 0 ? 'empty' : 'idle')
+      setMapStatus(rows.length === 0 ? tx('No se encontraron coincidencias.') : tx('Seleccione una sugerencia para ubicar el punto.'))
+    } catch (caught) {
+      if (requestId !== placesSeq.current) return
+      setPlaceSuggestions([])
+      setPlaceStatus('error')
+      setPlaceError(placesErrorMessage(caught))
+      setMapStatus(placesErrorMessage(caught))
+    } finally {
+      if (requestId === placesSeq.current) setSearchingPlaces(false)
+    }
   }
 
-  function locateByCoordinates() {
-    const problem = coordinateError(fields.latitude, fields.longitude)
-    if (problem) {
-      setMapStatus(problem)
-      setError(problem)
+  function switchLocationMethod(next: 'address' | 'coordinates') {
+    if (next === locationMethod) return
+    setLocationMethod(next)
+    setPlaceSuggestions([])
+    setPlaceStatus('idle')
+    setPlaceError(null)
+    setGeoChoices([])
+    if (next === 'coordinates') {
+      setMapStatus(fields.latitude && fields.longitude
+        ? tx('Coordenadas actuales: {v0}, {v1}.', { v0: fields.latitude, v1: fields.longitude })
+        : tx('Ingrese latitud y longitud válidas para ubicar el punto en el mapa.'))
       return
     }
-    const lat = parseCoord(fields.latitude)
-    const lng = parseCoord(fields.longitude)
-    if (lat == null || lng == null) {
-      setMapStatus('Se requieren latitud y longitud válidas.')
-      return
-    }
-    setError(null)
-    applyCoordinates(lat, lng, `Punto ubicado mediante coordenadas: ${lat}, ${lng}.`)
+    setMapStatus(fields.latitude && fields.longitude
+      ? tx('Ubicación actual: {v0}, {v1}. Busque una dirección para actualizarla.', { v0: fields.latitude, v1: fields.longitude })
+      : tx('Busca una dirección para ubicar el punto de instalación.'))
+  }
+
+  function applyCoordinatesIfReady(latitude: string, longitude: string) {
+    const confirmed = confirmedCoords(latitude, longitude)
+    if (!confirmed) return
+    applyCoordinates(confirmed.lat, confirmed.lng, tx('Punto ubicado mediante coordenadas: {v0}, {v1}.', { v0: confirmed.lat, v1: confirmed.lng }))
   }
 
   function validateCurrentStep(): boolean {
     setError(null)
     if (step === 0 && !step1Valid(customerType, fields)) {
-      setError('Complete los campos obligatorios de identificación.')
+      setIdAttempted(true)
+      setDocumentTouched(true)
       return false
     }
     if (step === 1 && !step2Valid(fields)) {
+      setContactAttempted(true)
       setEmailTouched(true)
       setPhoneTouched(true)
-      setError(emailError(fields.email) || phoneError(fields.phone, true) || coordinateError(fields.latitude, fields.longitude) || 'Complete contacto, direcciones y ubicación geográfica.')
       return false
     }
     if (step === 2) {
       const rows = [...existingServices, ...pendingServices]
-      if (rows.length === 0) {
-        setError('Agregue al menos un servicio.')
-        return false
-      }
+      setServicesAttempted(true)
+      if (rows.length === 0)
+  return false
       const pendingRows = rows.filter((item) => !item.id || item.dirty || !editing)
-      if (pendingRows.some((item) => !commercialValid(item, catalogs.services.length > 0))) {
-        setError('Complete servicio, tipo, capacidad, unidad, convenio, comprobante, moneda y precio de renta en cada servicio.')
-        return false
-      }
+      if (pendingRows.some((item) => !commercialValid(item, catalogRequiresPlan(item, catalogs), catalogs)))
+  return false
     }
     if (step === 3) {
       const rows = [...existingServices, ...pendingServices]
-      if (rows.some((item) => (!item.id || item.dirty || !editing) && !equipmentValid(item, customerType))) {
-        setError('Indique modalidad, estado y equipos de cada servicio. En clientes domésticos confirme IPTV.')
-        return false
-      }
+      setEquipmentAttempted(true)
+      if (rows.some((item) => (!item.id || item.dirty || !editing) && !equipmentValid(item, customerType)))
+  return false
     }
     if (!editing && step === 3 && !reviewed) {
-      setError('Confirme la revisión de los datos antes de registrar.')
+      setEquipmentAttempted(true)
       return false
     }
     return true
   }
 
   function go(next: number) {
-    if (next > step && !validateCurrentStep()) return
-    setStep(Math.max(0, Math.min(3, next)))
+    const target = Math.max(0, Math.min(3, next))
+    if (target > step + 1) return
+    if (target > step && !validateCurrentStep()) return
+    setStep(target)
   }
 
   function move(delta: number) {
     if (delta > 0 && step === 3) {
-      void save()
+      void
+  save()
       return
     }
     go(step + delta)
@@ -751,12 +950,31 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
 
   async function save() {
     if (busy) return
-    if (!validateCurrentStep()) return
+    if (!step1Valid(customerType, fields)) {
+      setStep(0)
+      setIdAttempted(true)
+      setDocumentTouched(true)
+      return
+    }
+    if (!step2Valid(fields)) {
+      setStep(1)
+      setContactAttempted(true)
+      setEmailTouched(true)
+      setPhoneTouched(true)
+      return
+    }
     const serviceRows = [...existingServices, ...pendingServices]
     const pendingRows = serviceRows.filter((item) => !item.id || item.dirty || !editing)
-    if (!step1Valid(customerType, fields) || !step2Valid(fields) || serviceRows.length === 0) return
-    if (pendingRows.some((item) => !commercialValid(item, catalogs.services.length > 0) || !equipmentValid(item, customerType))) return
-    if (!editing && !reviewed) return
+    if (serviceRows.length === 0 || pendingRows.some((item) => !commercialValid(item, catalogRequiresPlan(item, catalogs), catalogs))) {
+      setStep(2)
+      setServicesAttempted(true)
+      return
+    }
+    if (pendingRows.some((item) => !equipmentValid(item, customerType)) || (!editing && !reviewed)) {
+      setStep(3)
+      setEquipmentAttempted(true)
+      return
+    }
     setBusy(true)
     setError(null)
     const payload = {
@@ -794,13 +1012,13 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
       const body = editing
         ? await apiClient.patchJson(`/api/v1/customers/${editing.id}/edit`, {
           ...payload,
-          updatedServices: existingServices.filter((item) => item.dirty && item.id).map((item) => ({ id: item.id, ...draftPayload(item, customerType) })),
-          newServices: pendingServices.map((item) => draftPayload(item, customerType)),
+          updatedServices: existingServices.filter((item) => item.dirty && item.id).map((item) => ({ id: item.id, ...draftPayload({ ...item, nodeId: item.nodeId || fields.nodeId, nodeName: item.nodeName || fields.nodeName }, customerType) })),
+          newServices: pendingServices.map((item) => draftPayload({ ...item, nodeId: fields.nodeId, nodeName: fields.nodeName }, customerType)),
           removedServiceIds,
         })
         : await apiClient.postJson('/api/v1/customers', {
           ...payload,
-          services: pendingServices.map((item) => draftPayload(item, customerType)),
+          services: pendingServices.map((item) => draftPayload({ ...item, nodeId: fields.nodeId, nodeName: fields.nodeName }, customerType)),
         })
       const created = body as { id?: string }
       const customerId = created.id ?? editing?.id
@@ -816,9 +1034,9 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
         await apiClient.deleteJson('/api/v1/form-drafts/customer-create').catch(() => undefined)
       }
       dirty.current = false
-      await onSaved(editing ? 'Los cambios del cliente y sus servicios quedaron guardados.' : 'El cliente y sus servicios quedaron registrados.')
+      await onSaved(editing ? tx('Los cambios del cliente y sus servicios quedaron guardados.') : tx('El cliente y sus servicios quedaron registrados.'))
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo guardar el cliente.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar el cliente.'))
       setBusy(false)
     }
   }
@@ -834,63 +1052,50 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
 
   const companiesAvailable = companies.length > 0
   const lastStep = 3
-  const serviceRows = [...existingServices, ...pendingServices]
-  const pendingRows = serviceRows.filter((item) => !item.id || item.dirty || !editing)
-  const canFinish = step1Valid(customerType, fields) && step2Valid(fields) && serviceRows.length > 0 && pendingRows.every((item) => commercialValid(item, catalogs.services.length > 0) && equipmentValid(item, customerType)) && (editing || reviewed)
+  const billingAddressError = contactAttempted && !fields.billingAddress.trim() ? tx('Ingrese la dirección de facturación.') : null
+  const installationAddressError = contactAttempted && !fields.installationAddress.trim() ? tx('Ingrese la dirección de instalación.') : null
+  const districtError = contactAttempted && !fields.district.trim() ? tx('Ingrese el distrito.') : null
+  const provinceError = contactAttempted && !fields.province.trim() ? tx('Ingrese la provincia.') : null
+  const departmentError = contactAttempted && !fields.department.trim() ? tx('Ingrese el departamento.') : null
+  const coordsError = (contactAttempted || fields.latitude || fields.longitude) ? coordinateError(fields.latitude, fields.longitude) : null
 
   return (
-    <Workspace title="Clientes">
+    <Workspace title={tx('Clientes')}>
       <div className={`hisp-register mx-auto w-full max-w-[1500px] ${customerType === 'CORPORATE' ? 'is-corporate' : ''}`}>
-        <button type="button" className="back" onClick={() => leave(onBack)}>← Volver al directorio</button>
+        <button type="button" className="back" onClick={() => leave(onBack)}>{tx('← Volver al directorio')}</button>
         <div className="pagehead">
           <div>
-            <h1>{editing ? 'Editar cliente' : 'Registrar cliente'}</h1>
-            <p>Registra la ficha del cliente y uno o varios servicios, cada uno con sus condiciones y equipos.</p>
-            <div className="bar" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
+            <h1>{editing ? tx('Editar cliente') : tx('Registrar cliente')}</h1>
+            <p>{tx('Registra la ficha del cliente y uno o varios servicios, cada uno con sus condiciones y equipos.')}</p>
           </div>
           <div className="hero-right">
-            <b>Paso {step + 1} de 4</b>
+            <b>{tx('Paso')} {step + 1} {'de 4'}</b>
             <br />
-            <span>{STEP_NAMES[step]}</span>
+            <span>{tx(STEP_NAMES[step] ?? '')}</span>
           </div>
         </div>
 
-        <form className="card" onSubmit={(event) => void submit(event)}>
+        <ClientRegistrationProgress step={step} onSelect={go} />
+
+        <form className="card" onSubmit={(event) => void
+  submit(event)}>
           <div className="cardhead">
-            <strong>Ficha de cliente y servicio</strong>
-            <span><b className="dot">●</b> Obligatorio · Los campos opcionales están identificados</span>
+            <strong>{tx('Ficha de cliente y servicio')}</strong>
+            <span><b className="dot">●</b> {tx('Obligatorio · Los campos opcionales están identificados')}</span>
           </div>
 
           {editing ? null : (
-          <div className="type-row" role="radiogroup" aria-label="Tipo de cliente">
+          <div className="type-row" role="radiogroup" aria-label={tx('Tipo de cliente')}>
             <label className={`type ${customerType === 'DOMESTIC' ? 'active' : ''}`}>
               <input type="radio" name="customerType" checked={customerType === 'DOMESTIC'} onChange={() => switchType('DOMESTIC')} />
-              <span><b>Cliente doméstico</b><small>Persona natural · DNI / CE</small></span>
+              <span><b>{tx('Cliente doméstico')}</b><small>{tx('Persona natural · DNI / CE')}</small></span>
             </label>
             <label className={`type ${customerType === 'CORPORATE' ? 'active' : ''}`}>
               <input type="radio" name="customerType" checked={customerType === 'CORPORATE'} onChange={() => switchType('CORPORATE')} />
-              <span><b>Cliente corporativo</b><small>Empresa u organización · RUC</small></span>
+              <span><b>{tx('Cliente corporativo')}</b><small>{tx('Empresa u organización · RUC')}</small></span>
             </label>
           </div>
           )}
-
-          <div className="steps" role="tablist" aria-label="Pasos del registro">
-            {STEP_NAMES.map((name, index) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                className={`step ${index === step ? 'active' : ''} ${index < step ? 'done' : ''}`}
-                onClick={() => go(index)}
-              >
-                <span className="num">{String(index + 1).padStart(2, '0')}</span>
-                <span>
-                  <b>{name.split(' ')[0] === 'Contacto' ? 'Contacto y dirección' : name.includes('Servicio') ? 'Servicio y contrato' : name.includes('Equipos') ? 'Equipos y cierre' : 'Identificación'}</b>
-                  <small>{name}</small>
-                </span>
-              </button>
-            ))}
-          </div>
 
           {error ? <p className="status warn" role="alert">{error}</p> : null}
 
@@ -898,64 +1103,85 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
             <section className="panel">
               <div className="panel-title">
                 <div>
-                  <h2>Identificación del cliente</h2>
-                  <p>Datos de identidad, razón social y empresa responsable del registro.</p>
+                  <h2>{tx('Identificación del cliente')}</h2>
+                  <p>{tx('Datos de identidad, razón social y empresa responsable del registro.')}</p>
                 </div>
-                <span className="section-tag">PASO 1 / 4</span>
+                <span className="section-tag">{tx('PASO 1 / 4')}</span>
               </div>
               <div className="grid">
                 <div className="field s4">
-                  <label className="lbl" htmlFor="company">Empresa responsable <span className="req">*</span></label>
-                  <select id="company" className="control" value={fields.companyId} disabled={!companiesAvailable || Boolean(editing)} onChange={(event) => update({ companyId: event.target.value })}>
-                    {companies.length !== 1 ? <option value="">Seleccionar empresa</option> : null}
+                  <label className="lbl" htmlFor="company">{tx('Empresa responsable')} <span className="req">*</span></label>
+                  <select id="company" className={`control${companyFieldError ? ' is-invalid' : ''}`} value={fields.companyId} disabled={!companiesAvailable || Boolean(editing)} onChange={(event) => update({ companyId: event.target.value })}>
+                    {companies.length !== 1 ? <option value="">{tx('Seleccionar empresa')}</option> : null}
                     {companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.legalName}</option>)}
                   </select>
-                  {!companiesAvailable ? <p className="error">No hay empresas autorizadas para su usuario.</p> : null}
+                  {!companiesAvailable ? <p className="error">{tx('No hay empresas autorizadas para su usuario.')}</p> : null}
+                  {companyFieldError ? <p className="error">{companyFieldError}</p> : null}
                 </div>
                 <div className="field s3">
-                  <label className="lbl" htmlFor="documentType">Tipo de documento <span className="req">*</span></label>
-                  <select id="documentType" className="control" value={fields.documentType} onChange={(event) => update({ documentType: event.target.value as RegistrationFields['documentType'], documentNumber: '' })}>
+                  <label className="lbl" htmlFor="documentType">{tx('Tipo de documento')} <span className="req">*</span></label>
+                  <select id="documentType" className="control" value={fields.documentType} onChange={(event) => { setDocumentTouched(false); update({ documentType: event.target.value as RegistrationFields['documentType'], documentNumber: '' }) }}>
                     {customerType === 'CORPORATE'
                       ? <option value="RUC">RUC</option>
-                      : <><option value="DNI">DNI</option><option value="CE">Carné de extranjería</option></>}
+                      : <><option value="DNI">DNI</option><option value="CE">{tx('Carné de extranjería')}</option></>}
                   </select>
                 </div>
                 <div className="field s3">
-                  <label className="lbl" htmlFor="documentNumber">{customerType === 'CORPORATE' ? 'Número de RUC' : 'Número de documento'} <span className="req">*</span></label>
-                  <input id="documentNumber" className="control" inputMode="numeric" maxLength={customerType === 'CORPORATE' ? 11 : fields.documentType === 'DNI' ? 8 : 12} placeholder={customerType === 'CORPORATE' ? '11 dígitos' : fields.documentType === 'DNI' ? '8 dígitos' : '9 a 12 caracteres'} value={fields.documentNumber} onChange={(event) => update({ documentNumber: event.target.value })} />
+                  <label className="lbl" htmlFor="documentNumber">{customerType === 'CORPORATE' ? tx('Número de RUC') : tx('Número de documento')} <span className="req">*</span></label>
+                  <input
+                    id="documentNumber"
+                    className={`control${documentFieldError ? ' is-invalid' : ''}`}
+                    inputMode={fields.documentType === 'CE' ? 'text' : 'numeric'}
+                    maxLength={customerType === 'CORPORATE' ? 11 : fields.documentType === 'DNI' ? 8 : 12}
+                    placeholder={customerType === 'CORPORATE' ? tx('11 dígitos') : fields.documentType === 'DNI' ? tx('8 dígitos') : '9 a 12 caracteres'}
+                    value={fields.documentNumber}
+                    autoComplete="off"
+                    onChange={(event) => {
+                      setDocumentTouched(true)
+                      update({ documentNumber: sanitizeDocumentNumber(fields.documentType, event.target.value) })
+                    }}
+                    onPaste={(event) => {
+                      event.preventDefault()
+                      setDocumentTouched(true)
+                      update({ documentNumber: sanitizeDocumentNumber(fields.documentType, event.clipboardData.getData('text')) })
+                    }}
+                    onBlur={() => setDocumentTouched(true)}
+                  />
+                  {documentFieldError ? <p className="error">{documentFieldError}</p> : null}
                 </div>
                 <div className="field s2 actions-inline">
-                  <label className="lbl">&nbsp;</label>
-                  <button type="button" className={`btn lookup grow${looking ? ' is-loading' : ''}`} disabled={looking || !companiesAvailable} onClick={() => void consult()}>
+                  <label className="lbl">{tx('&nbsp;')}</label>
+                  <button type="button" className={`btn lookup grow${looking ? ' is-loading' : ''}`} disabled={looking || !companiesAvailable || Boolean(documentFormatError)} onClick={() => void
+  consult()}>
                     <LookupIcon />
-                    <span>{looking ? 'Consultando…' : fields.documentType === 'RUC' ? 'Consultar SUNAT' : fields.documentType === 'CE' ? 'Validar documento' : 'Consultar RENIEC'}</span>
+                    <span>{looking ? tx('Consultando…') : fields.documentType === 'RUC' ? tx('Consultar SUNAT') : fields.documentType === 'CE' ? tx('Validar documento') : tx('Consultar RENIEC')}</span>
                   </button>
                 </div>
 
                 {customerType === 'DOMESTIC' ? (
                   <>
-                    <Field className="s8" label="Nombres *" value={fields.givenNames} onChange={(value) => update({ givenNames: value })} />
-                    <Field className="s4" label="Apellido paterno *" value={fields.paternalSurname} onChange={(value) => update({ paternalSurname: value })} />
-                    <Field className="s4" label="Apellido materno" optional value={fields.maternalSurname} onChange={(value) => update({ maternalSurname: value })} />
-                    <Field className="s4" label="Fecha de nacimiento" optional type="date" value={fields.birthDate} onChange={(value) => update({ birthDate: value })} />
+                    <Field className="s8" label={tx('Nombres *')} value={fields.givenNames} error={givenNamesError} onChange={(value) => update({ givenNames: value })} />
+                    <Field className="s4" label={tx('Apellido paterno *')} value={fields.paternalSurname} error={paternalSurnameError} onChange={(value) => update({ paternalSurname: value })} />
+                    <Field className="s4" label={tx('Apellido materno')} optional value={fields.maternalSurname} onChange={(value) => update({ maternalSurname: value })} />
+                    <Field className="s4" label={tx('Fecha de nacimiento')} optional type="date" value={fields.birthDate} onChange={(value) => update({ birthDate: value })} />
                     <div className="field s4">
-                      <label className="lbl" htmlFor="sex">Sexo <span className="optional">Opcional</span></label>
+                      <label className="lbl" htmlFor="sex">{tx('Sexo')} <span className="optional">{tx('Opcional')}</span></label>
                       <select id="sex" className="control" value={fields.sex} onChange={(event) => update({ sex: event.target.value as RegistrationFields['sex'] })}>
-                        <option value="">No indicado</option>
-                        <option value="FEMALE">Femenino</option>
-                        <option value="MALE">Masculino</option>
-                        <option value="UNDISCLOSED">Prefiere no indicar</option>
+                        <option value="">{tx('No indicado')}</option>
+                        <option value="FEMALE">{tx('Femenino')}</option>
+                        <option value="MALE">{tx('Masculino')}</option>
+                        <option value="UNDISCLOSED">{tx('Prefiere no indicar')}</option>
                       </select>
                     </div>
                   </>
                 ) : (
                   <>
-                    <Field className="s8" label="Razón social *" value={fields.displayName} onChange={(value) => update({ displayName: value })} />
-                    <Field className="s4" label="Nombre comercial" optional value={fields.tradeName} onChange={(value) => update({ tradeName: value })} />
-                    <Field className="s4" label="Estado SUNAT" optional value={fields.sunatStatus} disabled onChange={() => undefined} />
-                    <Field className="s4" label="Condición SUNAT" optional value={fields.sunatCondition} disabled onChange={() => undefined} />
-                    <Field className="s4" label="Representante / contacto principal" optional value={fields.legalRepresentativeName} onChange={(value) => update({ legalRepresentativeName: value })} />
-                    <Field className="s4" label="Documento del representante" optional value={fields.legalRepresentativeDocument} onChange={(value) => update({ legalRepresentativeDocument: value })} />
+                    <Field className="s8" label={tx('Razón social *')} value={fields.displayName} error={displayNameError} onChange={(value) => update({ displayName: value })} />
+                    <Field className="s4" label={tx('Nombre comercial')} optional value={fields.tradeName} onChange={(value) => update({ tradeName: value })} />
+                    <Field className="s4" label={tx('Estado SUNAT')} optional value={fields.sunatStatus} disabled onChange={() => undefined} />
+                    <Field className="s4" label={tx('Condición SUNAT')} optional value={fields.sunatCondition} disabled onChange={() => undefined} />
+                    <Field className="s4" label={tx('Representante / contacto principal')} optional value={fields.legalRepresentativeName} onChange={(value) => update({ legalRepresentativeName: value })} />
+                    <Field className="s4" label={tx('Documento del representante')} optional value={fields.legalRepresentativeDocument} onChange={(value) => update({ legalRepresentativeDocument: value })} />
                   </>
                 )}
                 <div className="field full">
@@ -969,78 +1195,98 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
             <section className="panel">
               <div className="panel-title">
                 <div>
-                  <h2>Contacto y direcciones</h2>
-                  <p>Separa dirección de facturación del punto de instalación.</p>
+                  <h2>{tx('Contacto y direcciones')}</h2>
+                  <p>{tx('Separa dirección de facturación del punto de instalación.')}</p>
                 </div>
-                <span className="section-tag">PASO 2 / 4</span>
+                <span className="section-tag">{tx('PASO 2 / 4')}</span>
               </div>
               <div className="grid">
-                <Field className="s4" label="Teléfono fijo / contacto" optional inputMode="numeric" value={fields.alternatePhone} error={fields.alternatePhone ? phoneError(fields.alternatePhone, false) : null} onChange={(value) => update({ alternatePhone: digitsOnly(value, 15) })} />
-                <Field className="s4" label="Celular principal *" inputMode="numeric" maxLength={9} value={fields.phone} error={phoneTouched || fields.phone ? phoneError(fields.phone, true) : null} onBlur={() => setPhoneTouched(true)} onChange={(value) => { setPhoneTouched(true); update({ phone: digitsOnly(value, 9) }) }} />
-                <Field className="s4" label="Correo electrónico *" type="email" value={fields.email} error={emailTouched || fields.email ? emailError(fields.email) : null} onBlur={() => setEmailTouched(true)} onChange={(value) => { setEmailTouched(true); update({ email: value }) }} />
-                <Field className="s6" label="Dirección de facturación *" value={fields.billingAddress} onChange={(value) => update({ billingAddress: value })} />
-                <Field className="s6" label="Dirección de instalación *" value={fields.installationAddress} onChange={(value) => update({ installationAddress: value })} />
-                <Field className="s3" label="Zona / sector" optional value={fields.zone} onChange={(value) => update({ zone: value })} />
-                <Field className="s3" label="Distrito *" value={fields.district} onChange={(value) => update({ district: value })} />
-                <Field className="s3" label="Provincia *" value={fields.province} onChange={(value) => update({ province: value })} />
-                <Field className="s3" label="Departamento *" value={fields.department} onChange={(value) => update({ department: value })} />
+                <Field className="s4" label={tx('Teléfono fijo / contacto')} optional inputMode="numeric" value={fields.alternatePhone} error={fields.alternatePhone ? phoneError(fields.alternatePhone, false) : null} onChange={(value) => update({ alternatePhone: digitsOnly(value, 15) })} />
+                <Field className="s4" label={tx('Celular principal *')} inputMode="numeric" maxLength={9} value={fields.phone} error={phoneTouched || contactAttempted || fields.phone ? phoneError(fields.phone, true) : null} onBlur={() => setPhoneTouched(true)} onChange={(value) => { setPhoneTouched(true); update({ phone: digitsOnly(value, 9) }) }} />
+                <Field className="s4" label={tx('Correo electrónico *')} type="email" value={fields.email} error={emailTouched || contactAttempted || fields.email ? emailError(fields.email) : null} onBlur={() => setEmailTouched(true)} onChange={(value) => { setEmailTouched(true); update({ email: value }) }} />
+                <Field className="s6" label={tx('Dirección de facturación *')} value={fields.billingAddress} error={billingAddressError} onChange={(value) => update({ billingAddress: value })} />
+                <Field className="s6" label={tx('Dirección de instalación *')} value={fields.installationAddress} error={installationAddressError} onChange={(value) => update({ installationAddress: value })} />
+                <Field className="s3" label={tx('Zona / sector')} optional value={fields.zone} onChange={(value) => update({ zone: value })} />
+                <Field className="s3" label={tx('Distrito *')} value={fields.district} error={districtError} onChange={(value) => update({ district: value })} />
+                <Field className="s3" label={tx('Provincia *')} value={fields.province} error={provinceError} onChange={(value) => update({ province: value })} />
+                <Field className="s3" label={tx('Departamento *')} value={fields.department} error={departmentError} onChange={(value) => update({ department: value })} />
                 <div className="field s6 lookup-wrap">
-                  <label className="lbl" htmlFor="nodeSearch">Nodo <span className="optional">Opcional · buscar en nodos registrados</span></label>
+                  <label className="lbl" htmlFor="nodeSearch">{tx('Nodo')} <span className="optional">{tx('Opcional · buscar en nodos registrados')}</span></label>
                   {fields.nodeId ? (
                     <div className="picked">
                       <span>{fields.nodeName}</span>
-                      <button type="button" className="btn ghost" onClick={() => { update({ nodeId: '', nodeName: '' }); setNodeQuery('') }}>Cambiar</button>
+                      <button type="button" className="btn ghost" onClick={() => { update({ nodeId: '', nodeName: '' }); setNodeQuery('') }}>{tx('Cambiar')}</button>
                     </div>
                   ) : (
                     <>
-                      <input id="nodeSearch" className="control" value={nodeQuery} placeholder="Buscar nodo por nombre, código o distrito" onChange={(event) => setNodeQuery(event.target.value)} />
+                      <input id="nodeSearch" className="control" value={nodeQuery} placeholder={tx('Buscar nodo por nombre, código o distrito')} onChange={(event) => setNodeQuery(event.target.value)} />
                       {nodeHits.length > 0 ? <ul className="suggest">{nodeHits.map((hit) => <li key={hit.id}><button type="button" onClick={() => { update({ nodeId: hit.id, nodeName: hit.name || '' }); setNodeQuery(''); setNodeHits([]) }}><b>{hit.name}</b><small>{hit.secondary}</small></button></li>)}</ul> : null}
-                      {nodeEmpty ? <p className="hint">No se encontraron nodos.</p> : null}
+                      {nodeEmpty ? <p className="hint">{tx('No se encontraron nodos.')}</p> : null}
                     </>
                   )}
                 </div>
 
                 <div className="split-row">
                   <div className="split-block">
-                    <label className="lbl">Ubicación del cliente en Google Maps <span className="optional">Opcional</span></label>
+                    <label className="lbl">{tx('Ubicación del cliente en Google Maps')} <span className="optional">{tx('Opcional')}</span></label>
                     <div className="map-wrap">
-                      <div className="map-toolbar lookup-wrap">
-                        <input ref={mapSearchRef} className="control" value={mapSearch} onChange={(event) => setMapSearch(event.target.value)} placeholder="Buscar dirección, urbanización, distrito o referencia" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); searchMapLocation() } }} />
-                        <button type="button" className="btn secondary" onClick={searchMapLocation}>Buscar ubicación</button>
-                        {placeSuggestions.length > 0 ? <ul className="suggest map-suggest">{placeSuggestions.map((item) => <li key={item.placeId}><button type="button" onClick={() => selectPlace(item.placeId, item.description)}><b>{item.description}</b>{item.secondary ? <small>{item.secondary}</small> : null}</button></li>)}</ul> : null}
+                      <div className="location-methods" role="tablist" aria-label={tx('Método de ubicación')}>
+                        <button type="button" role="tab" aria-selected={locationMethod === 'address'} className={`location-method${locationMethod === 'address' ? ' is-active' : ''}`} onClick={() => switchLocationMethod('address')}>{tx('Buscar por dirección')}</button>
+                        <button type="button" role="tab" aria-selected={locationMethod === 'coordinates'} className={`location-method${locationMethod === 'coordinates' ? ' is-active' : ''}`} onClick={() => switchLocationMethod('coordinates')}>{tx('Buscar por coordenadas')}</button>
                       </div>
-                      {placeStatus === 'loading' ? <p className="hint pad">Buscando sugerencias…</p> : null}
-                      {placeStatus === 'empty' ? <p className="hint pad">No se encontraron coincidencias.</p> : null}
-                      {placeStatus === 'error' ? <p className="error pad">No se pudieron obtener sugerencias de Google Places.</p> : null}
-                      {geoChoices.length > 0 ? <ul className="suggest">{geoChoices.map((hit, index) => <li key={`${hit.latitude}-${hit.longitude}-${index}`}><button type="button" onClick={() => { applyCoordinates(hit.latitude, hit.longitude, `Ubicación confirmada: ${hit.formattedAddress || 'punto seleccionado'}.`); setGeoChoices([]); if (hit.formattedAddress) setMapSearch(hit.formattedAddress) }}>{hit.formattedAddress || `${hit.latitude}, ${hit.longitude}`}</button></li>)}</ul> : null}
-                      <div className="grid map-coords">
-                        <Field className="s6" label="Latitud" optional value={fields.latitude} onChange={(value) => update({ latitude: value })} />
-                      </div>
-                      <div className="map-toolbar end">
-                        <button type="button" className="btn secondary" onClick={locateByCoordinates}>Ubicar por coordenadas</button>
-                      </div>
+                      {locationMethod === 'address' ? (
+                        <div className="map-toolbar lookup-wrap">
+                          <input ref={mapSearchRef} className="control" value={mapSearch} onChange={(event) => { suppressPlaces.current = false; setMapSearch(event.target.value) }} placeholder={tx('Buscar dirección, urbanización, distrito o referencia')} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void
+  searchMapLocation() } }} />
+                          <button type="button" className={`btn map-search-btn${searchingPlaces ? ' is-loading' : ''}`} disabled={searchingPlaces} onClick={() => void
+  searchMapLocation()}>
+                            {searchingPlaces ? <span className="map-search-spinner" aria-hidden="true" /> : <SearchIcon />}
+                            <span>{searchingPlaces ? 'Buscando...' : tx('Buscar ubicación')}</span>
+                          </button>
+                          {placeSuggestions.length > 0 ? <ul className="suggest map-suggest">{placeSuggestions.map((item) => <li key={item.placeId}><button type="button" onClick={() => selectPlace(item.placeId, item.description)}><b>{item.description}</b>{item.secondary ? <small>{item.secondary}</small> : null}</button></li>)}</ul> : null}
+                        </div>
+                      ) : (
+                        <div className="grid map-coords">
+                          <Field className="s6" label={tx('Latitud')} optional value={fields.latitude} error={coordsError} onChange={(value) => { const next = sanitizeCoordinateInput(value); update({ latitude: next }); applyCoordinatesIfReady(next, fields.longitude) }} />
+                          <Field className="s6" label={tx('Longitud')} optional value={fields.longitude} error={coordsError} onChange={(value) => { const next = sanitizeCoordinateInput(value); update({ longitude: next }); applyCoordinatesIfReady(fields.latitude, next) }} />
+                        </div>
+                      )}
+                      {locationMethod === 'address' && placeStatus === 'loading' ? <p className="hint pad">{tx('Buscando sugerencias…')}</p> : null}
+                      {locationMethod === 'address' && placeStatus === 'empty' ? <p className="hint pad">{tx('No se encontraron coincidencias.')}</p> : null}
+                      {locationMethod === 'address' && placeStatus === 'error' && placeError ? <p className="error pad">{placeError}</p> : null}
+                      {geoChoices.length > 0 ? <ul className="suggest">{geoChoices.map((hit, index) => <li key={`${hit.latitude}-${hit.longitude}-${index}`}><button type="button" onClick={() => { applyCoordinates(hit.latitude, hit.longitude, tx('Ubicación confirmada: {v0}.', { v0: hit.formattedAddress || 'punto seleccionado' })); setGeoChoices([]); if (hit.formattedAddress) setMapSearch(hit.formattedAddress) }}>{hit.formattedAddress || `${hit.latitude}, ${hit.longitude}`}</button></li>)}</ul> : null}
+                      {locationMethod === 'address' && (fields.latitude || fields.longitude) ? (
+                        <div className="grid map-coords">
+                          <Field className="s6" label={tx('Latitud')} optional value={fields.latitude} error={coordsError} onChange={(value) => update({ latitude: sanitizeCoordinateInput(value) })} />
+                          <Field className="s6" label={tx('Longitud')} optional value={fields.longitude} error={coordsError} onChange={(value) => update({ longitude: sanitizeCoordinateInput(value) })} />
+                        </div>
+                      ) : null}
                       {mapsReady ? <div ref={mapCanvasRef} className="map-frame map-canvas" /> : <div className="map-frame map-missing">{mapStatus}</div>}
-                      <div className="map-caption">{fields.latitude && fields.longitude ? `Latitud ${fields.latitude} · Longitud ${fields.longitude}. ${mapStatus}` : mapStatus}</div>
+                      <div className="map-caption">{fields.latitude && fields.longitude ? tx('Latitud {v0} · Longitud {v1}. {v2}', { v0: fields.latitude, v1: fields.longitude, v2: mapStatus }) : tx('{v0} El mapa inicia en Huancayo solo como referencia visual.', { v0: mapStatus })}</div>
                     </div>
-                    <p className="hint">La ubicación corresponde al punto de instalación. No se guardan coordenadas ficticias ni valores predeterminados.</p>
+                    <p className="hint">{tx('La ubicación corresponde al punto de instalación. No se guardan coordenadas ficticias ni valores predeterminados.')}</p>
                   </div>
                   <div className="split-block">
-                    <label className="lbl">Fotografía de la vivienda <span className="optional">Opcional · JPG, PNG o WEBP</span></label>
+                    <label className="lbl">{tx('Fotografía de la vivienda')} <span className="optional">{tx('Opcional · JPG, PNG o WEBP')}</span></label>
                     <div
                       className={`photo-box${photoDrag ? ' is-drag' : ''}`}
                       onDragOver={(event) => { event.preventDefault(); setPhotoDrag(true) }}
                       onDragLeave={() => setPhotoDrag(false)}
                       onDrop={(event) => { event.preventDefault(); setPhotoDrag(false); choosePhoto(event.dataTransfer.files?.[0] ?? null) }}
                     >
-                      {preview ? <img className="photo-preview" src={preview} alt="Vista previa de la vivienda" /> : (
-                        <button type="button" className="photo-empty" onClick={() => photoInputRef.current?.click()}>Imagen de la vivienda</button>
+                      {preview ? <img className="photo-preview" src={preview} alt={tx('Vista previa de la vivienda')} /> : (
+                        <button type="button" className="photo-empty" onClick={() => photoInputRef.current?.click()}>
+                          <span className="photo-empty-icon" aria-hidden="true">⌂</span>
+                          <b>{tx('Arrastre una fotografía o selecciónela')}</b>
+                          <small>{tx('JPG, JPEG, PNG o WEBP · máximo 5 MB')}</small>
+                        </button>
                       )}
                       <input ref={photoInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden onChange={(event) => choosePhoto(event.target.files?.[0] ?? null)} />
+                      {housing ? <p className="photo-meta">{housing.name} · {formatFileSize(housing.size)}</p> : preview ? <p className="photo-meta">{tx('Fotografía guardada de la vivienda')}</p> : null}
                       <div className="photo-actions">
-                        <button type="button" className="btn secondary" onClick={() => photoInputRef.current?.click()}>{preview ? 'Cambiar' : 'Seleccionar fotografía'}</button>
-                        {preview ? <button type="button" className="btn ghost photo-remove" onClick={() => choosePhoto(null)}>Quitar</button> : null}
+                        <button type="button" className="btn secondary" onClick={() => photoInputRef.current?.click()}>{preview ? tx('Cambiar fotografía') : tx('Seleccionar fotografía')}</button>
+                        {preview ? <button type="button" className="btn ghost photo-remove" onClick={() => choosePhoto(null)}>{tx('Eliminar fotografía')}</button> : null}
                       </div>
-                      <p className="hint">JPG, JPEG, PNG o WEBP de hasta 5 MB. Puede arrastrar la imagen.</p>
                       {photoError ? <p className="error">{photoError}</p> : null}
                     </div>
                   </div>
@@ -1055,9 +1301,11 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
               pending={pendingServices}
               canManageServices={canManageServices || !editing}
               catalogs={catalogs}
+              showErrors={servicesAttempted}
               onAdd={() => { dirty.current = true; setPendingServices((current) => [...current, blankServiceDraft()]) }}
               onRemove={(draft) => {
-                if (draft.id && !window.confirm('Este servicio ya está guardado. ¿Desea quitarlo del cliente?')) return
+                void (async () => {
+                if (draft.id && !(await ask({ title: tx('Quitar servicio'), body: tx('Este servicio ya está guardado. ¿Desea quitarlo del cliente?'), confirmLabel: tx('Quitar'), tone: 'danger' }))) return
                 dirty.current = true
                 if (draft.id) {
                   setRemovedServiceIds((current) => current.includes(draft.id!) ? current : [...current, draft.id!])
@@ -1065,6 +1313,7 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
                 } else {
                   setPendingServices((current) => current.filter((item) => item.key !== draft.key))
                 }
+                })()
               }}
               onChange={(key, patch) => {
                 const collapsing = Object.keys(patch).length === 1 && 'collapsed' in patch
@@ -1086,6 +1335,7 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
               notes={fields.notes}
               createMode={!editing}
               reviewed={reviewed}
+              showErrors={equipmentAttempted}
               onReviewed={setReviewed}
               onNotes={(value) => update({ notes: value })}
               onChange={(key, patch) => {
@@ -1097,12 +1347,12 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
             />
           ) : null}
           <div className="footer">
-            <div className="footnote">Verifica la información antes de confirmar el registro.</div>
+            <div className="footnote">{tx('Verifica la información antes de confirmar el registro.')}</div>
             <div className="footer-actions">
-              <button type="button" className="btn ghost" onClick={() => leave(onCancel)}>Cancelar</button>
-              <button type="button" className="btn secondary" disabled={step === 0 || busy} onClick={() => move(-1)}>Anterior</button>
-              <button type="submit" className="btn primary" disabled={busy || !companiesAvailable || (step === lastStep && !canFinish)}>
-                {busy ? 'Guardando…' : step === lastStep ? (editing ? 'Guardar cambios' : 'Registrar cliente') : 'Siguiente'}
+              <button type="button" className="btn ghost" onClick={() => leave(onCancel)}>{tx('Cancelar')}</button>
+              <button type="button" className="btn secondary" disabled={step === 0 || busy} onClick={() => move(-1)}>{tx('Anterior')}</button>
+              <button type="submit" className="btn primary" disabled={busy || !companiesAvailable}>
+                {busy ? tx('Guardando…') : step === lastStep ? (editing ? tx('Guardar cambios') : tx('Registrar cliente')) : tx('Siguiente')}
               </button>
             </div>
           </div>
@@ -1111,16 +1361,17 @@ export function CustomerRegistration({ companies, userId, editing, resume, canMa
       {leaveOpen ? createPortal(
         <div className="leave-overlay" role="presentation" onClick={() => { setLeaveOpen(false); setLeaveAction(null) }}>
           <div className="leave-modal" role="dialog" aria-modal="true" aria-labelledby="leave-title" onClick={(event) => event.stopPropagation()}>
-            <h2 id="leave-title">Confirmar salida</h2>
-            <p>¿Desea salir del registro de cliente? Si confirma, se perderán los datos que aún no haya guardado.</p>
+            <h2 id="leave-title">{tx('Confirmar salida')}</h2>
+            <p>{tx('¿Desea salir del registro de cliente? Si confirma, se perderán los datos que aún no haya guardado.')}</p>
             <div className="leave-actions">
-              <button type="button" className="btn secondary" onClick={() => { setLeaveOpen(false); setLeaveAction(null) }}>Continuar editando</button>
-              <button type="button" className="btn primary" onClick={() => { const action = leaveAction; dirty.current = false; setLeaveOpen(false); setLeaveAction(null); action?.() }}>Salir</button>
+              <button type="button" className="btn secondary" onClick={() => { setLeaveOpen(false); setLeaveAction(null) }}>{tx('Continuar editando')}</button>
+              <button type="button" className="btn primary" onClick={() => { const action = leaveAction; dirty.current = false; setLeaveOpen(false); setLeaveAction(null); action?.() }}>{tx('Salir')}</button>
             </div>
           </div>
         </div>,
         document.body,
       ) : null}
+      {dialog}
     </Workspace>
   )
 }
@@ -1146,7 +1397,7 @@ function Field({ label, value, onChange, optional = false, type = 'text', classN
       <label className="lbl" htmlFor={id}>
         {label.replace(' *', '')}
         {required ? <span className="req">*</span> : null}
-        {optional ? <span className="optional">{hint || 'Opcional'}</span> : hint ? <span className="optional">{hint}</span> : null}
+        {optional ? <span className="optional">{hint || tx('Opcional')}</span> : hint ? <span className="optional">{hint}</span> : null}
       </label>
       <input id={id} className={`control${error ? ' is-invalid' : ''}`} type={type} value={value} disabled={disabled} inputMode={inputMode} maxLength={maxLength} min={type === 'number' ? 0 : undefined} step={type === 'number' ? '0.01' : undefined} onBlur={onBlur} onChange={(event) => onChange(event.target.value)} />
       {error ? <p className="error">{error}</p> : null}
@@ -1156,6 +1407,15 @@ function Field({ label, value, onChange, optional = false, type = 'text', classN
 
 function isLookup(value: unknown): value is LookupOption {
   return typeof value === 'object' && value !== null && 'id' in value && typeof (value as { id: unknown }).id === 'string' && 'secondary' in value
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.2 15.2 20 20" strokeLinecap="round" />
+    </svg>
+  )
 }
 
 function LookupIcon() {

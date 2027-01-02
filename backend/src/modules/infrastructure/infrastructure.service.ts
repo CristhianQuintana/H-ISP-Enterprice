@@ -7,7 +7,8 @@ import { AppConfigService } from '../../config/app-config.service';
 import { PrismaService } from '../../platform/database/prisma.service';
 import { AppError } from '../../shared/errors/app-error';
 import { getCorrelationId } from '../../shared/kernel/correlation';
-import { geocodeAddress, reverseGeocode } from '../../shared/maps/google-maps-client';
+import { geocodeAddress, reverseGeocode, suggestAddresses } from '../../shared/maps/google-maps-client';
+import { renderNetworkNodesXlsx } from './network-node-export';
 import {
   canAccessCompany,
   hasPermission,
@@ -41,10 +42,24 @@ export class InfrastructureService {
     private readonly config: AppConfigService,
   ) {}
 
-  async geocode(actor: ActorContext, address: string) {
+  async geocode(
+    actor: ActorContext,
+    address: string,
+    context: { district?: string; province?: string; department?: string } = {},
+  ) {
     this.assertMapsAccess(actor);
     const maps = this.config.values.googleMaps;
-    return geocodeAddress(maps.backendApiKey, address, maps.timeoutMs);
+    return geocodeAddress(maps.backendApiKey, address, maps.timeoutMs, context);
+  }
+
+  async suggest(
+    actor: ActorContext,
+    address: string,
+    context: { district?: string; province?: string; department?: string } = {},
+  ) {
+    this.assertMapsAccess(actor);
+    const maps = this.config.values.googleMaps;
+    return { items: await suggestAddresses(maps.backendApiKey, { address, ...context }, maps.timeoutMs) };
   }
 
   async reverseGeocode(actor: ActorContext, latitude: number, longitude: number) {
@@ -57,6 +72,8 @@ export class InfrastructureService {
     if (isGeneralAdministrator(actor)) return;
     const codes = [
       'network_nodes.view',
+      'network.summary.view',
+      'network_nodes.records.view',
       'network_nodes.manage',
       'customers.view',
       'customers.manage',
@@ -74,7 +91,7 @@ export class InfrastructureService {
   }
 
   async summary(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'network_nodes.view');
+    if (companyId) this.assert(actor, companyId, 'network.summary.view');
     const scope = { deletedAt: null, ...this.scope(actor, companyId) };
     const rows = await this.prisma.networkNode.findMany({
       where: scope,
@@ -135,7 +152,7 @@ export class InfrastructureService {
       sortOrder?: 'asc' | 'desc';
     },
   ) {
-    if (query.companyId) this.assert(actor, query.companyId, 'network_nodes.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'network_nodes.records.view');
     const search = query.q?.trim();
     const where: Prisma.NetworkNodeWhereInput = {
       deletedAt: null,
@@ -200,8 +217,33 @@ export class InfrastructureService {
     };
   }
 
+  async exportNetworkNodes(
+    actor: ActorContext,
+    query: { companyId?: string; q?: string; status?: string; type?: string },
+  ) {
+    const listed = await this.listNetworkNodes(actor, { ...query, sortBy: 'name', sortOrder: 'asc' });
+    return renderNetworkNodesXlsx(
+      listed.items.map((row) => ({
+        code: row.code,
+        name: row.name,
+        nodeTypeLabel: row.nodeTypeLabel,
+        companyName: row.companyName,
+        operationalStatusLabel: row.operationalStatusLabel,
+        department: row.department,
+        province: row.province,
+        district: row.district,
+        address: row.address,
+        locationReference: row.locationReference,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        landlordName: row.landlordName,
+        createdAt: row.createdAt,
+      })),
+    );
+  }
+
   async getNetworkNode(actor: ActorContext, id: string) {
-    const row = await this.nodeOrThrow(actor, id, 'network_nodes.view', true);
+    const row = await this.nodeOrThrow(actor, id, 'network_nodes.records.view', true);
     return presentNetworkNode(row, 'detail');
   }
 
@@ -491,7 +533,7 @@ export class InfrastructureService {
   }
 
   async readPrimaryPhoto(actor: ActorContext, id: string) {
-    const current = await this.nodeOrThrow(actor, id, 'network_nodes.view');
+    const current = await this.nodeOrThrow(actor, id, 'network_nodes.records.view');
     if (!current.primaryPhotoPath) throw new AppError('NOT_FOUND', 'El nodo no tiene fotografía principal.', 404);
     const buffer = await readFile(this.nodeFile(current.primaryPhotoPath));
     return {
@@ -502,7 +544,7 @@ export class InfrastructureService {
   }
 
   async readMedia(actor: ActorContext, id: string, mediaId: string) {
-    await this.nodeOrThrow(actor, id, 'network_nodes.view');
+    await this.nodeOrThrow(actor, id, 'network_nodes.records.view');
     const media = await this.prisma.networkNodeMedia.findFirst({ where: { id: mediaId, networkNodeId: id } });
     if (!media) throw new AppError('NOT_FOUND', 'El archivo no existe.', 404);
     const buffer = await readFile(this.nodeFile(media.filePath));
@@ -558,6 +600,12 @@ export class InfrastructureService {
       throw new AppError('INVALID_COORDINATES', 'Latitud y longitud deben informarse juntas o quedar pendientes.', 400);
     }
     if (!hasLat || !hasLng) return { latitude: null, longitude: null };
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      throw new AppError('INVALID_COORDINATES', 'La latitud debe estar entre -90 y 90.', 400);
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      throw new AppError('INVALID_COORDINATES', 'La longitud debe estar entre -180 y 180.', 400);
+    }
     return { latitude, longitude };
   }
 

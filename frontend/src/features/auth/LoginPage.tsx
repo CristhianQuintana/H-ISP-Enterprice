@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { useSession } from '../session/session.tsx'
+import {useI18n, tx } from '../../shared/i18n/i18n.tsx'
 import './login.css'
 
 type Stage = 'credentials' | 'closing' | 'opening' | 'verification' | 'returning' | 'restoring'
@@ -13,6 +14,7 @@ const INSTITUTIONAL_WORDS = ['Coordinados.', 'Conectados.', 'En control.', 'En e
 
 export function LoginPage() {
   const { load, refresh } = useSession()
+  const { t, tx } = useI18n()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,7 +22,11 @@ export function LoginPage() {
   const [challengeId, setChallengeId] = useState<string | null>(null)
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() => {
+    const notice = sessionStorage.getItem('hisp.auth-notice')
+    if (notice) sessionStorage.removeItem('hisp.auth-notice')
+    return notice
+  })
   const [pending, setPending] = useState(false)
   const [pendingAction, setPendingAction] = useState<'login' | 'verify' | 'resend' | null>(null)
   const [stage, setStage] = useState<Stage>('credentials')
@@ -76,14 +82,14 @@ export function LoginPage() {
       const body = await apiClient.postJson('/api/v1/auth/login', { email, password })
       const challenge = readChallenge(body)
       if (!challenge) {
-        setError('No se pudo iniciar la verificación.')
+        setError(tx('No se pudo iniciar la verificación.'))
         return
       }
       setChallengeId(challenge.challengeId)
       setExpiresAt(challenge.expiresAt)
       moveTo('verification')
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo iniciar sesión.')
+      setError(caught instanceof ApiError ? tx(caught.message) : tx('No se pudo iniciar sesión.'))
     } finally {
       setPending(false)
       setPendingAction(null)
@@ -94,7 +100,7 @@ export function LoginPage() {
     event.preventDefault()
     if (!challengeId || pending || stage !== 'verification') return
     if (code.length !== 6) {
-      setError('Ingrese los seis dígitos del código.')
+      setError(tx('Ingrese los seis dígitos del código.'))
       return
     }
     setError(null)
@@ -105,7 +111,7 @@ export function LoginPage() {
       await refresh()
       navigate('/inicio', { replace: true })
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo verificar el código.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo verificar el código.'))
     } finally {
       setPending(false)
       setPendingAction(null)
@@ -122,7 +128,7 @@ export function LoginPage() {
       const nextExpiry = readExpiresAt(body)
       if (nextExpiry) setExpiresAt(nextExpiry)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo reenviar el código.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo reenviar el código.'))
     } finally {
       setPending(false)
       setPendingAction(null)
@@ -133,37 +139,37 @@ export function LoginPage() {
 
   return (
     <main className="login-screen">
-      <section className="login-panel login-panel-visual brand-waves text-white" aria-label="Identidad corporativa">
-        <img className="login-brand" src="/brand/isonet-corporation.png" alt="ISONet Corporation" />
+      <section className="login-panel login-panel-visual brand-waves text-white" aria-label={tx('Identidad corporativa')}>
+        <img className="login-brand" src="/brand/isonet-corporation.png" alt={tx('ISONet Corporation')} />
         <div className="login-visual-copy flex h-full flex-col px-10 py-12 lg:px-16">
           <div className="login-visual-stack">
             <span className="login-brand-slot" aria-hidden="true" />
             <div className="login-visual-message">
             <h1 className="login-headline">
-              Una nueva forma de trabajar,
+              {tx('Una nueva forma de trabajar,')}
               <RotatingWord />
             </h1>
             <p className="login-lead">
-              Un espacio de trabajo centralizado para gestionar operaciones, clientes y servicios con información clara y control en cada proceso.
+              {tx('Un espacio de trabajo centralizado para gestionar operaciones, clientes y servicios con información clara y control en cada proceso.')}
             </p>
             <ul className="login-features">
               <li className="login-feature">
                 <span className="login-feature-icon" aria-hidden="true">
                   <AccessIcon />
                 </span>
-                <span className="login-feature-title">Acceso protegido</span>
+                <span className="login-feature-title">{t('login.feature.protected')}</span>
               </li>
               <li className="login-feature">
                 <span className="login-feature-icon" aria-hidden="true">
                   <CentralIcon />
                 </span>
-                <span className="login-feature-title">Gestión centralizada</span>
+                <span className="login-feature-title">{t('login.feature.central')}</span>
               </li>
               <li className="login-feature">
                 <span className="login-feature-icon" aria-hidden="true">
                   <ConnectIcon />
                 </span>
-                <span className="login-feature-title">Conectividad</span>
+                <span className="login-feature-title">{t('login.feature.connectivity')}</span>
               </li>
             </ul>
             </div>
@@ -171,21 +177,22 @@ export function LoginPage() {
         </div>
       </section>
       <section className="login-panel login-panel-form">
-        <img className="login-brand-mobile" src="/brand/isonet-corporation.png" alt="ISONet Corporation" />
+        <img className="login-brand-mobile" src="/brand/isonet-corporation.png" alt={tx('ISONet Corporation')} />
         <div className="auth-stage" aria-busy={pending || transitioning}>
           <div className={`auth-card${stage === 'closing' || stage === 'returning' ? ' is-contracting' : ''}${stage === 'opening' || stage === 'restoring' ? ' is-expanding' : ''}`}>
             {showLogin ? (
               <div className={curtainClass(stage, 'login')}>
                 <div className="auth-curtain-body">
-                  <p className="text-sm font-semibold text-tech">Acceso corporativo</p>
-                  <h2 className="mt-2 text-4xl font-bold text-navy">Iniciar sesión</h2>
+                  <p className="text-sm font-semibold text-tech">{t('login.access')}</p>
+                  <h2 className="mt-2 text-4xl font-bold text-navy">{t('login.title')}</h2>
                   <p className="mt-2 text-sm leading-6 text-muted">
-                    Ingrese sus credenciales. Después se solicitará el código enviado por correo.
+                    {t('login.lead')}
                   </p>
                   {error && stage === 'credentials' ? <Alert message={error} /> : null}
-                  <form className="mt-8 flex flex-col gap-5" onSubmit={(event) => void submitCredentials(event)}>
+                  <form className="mt-8 flex flex-col gap-5" onSubmit={(event) => void
+  submitCredentials(event)}>
                     <div className="login-field flex flex-col gap-1">
-                      <label className="text-base font-semibold" htmlFor="email">Correo corporativo</label>
+                      <label className="text-base font-semibold" htmlFor="email">{t('login.email')}</label>
                       <input
                         id="email"
                         type="email"
@@ -198,7 +205,7 @@ export function LoginPage() {
                       />
                     </div>
                     <div className="login-field flex flex-col gap-1">
-                      <label className="text-base font-semibold" htmlFor="password">Contraseña</label>
+                      <label className="text-base font-semibold" htmlFor="password">{t('login.password')}</label>
                       <div className="flex gap-2">
                         <input
                           id="password"
@@ -216,12 +223,12 @@ export function LoginPage() {
                           disabled={transitioning}
                           onClick={() => setShowPassword((current) => !current)}
                         >
-                          {showPassword ? 'Ocultar' : 'Mostrar'}
+                          {showPassword ? t('login.hide') : t('login.show')}
                         </button>
                       </div>
                     </div>
                     <button type="submit" disabled={pending || transitioning} className="mt-1 h-14 rounded-lg bg-tech text-base font-semibold text-white disabled:opacity-60">
-                      {pendingAction === 'login' ? 'Validando acceso…' : 'Iniciar sesión'}
+                      {pendingAction === 'login' ? t('login.validating') : t('login.submit')}
                     </button>
                   </form>
                 </div>
@@ -230,29 +237,31 @@ export function LoginPage() {
             {showCode ? (
               <div className={curtainClass(stage, 'code')}>
                 <div className="auth-curtain-body">
-                  <p className="text-sm font-semibold text-tech">Acceso corporativo</p>
-                  <h2 className="mt-2 text-4xl font-bold text-navy">Verificación de seguridad</h2>
+                  <p className="text-sm font-semibold text-tech">{t('login.access')}</p>
+                  <h2 className="mt-2 text-4xl font-bold text-navy">{t('login.verifyTitle')}</h2>
                   <p className="mt-2 text-sm leading-6 text-muted">
-                    Se envió un código de un solo uso al correo registrado {maskEmail(email)}.
+                    {t('login.verifyLead', { email: maskEmail(email) })}
                   </p>
                   {remaining !== null ? (
                     <p className="mt-3 text-sm text-muted" aria-live="polite">
                       {remaining > 0
-                        ? `El código vence en ${formatRemaining(remaining)}.`
-                        : 'El código venció. Puede solicitar uno nuevo.'}
+                        ? tx('El código vence en {v0}.', { v0: formatRemaining(remaining) })
+                        : tx('El código venció. Puede solicitar uno nuevo.')}
                     </p>
                   ) : null}
                   {error && stage === 'verification' ? <Alert message={error} /> : null}
-                  <form className="mt-8 flex flex-col gap-5" onSubmit={(event) => void submitCode(event)}>
+                  <form className="mt-8 flex flex-col gap-5" onSubmit={(event) => void
+  submitCode(event)}>
                     <div className="login-field flex flex-col gap-1">
-                      <label className="text-base font-semibold" htmlFor="verification-code">Código de verificación</label>
+                      <label className="text-base font-semibold" htmlFor="verification-code">{t('login.code')}</label>
                       <OtpInput value={code} disabled={pending || transitioning} onChange={setCode} />
                     </div>
                     <button type="submit" disabled={pending || transitioning || expired} className="mt-1 h-14 rounded-lg bg-tech text-base font-semibold text-white disabled:opacity-60">
-                      {pendingAction === 'verify' ? 'Verificando código…' : 'Verificar código'}
+                      {pendingAction === 'verify' ? t('login.verify') : t('login.verify')}
                     </button>
-                    <button type="button" disabled={pending || transitioning} className="text-sm font-semibold text-tech disabled:opacity-60" onClick={() => void resend()}>
-                      {pendingAction === 'resend' ? 'Reenviando código…' : 'Reenviar código'}
+                    <button type="button" disabled={pending || transitioning} className="text-sm font-semibold text-tech disabled:opacity-60" onClick={() => void
+  resend()}>
+                      {pendingAction === 'resend' ? t('login.resend') : t('login.resend')}
                     </button>
                     <button
                       type="button"
@@ -263,7 +272,7 @@ export function LoginPage() {
                         moveTo('credentials')
                       }}
                     >
-                      Volver al inicio de sesión
+                      {tx('Volver al inicio de sesión')}
                     </button>
                   </form>
                 </div>
@@ -298,7 +307,7 @@ function OtpInput({
   }
 
   return (
-    <div className="otp-input" role="group" aria-label="Código de verificación">
+    <div className="otp-input" role="group" aria-label={tx('Código de verificación')}>
       {digits.map((digit, index) => (
         <input
           key={index}
@@ -315,7 +324,7 @@ function OtpInput({
           disabled={disabled}
           autoFocus={index === 0}
           required
-          aria-label={`Dígito ${index + 1} de 6`}
+          aria-label={tx('Dígito {v0} de 6', { v0: index + 1 })}
           onChange={(event) => {
             const typed = event.target.value.replace(/\D/g, '')
             if (typed.length > 1) {
@@ -384,7 +393,7 @@ function RotatingWord() {
 
   return (
     <span className="login-word-slot">
-      <span className={visible ? 'login-word is-in' : 'login-word is-out'}>{INSTITUTIONAL_WORDS[index]}</span>
+      <span className={visible ? 'login-word is-in' : 'login-word is-out'}>{tx(INSTITUTIONAL_WORDS[index] ?? '')}</span>
     </span>
   )
 }
@@ -431,8 +440,10 @@ function Alert({ message }: { message: string }) {
 function curtainClass(stage: Stage, panel: 'login' | 'code'): string {
   const closing = panel === 'login' ? stage === 'closing' : stage === 'returning'
   const opening = panel === 'login' ? stage === 'restoring' : stage === 'opening'
-  if (closing) return 'auth-curtain is-closing'
-  if (opening) return 'auth-curtain is-opening'
+  if (closing)
+  return 'auth-curtain is-closing'
+  if (opening)
+  return 'auth-curtain is-opening'
   return 'auth-curtain is-settled'
 }
 
@@ -457,9 +468,11 @@ function useRemaining(expiresAt: string | null, active: boolean): number | null 
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [active, expiresAt])
-  if (!active || !expiresAt) return null
+  if (!active || !expiresAt)
+  return null
   const parsed = Date.parse(expiresAt)
-  if (Number.isNaN(parsed)) return null
+  if (Number.isNaN(parsed))
+  return null
   return Math.max(0, Math.ceil((parsed - now) / 1000))
 }
 
@@ -472,7 +485,8 @@ function formatRemaining(totalSeconds: number): string {
 function maskEmail(value: string): string {
   const email = value.trim()
   const at = email.indexOf('@')
-  if (at <= 0) return 'registrado'
+  if (at <= 0)
+  return 'registrado'
   const local = email.slice(0, at)
   const domain = email.slice(at + 1)
   const visible = local.slice(0, Math.min(2, local.length))

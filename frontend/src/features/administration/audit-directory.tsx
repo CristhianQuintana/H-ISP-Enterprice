@@ -3,6 +3,8 @@ import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { Workspace } from '../shell/Workspace.tsx'
 import './audit-directory.css'
+import { platformTimeZone } from '../../shared/platform-clock.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const PAGE_SIZE = 25
 const COLUMN_KEY = 'hisp-audit-columns'
@@ -83,6 +85,7 @@ export function AuditPage() {
   const [detail, setDetail] = useState<AuditDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [reload, setReload] = useState(0)
   const columnRef = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
 
@@ -99,16 +102,19 @@ export function AuditPage() {
     if (severity) params.set('severity', severity)
     if (companyId) params.set('companyId', companyId)
     setLoading(true)
-    void apiClient.getJson(`/api/v1/audit?${params.toString()}`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/audit?${params.toString()}`).then((body) => {
       if (!active) return
-      if (!isDirectory(body)) { setError('No se pudo leer el registro de auditoría.'); return }
+      if (!isDirectory(body)) { setDirectory(null); setError(tx('No se pudo leer el registro de auditoría.')); return }
       setDirectory(body)
       setError(null)
     }).catch((caught: unknown) => {
-      if (active) setError(messageOf(caught))
+      if (!active) return
+      setDirectory(null)
+      setError(messageOf(caught))
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [page, search, period, category, eventType, severity, companyId])
+  }, [page, search, period, category, eventType, severity, companyId, reload])
 
   useEffect(() => { localStorage.setItem(COLUMN_KEY, JSON.stringify(columns)) }, [columns])
 
@@ -149,7 +155,8 @@ export function AuditPage() {
     setDetail({ ...row, changes: [], readOnly: true })
     try {
       const body = await apiClient.getJson(`/api/v1/audit/${row.id}`)
-      if (!isDetail(body)) throw new Error('detalle')
+      if (!isDetail(body))
+  throw new Error('detalle')
       setDetail(body)
     } catch (caught) {
       setDetailError(messageOf(caught))
@@ -165,11 +172,11 @@ export function AuditPage() {
       if (eventType) params.set('eventType', eventType)
       if (severity) params.set('severity', severity)
       if (companyId) params.set('companyId', companyId)
-      const blob = await apiClient.getBlob(`/api/v1/audit/export?${params.toString()}`)
+      const { blob, fileName } = await apiClient.getBlobFile(`/api/v1/audit/export?${params.toString()}`)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'auditoria-hisp.csv'
+      link.download = fileName ?? 'auditoria.xlsx'
       link.click()
       URL.revokeObjectURL(url)
     } catch (caught) {
@@ -180,31 +187,32 @@ export function AuditPage() {
   }
 
   return (
-    <Workspace title="Auditoría">
+    <Workspace title={tx('Auditoría')}>
       <div className="hisp-audit">
         <div className="head">
           <div>
-            <div className="eyebrow">Administración del sistema / Trazabilidad</div>
-            <h1>Auditoría</h1>
-            <p className="lead">Consulta y revisa las acciones realizadas en H-ISP. Cada evento conserva quién ejecutó la acción, cuándo ocurrió, desde dónde y qué información fue modificada.</p>
+            <div className="eyebrow">{tx('Administración del sistema / Trazabilidad')}</div>
+            <h1>{tx('Auditoría')}</h1>
+            <p className="lead">{tx('Consulta y supervisa las actividades realizadas en la plataforma. Cada evento registra quién ejecutó la acción, cuándo ocurrió, desde dónde y qué información fue modificada.')}</p>
           </div>
-          <button type="button" className="btn" disabled={exporting} onClick={() => void exportRows()}><DownloadIcon /> Exportar registros</button>
+          <button type="button" className="btn" disabled={exporting} onClick={() => void
+  exportRows()}><DownloadIcon /> {tx('Exportar registros')}</button>
         </div>
-        <section className="metrics" aria-label="Indicadores de auditoría">
-          <Metric tone="total" label="Eventos registrados" value={metricValue(indicators?.total, loading, error)} foot="Registros del periodo seleccionado" icon={<ListIcon />} />
-          <Metric tone="good" label="Accesos y autenticación" value={metricValue(indicators?.access, loading, error)} foot="Inicios, cierres y verificaciones" icon={<LoginIcon />} />
-          <Metric tone="warn" label="Eventos administrativos" value={metricValue(indicators?.administrative, loading, error)} foot="Usuarios, empresas y configuración" icon={<GearIcon />} />
-          <Metric tone="danger" label="Eventos críticos" value={metricValue(indicators?.critical, loading, error)} foot="Requieren revisión" icon={<AlertIcon />} />
+        <section className="metrics" aria-label={tx('Indicadores de auditoría')}>
+          <Metric tone="total" label={tx('Eventos registrados')} value={metricValue(indicators?.total, loading, error)} foot="Registros del periodo seleccionado" icon={<ListIcon />} />
+          <Metric tone="good" label={tx('Accesos y autenticación')} value={metricValue(indicators?.access, loading, error)} foot="Inicios, cierres y verificaciones" icon={<LoginIcon />} />
+          <Metric tone="warn" label={tx('Eventos administrativos')} value={metricValue(indicators?.administrative, loading, error)} foot="Usuarios, empresas y configuración" icon={<GearIcon />} />
+          <Metric tone="danger" label={tx('Eventos críticos')} value={metricValue(indicators?.critical, loading, error)} foot="Requieren revisión" icon={<AlertIcon />} />
         </section>
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2>Actividad por categoría</h2>
-              <p>Selecciona una categoría para filtrar el registro de auditoría.</p>
+              <h2>{tx('Actividad por categoría')}</h2>
+              <p>{tx('Selecciona una categoría para filtrar el registro de auditoría.')}</p>
             </div>
-            <div className="range" role="group" aria-label="Periodo">
+            <div className="range" role="group" aria-label={tx('Periodo')}>
               {PERIODS.map((item) => (
-                <button key={item.code} type="button" className={period === item.code ? 'active' : ''} aria-pressed={period === item.code} onClick={() => resetFilters(() => setPeriod(item.code))}>{item.label}</button>
+                <button key={item.code} type="button" className={period === item.code ? 'active' : ''} aria-pressed={period === item.code} onClick={() => resetFilters(() => setPeriod(item.code))}>{tx(item.label)}</button>
               ))}
             </div>
           </div>
@@ -220,82 +228,90 @@ export function AuditPage() {
             <div className="filters">
               <div className="search">
                 <SearchIcon />
-                <input className="control" value={query} placeholder="Buscar evento, usuario, IP o entidad..." aria-label="Buscar evento, usuario, IP o entidad" onChange={(event) => setQuery(event.target.value)} />
+                <input className="control" value={query} placeholder={tx('Buscar evento, usuario, IP o entidad...')} aria-label={tx('Buscar evento, usuario, IP o entidad')} onChange={(event) => setQuery(event.target.value)} />
               </div>
-              <select className="control" aria-label="Tipo de evento" value={eventType} onChange={(event) => resetFilters(() => setEventType(event.target.value))}>
-                <option value="">Todos los eventos</option>
+              <select className="control" aria-label={tx('Tipo de evento')} value={eventType} onChange={(event) => resetFilters(() => setEventType(event.target.value))}>
+                <option value="">{tx('Todos los eventos')}</option>
                 {(directory?.eventTypes ?? []).map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
-              <select className="control" aria-label="Severidad" value={severity} onChange={(event) => resetFilters(() => setSeverity(event.target.value))}>
-                <option value="">Todas las severidades</option>
-                <option value="info">Informativo</option>
-                <option value="warning">Advertencia</option>
-                <option value="critical">Crítico</option>
+              <select className="control" aria-label={tx('Severidad')} value={severity} onChange={(event) => resetFilters(() => setSeverity(event.target.value))}>
+                <option value="">{tx('Todas las severidades')}</option>
+                <option value="info">{tx('Informativo')}</option>
+                <option value="warning">{tx('Advertencia')}</option>
+                <option value="critical">{tx('Crítico')}</option>
               </select>
-              <select className="control" aria-label="Empresa" value={companyId} onChange={(event) => resetFilters(() => setCompanyId(event.target.value))}>
-                <option value="">Todas las empresas</option>
+              <select className="control" aria-label={tx('Empresa')} value={companyId} onChange={(event) => resetFilters(() => setCompanyId(event.target.value))}>
+                <option value="">{tx('Todas las empresas')}</option>
                 {(directory?.companies ?? []).map((company) => <option key={company.id} value={company.id}>{company.legalName}</option>)}
               </select>
-              <button type="button" className="btn" aria-expanded={columnsOpen} aria-haspopup="true" onClick={() => setColumnsOpen((open) => !open)}>Columnas</button>
+              <button type="button" className="btn" aria-expanded={columnsOpen} aria-haspopup="true" onClick={() => setColumnsOpen((open) => !open)}>{tx('Columnas')}</button>
             </div>
             {columnsOpen ? (
-              <div className="column-menu" role="group" aria-label="Columnas visibles">
+              <div className="column-menu" role="group" aria-label={tx('Columnas visibles')}>
                 <div className="column-menu-head">
-                  <strong>Columnas visibles</strong>
-                  <button type="button" className="btn" onClick={() => setColumns([...DEFAULT_COLUMNS])}>Restablecer</button>
+                  <strong>{tx('Columnas visibles')}</strong>
+                  <button type="button" className="btn" onClick={() => setColumns([...DEFAULT_COLUMNS])}>{tx('Restablecer')}</button>
                 </div>
                 <div className="column-options">
                   {COLUMNS.map(([key, label]) => (
-                    <label key={key}><input type="checkbox" checked={columns.includes(key)} disabled={key === 'event'} onChange={() => toggleColumn(key)} /> {label}</label>
+                    <label key={key}><input type="checkbox" checked={columns.includes(key)} disabled={key === 'event'} onChange={() => toggleColumn(key)} /> {tx(label)}</label>
                   ))}
                 </div>
               </div>
             ) : null}
           </div>
-          <p className="note">Puedes elegir las columnas visibles y desplazarte para consultar los campos disponibles.</p>
-          {error ? <div className="banner error" role="alert">{error}</div> : null}
-          {loading && !directory ? <div className="banner">Consultando el registro…</div> : null}
-          {!loading && items.length === 0 ? <div className="empty">No hay eventos que coincidan con los filtros.</div> : null}
-          {items.length > 0 ? (
+          <p className="note">{tx('Puedes elegir las columnas visibles y desplazarte para consultar los campos disponibles. Usa «Ver detalle» para abrir el registro completo.')}</p>
+          {error ? <div className="banner error" role="alert">{error} <button type="button" className="btn" onClick={() => setReload((value) => value + 1)}>{tx('Reintentar')}</button></div> : null}
+          {loading && !directory ? <div className="banner">{tx('Consultando el registro…')}</div> : null}
+          {loading && directory ? <div className="banner">{tx('Actualizando resultados de la consulta actual…')}</div> : null}
+          {!loading && !error && items.length === 0 ? <div className="empty">{tx('No hay eventos que coincidan con los filtros.')}</div> : null}
+          {!loading && !error && items.length > 0 ? (
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    {visible('event') ? <th>Evento</th> : null}
-                    {visible('id') ? <th>ID de evento</th> : null}
-                    {visible('actor') ? <th>Usuario / actor</th> : null}
-                    {visible('email') ? <th>Correo</th> : null}
-                    {visible('company') ? <th>Empresa</th> : null}
-                    {visible('module') ? <th>Módulo</th> : null}
-                    {visible('entity') ? <th>Entidad afectada</th> : null}
-                    {visible('record') ? <th>Registro relacionado</th> : null}
-                    {visible('date') ? <th>Fecha y hora</th> : null}
-                    {visible('ip') ? <th>Dirección IP</th> : null}
-                    {visible('device') ? <th>Dispositivo / origen</th> : null}
-                    {visible('severity') ? <th>Severidad</th> : null}
-                    {visible('result') ? <th>Resultado</th> : null}
-                    {visible('duration') ? <th>Duración</th> : null}
-                    {visible('correlation') ? <th>ID de solicitud</th> : null}
+                    {visible('event') ? <th className="col-event">{tx('Evento')}</th> : null}
+                    {visible('id') ? <th className="col-id">{tx('ID de evento')}</th> : null}
+                    {visible('actor') ? <th className="col-actor">{tx('Usuario / actor')}</th> : null}
+                    {visible('email') ? <th className="col-email">{tx('Correo')}</th> : null}
+                    {visible('company') ? <th className="col-company">{tx('Empresa')}</th> : null}
+                    {visible('module') ? <th className="col-module">{tx('Módulo')}</th> : null}
+                    {visible('entity') ? <th className="col-entity">{tx('Entidad afectada')}</th> : null}
+                    {visible('record') ? <th className="col-record">{tx('Registro relacionado')}</th> : null}
+                    {visible('date') ? <th className="col-date">{tx('Fecha y hora')}</th> : null}
+                    {visible('ip') ? <th className="col-ip">{tx('Dirección IP')}</th> : null}
+                    {visible('device') ? <th className="col-device">{tx('Dispositivo / origen')}</th> : null}
+                    {visible('severity') ? <th className="col-severity">{tx('Severidad')}</th> : null}
+                    {visible('result') ? <th className="col-result">{tx('Resultado')}</th> : null}
+                    {visible('duration') ? <th className="col-duration">{tx('Duración')}</th> : null}
+                    {visible('correlation') ? <th className="col-correlation">{tx('ID de solicitud')}</th> : null}
+                    <th className="col-actions">{tx('Detalle')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((row) => (
-                    <tr key={row.id} tabIndex={0} onClick={(event) => void openDetail(row, event.currentTarget)} onKeyDown={(event) => { if (event.key === 'Enter') void openDetail(row, event.currentTarget) }}>
-                      {visible('event') ? <td className="event"><div className="event-title">{row.title}</div><div className="event-code">{row.eventTypeName}</div></td> : null}
-                      {visible('id') ? <td className="mono" title={row.id}>{row.id.slice(0, 8)}</td> : null}
-                      {visible('actor') ? <td><span className="actor"><span className="avatar">{initials(row.actorName)}</span>{row.actorName ?? 'No identificado'}</span></td> : null}
-                      {visible('email') ? <td>{row.actorEmail ?? 'No disponible'}</td> : null}
-                      {visible('company') ? <td>{row.companyName ?? 'No disponible'}</td> : null}
-                      {visible('module') ? <td>{row.moduleName}</td> : null}
-                      {visible('entity') ? <td>{row.entityName}</td> : null}
-                      {visible('record') ? <td className="mono">{row.entityId ? row.entityId.slice(0, 8) : 'No disponible'}</td> : null}
-                      {visible('date') ? <td>{formatDate(row.createdAt)}</td> : null}
-                      {visible('ip') ? <td>{row.ipAddress ?? 'No disponible'}</td> : null}
-                      {visible('device') ? <td>{row.origin ?? 'No disponible'}</td> : null}
-                      {visible('severity') ? <td><span className={`tag ${row.severity === 'critical' ? 'critical' : row.severity === 'warning' ? 'warn' : 'info'}`}>{row.severityName}</span></td> : null}
-                      {visible('result') ? <td><span className={`tag ${row.result === 'denied' ? 'critical' : 'success'}`}>{row.resultName}</span></td> : null}
-                      {visible('duration') ? <td>No aplica</td> : null}
-                      {visible('correlation') ? <td className="mono">{row.correlationId ? row.correlationId.slice(0, 8) : 'No disponible'}</td> : null}
+                    <tr key={row.id} tabIndex={0} onClick={(event) => void
+  openDetail(row, event.currentTarget)} onKeyDown={(event) => { if (event.key === 'Enter') void
+  openDetail(row, event.currentTarget) }}>
+                      {visible('event') ? <td className="event col-event"><div className="event-title">{row.title}</div><div className="event-code">{row.eventTypeName}</div></td> : null}
+                      {visible('id') ? <td className="mono col-id" title={row.id}>{row.id.slice(0, 8)}</td> : null}
+                      {visible('actor') ? <td className="col-actor"><span className="actor"><span className="avatar">{initials(row.actorName)}</span><span className="actor-name">{row.actorName ?? tx('No identificado')}</span></span></td> : null}
+                      {visible('email') ? <td className="col-email">{row.actorEmail ?? tx('No disponible')}</td> : null}
+                      {visible('company') ? <td className="col-company">{row.companyName ?? tx('No disponible')}</td> : null}
+                      {visible('module') ? <td className="col-module">{row.moduleName}</td> : null}
+                      {visible('entity') ? <td className="col-entity">{row.entityName}</td> : null}
+                      {visible('record') ? <td className="mono col-record">{row.entityId ? row.entityId.slice(0, 8) : tx('No disponible')}</td> : null}
+                      {visible('date') ? <td className="col-date">{formatDate(row.createdAt)}</td> : null}
+                      {visible('ip') ? <td className="mono col-ip">{row.ipAddress ?? tx('No disponible')}</td> : null}
+                      {visible('device') ? <td className="col-device">{row.origin ?? tx('No disponible')}</td> : null}
+                      {visible('severity') ? <td className="col-severity"><span className={`tag ${row.severity === 'critical' ? 'critical' : row.severity === 'warning' ? 'warn' : 'info'}`}>{row.severityName}</span></td> : null}
+                      {visible('result') ? <td className="col-result"><span className={`tag ${row.result === 'denied' ? 'critical' : 'success'}`}>{row.resultName}</span></td> : null}
+                      {visible('duration') ? <td className="col-duration">{tx('No aplica')}</td> : null}
+                      {visible('correlation') ? <td className="mono col-correlation">{row.correlationId ? row.correlationId.slice(0, 8) : tx('No disponible')}</td> : null}
+                      <td className="col-actions">
+                        <button type="button" className="row-action" onClick={(event) => { event.stopPropagation(); void
+  openDetail(row, event.currentTarget) }}>{tx('Ver detalle')}</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -303,26 +319,26 @@ export function AuditPage() {
             </div>
           ) : null}
           <div className="footer">
-            <span>Mostrando {from}–{to} de {total} eventos</span>
+            <span>{tx('Mostrando')} {from}–{to} de {total} eventos</span>
             <div className="pagination">
-              <button type="button" aria-label="Página anterior" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
+              <button type="button" aria-label={tx('Página anterior')} disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
               {pageWindow(safePage, pageCount).map((index) => (
                 <button key={index} type="button" className={index === safePage ? 'on' : ''} aria-current={index === safePage ? 'page' : undefined} onClick={() => setPage(index)}>{index + 1}</button>
               ))}
-              <button type="button" aria-label="Página siguiente" disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>›</button>
+              <button type="button" aria-label={tx('Página siguiente')} disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)}>›</button>
             </div>
           </div>
         </section>
         {detail ? (
           <>
-            <button type="button" className="overlay" aria-label="Cerrar detalle" onClick={() => { setDetail(null); opener.current?.focus() }} />
+            <button type="button" className="overlay" aria-label={tx('Cerrar detalle')} onClick={() => { setDetail(null); opener.current?.focus() }} />
             <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="audit-detail-title">
               <div className="drawer-head">
                 <div>
-                  <h3 id="audit-detail-title">Detalle del evento</h3>
-                  <p>Información completa del registro de auditoría</p>
+                  <h3 id="audit-detail-title">{tx('Detalle del evento')}</h3>
+                  <p>{tx('Información completa del registro de auditoría')}</p>
                 </div>
-                <button type="button" className="btn" aria-label="Cerrar" onClick={() => { setDetail(null); opener.current?.focus() }}>×</button>
+                <button type="button" className="btn" aria-label={tx('Cerrar')} onClick={() => { setDetail(null); opener.current?.focus() }}>×</button>
               </div>
               <div className="drawer-body">
                 <div className="event-banner">
@@ -336,43 +352,43 @@ export function AuditPage() {
                 </div>
                 {detailError ? <p className="banner error" role="alert">{detailError}</p> : null}
                 <section className="detail-sec">
-                  <h4>Datos del evento</h4>
+                  <h4>{tx('Datos del evento')}</h4>
                   <div className="detail-grid">
-                    <Field label="Tipo de evento" value={detail.eventTypeName} />
-                    <Field label="Categoría" value={detail.categoryName} />
-                    <Field label="Identificador" value={detail.id} />
-                    <Field label="Entidad afectada" value={detail.entityName} />
+                    <Field label={tx('Tipo de evento')} value={detail.eventTypeName} />
+                    <Field label={tx('Categoría')} value={detail.categoryName} />
+                    <Field label={tx('Identificador')} value={detail.id} />
+                    <Field label={tx('Entidad afectada')} value={detail.entityName} />
                   </div>
                 </section>
                 <section className="detail-sec">
-                  <h4>Actor y contexto</h4>
+                  <h4>{tx('Actor y contexto')}</h4>
                   <div className="detail-grid">
-                    <Field label="Usuario" value={detail.actorName ?? 'No identificado'} />
-                    <Field label="Correo" value={detail.actorEmail ?? 'No disponible'} />
-                    <Field label="Empresa" value={detail.companyName ?? 'No disponible'} />
-                    <Field label="Dirección IP" value={detail.ipAddress ?? 'No disponible'} />
-                    <Field label="Origen / dispositivo" value={detail.origin ?? 'No disponible'} />
+                    <Field label={tx('Usuario')} value={detail.actorName ?? tx('No identificado')} />
+                    <Field label={tx('Correo')} value={detail.actorEmail ?? tx('No disponible')} />
+                    <Field label={tx('Empresa')} value={detail.companyName ?? tx('No disponible')} />
+                    <Field label={tx('Dirección IP')} value={detail.ipAddress ?? tx('No disponible')} />
+                    <Field label={tx('Origen / dispositivo')} value={detail.origin ?? tx('No disponible')} />
                   </div>
                 </section>
                 <section className="detail-sec">
-                  <h4>Detalle y cambios</h4>
-                  {detail.changes.length === 0 ? <p className="diff">Este evento no contiene cambios de datos asociados.</p> : (
+                  <h4>{tx('Detalle y cambios')}</h4>
+                  {detail.changes.length === 0 ? <p className="diff">{tx('Este evento no contiene cambios de datos asociados.')}</p> : (
                     <div className="diff">
-                      {detail.changes.map((change) => <p key={change.field}><strong>{change.field}</strong><br />Anterior: {change.before}<br />Nuevo: {change.after}</p>)}
+                      {detail.changes.map((change) => <p key={change.field}><strong>{change.field}</strong><br />{tx('Anterior:')} {change.before}<br />{tx('Nuevo:')} {change.after}</p>)}
                     </div>
                   )}
                 </section>
                 <section className="detail-sec">
-                  <h4>Integridad</h4>
+                  <h4>{tx('Integridad')}</h4>
                   <div className="detail-grid">
-                    <Field label="Marca temporal del servidor" value={formatDate(detail.createdAt)} />
-                    <Field label="Identificador de correlación" value={detail.correlationId ?? 'No disponible'} />
-                    <Field label="Registro" value={detail.readOnly ? 'Solo lectura' : 'No disponible'} />
-                    <Field label="Duración" value="No aplica" />
+                    <Field label={tx('Marca temporal del servidor')} value={formatDate(detail.createdAt)} />
+                    <Field label={tx('Identificador de correlación')} value={detail.correlationId ?? tx('No disponible')} />
+                    <Field label={tx('Registro')} value={detail.readOnly ? tx('Solo lectura') : tx('No disponible')} />
+                    <Field label={tx('Duración')} value="No aplica" />
                   </div>
                 </section>
               </div>
-              <div className="drawer-foot"><button type="button" className="btn" onClick={() => { setDetail(null); opener.current?.focus() }}>Cerrar</button></div>
+              <div className="drawer-foot"><button type="button" className="btn" onClick={() => { setDetail(null); opener.current?.focus() }}>{tx('Cerrar')}</button></div>
             </aside>
           </>
         ) : null}
@@ -390,19 +406,22 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function metricValue(value: number | undefined, loading: boolean, error: string | null): string {
-  if (value === undefined && loading) return '…'
-  if (value === undefined && error) return 'No disponible'
+  if (value === undefined && loading)
+  return '…'
+  if (value === undefined && error)
+  return tx('No disponible')
   return String(value ?? 0)
 }
 
 function initials(name: string | null): string {
-  if (!name) return '?'
+  if (!name)
+  return '?'
   return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || '?'
 }
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? 'No disponible' : new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'America/Lima' }).format(date)
+  return Number.isNaN(date.getTime()) ? tx('No disponible') : new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'medium', timeZone: platformTimeZone() }).format(date)
 }
 
 function pageWindow(current: number, count: number): number[] {
@@ -413,7 +432,8 @@ function pageWindow(current: number, count: number): number[] {
 function readColumns(): ColumnKey[] {
   try {
     const stored = JSON.parse(localStorage.getItem(COLUMN_KEY) ?? '') as unknown
-    if (!Array.isArray(stored)) return [...DEFAULT_COLUMNS]
+    if (!Array.isArray(stored))
+  return [...DEFAULT_COLUMNS]
     const valid = stored.filter((item): item is ColumnKey => typeof item === 'string' && COLUMNS.some(([key]) => key === item))
     return valid.includes('event') ? valid : ['event', ...valid]
   } catch {
@@ -422,7 +442,7 @@ function readColumns(): ColumnKey[] {
 }
 
 function messageOf(caught: unknown): string {
-  return caught instanceof ApiError ? caught.message : 'No se pudo completar la operación.'
+  return caught instanceof ApiError ? caught.message : tx('No se pudo completar la operación.')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

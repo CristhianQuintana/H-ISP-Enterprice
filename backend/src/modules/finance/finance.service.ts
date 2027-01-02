@@ -34,6 +34,8 @@ import {
   positiveMoneyTextError,
   sumAmounts,
 } from './finance-rules';
+import { ReceiptAutomationService } from './receipt-automation.service';
+import { serviceDueOn } from './service-due-on';
 
 interface RequestMeta {
   ipAddress: string | null;
@@ -45,12 +47,13 @@ export class FinanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfigService,
+    private readonly receiptAutomation: ReceiptAutomationService,
   ) {}
 
   // --- Configuración P04 ---
 
   listSeries(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'billing.view');
+    if (companyId) this.assert(actor, companyId, ['billing.view', 'billing.issued.records.view', 'billing.received.records.view']);
     return this.prisma.documentSeries.findMany({ where: this.scope(actor, companyId), orderBy: [{ documentType: 'asc' }, { series: 'asc' }] });
   }
 
@@ -59,7 +62,7 @@ export class FinanceService {
     input: { companyId: string; documentType: string; series: string; nextNumber?: number; padding?: number; isActive?: boolean },
     meta: RequestMeta,
   ) {
-    this.assert(actor, input.companyId, 'billing.manage');
+    this.assert(actor, input.companyId, ['billing.issued.edit', 'billing.received.edit']);
     const typeIssue = documentTypeError(input.documentType);
     if (typeIssue) throw new AppError('INVALID_SERIES', typeIssue, 400);
     const row = await this.prisma.documentSeries.upsert({
@@ -89,7 +92,7 @@ export class FinanceService {
   }
 
   listConcepts(actor: ActorContext, companyId?: string) {
-    if (companyId) this.assert(actor, companyId, 'billing.view');
+    if (companyId) this.assert(actor, companyId, ['billing.view', 'billing.issued.records.view', 'billing.received.records.view']);
     return this.prisma.billingConcept.findMany({ where: this.scope(actor, companyId), orderBy: { code: 'asc' } }).then((rows) => rows.map(presentConcept));
   }
 
@@ -98,7 +101,7 @@ export class FinanceService {
     input: { companyId: string; code: string; name: string; description?: string; conceptKind: string; currency: string; unitPrice: string; isActive?: boolean },
     meta: RequestMeta,
   ) {
-    this.assert(actor, input.companyId, 'billing.manage');
+    this.assert(actor, input.companyId, ['billing.issued.edit', 'billing.received.edit']);
     const currencyIssue = currencyError(input.currency);
     if (currencyIssue) throw new AppError('INVALID_CONCEPT', currencyIssue, 400);
     const priceIssue = moneyTextError(input.unitPrice, 'Precio unitario');
@@ -112,7 +115,7 @@ export class FinanceService {
           description: clean(input.description),
           conceptKind: input.conceptKind,
           currency: input.currency,
-          unitPrice: new Prisma.Decimal(input.unitPrice),
+          unitPrice: new Prisma.Decimal(normalizeMoneyText(input.unitPrice)),
           isActive: input.isActive !== false,
         },
       });
@@ -134,7 +137,7 @@ export class FinanceService {
   // --- Emisión documental P04 ---
 
   listDocuments(actor: ActorContext, query: { companyId?: string; documentType?: string; status?: string; customerId?: string }) {
-    if (query.companyId) this.assert(actor, query.companyId, 'billing.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'billing.issued.records.view');
     return this.prisma.billingDocument.findMany({
       where: {
         ...this.scope(actor, query.companyId),
@@ -157,14 +160,14 @@ export class FinanceService {
       where: { id },
       include: {
         company: { select: { legalName: true } },
-        customer: true,
-        service: true,
+        customer: { select: { id: true, displayName: true, code: true, documentType: true, documentNumber: true, email: true, phone: true, billingAddress: true } },
+        service: { select: { id: true, name: true, serviceType: true, planName: true } },
         lines: { orderBy: { sortOrder: 'asc' } },
         attachments: { where: { isCurrent: true }, orderBy: { uploadedAt: 'desc' } },
         obligation: { include: { payments: { orderBy: { paidOn: 'desc' } } } },
       },
     });
-    if (!row || !canAccessCompany(actor, row.companyId) || !hasPermission(actor, 'billing.view', row.companyId)) {
+    if (!row || !canAccessCompany(actor, row.companyId) || !hasPermission(actor, 'billing.issued.records.view', row.companyId)) {
       throw new AppError('NOT_FOUND', 'El documento no existe.', 404);
     }
     return presentDocument(row);
@@ -190,7 +193,7 @@ export class FinanceService {
     },
     meta: RequestMeta,
   ) {
-    this.assert(actor, input.companyId, 'billing.manage');
+    this.assert(actor, input.companyId, 'billing.issued.edit');
     if (input.documentType === 'ELECTRONIC_INVOICE') {
       const block = electronicIssuanceBlocked();
       throw new AppError('ELECTRONIC_DISABLED', block.reason, 409);
@@ -233,8 +236,8 @@ export class FinanceService {
         conceptId: line.conceptId ?? null,
         code: line.code.trim(),
         description: line.description.trim(),
-        quantity: new Prisma.Decimal(line.quantity),
-        unitPrice: new Prisma.Decimal(line.unitPrice),
+        quantity: new Prisma.Decimal(normalizeMoneyText(line.quantity)),
+        unitPrice: new Prisma.Decimal(normalizeMoneyText(line.unitPrice)),
         amount,
         sortOrder: index,
       };
@@ -280,7 +283,7 @@ export class FinanceService {
           periodLabel: clean(input.periodLabel),
           issuedOn,
           dueOn: day(input.dueOn),
-          previousDebt: input.previousDebt?.trim() ? new Prisma.Decimal(input.previousDebt) : null,
+          previousDebt: input.previousDebt?.trim() ? new Prisma.Decimal(normalizeMoneyText(input.previousDebt)) : null,
           observations: clean(input.observations),
           isTaxDocument: false,
           taxDisclaimer: disclaimer,
@@ -325,7 +328,7 @@ export class FinanceService {
 
   async updateDelivery(actor: ActorContext, id: string, input: { deliveryStatus: string; deliveredOn?: string; deliveryNote?: string }, meta: RequestMeta) {
     const current = await this.prisma.billingDocument.findUnique({ where: { id } });
-    if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'billing.manage', current.companyId)) {
+    if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'billing.issued.edit', current.companyId)) {
       throw new AppError('NOT_FOUND', 'El documento no existe.', 404);
     }
     const row = await this.prisma.billingDocument.update({
@@ -349,7 +352,7 @@ export class FinanceService {
     actor: ActorContext,
     query: { q?: string; companyId?: string; status?: string; period?: string; page?: string; pageSize?: string },
   ) {
-    if (query.companyId) this.assert(actor, query.companyId, 'billing.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'billing.issued.records.view');
     const pageSize = Math.min(50, Math.max(1, Number(query.pageSize) || 10));
     const page = Math.max(1, Number(query.page) || 1);
     const q = query.q?.trim() ?? '';
@@ -390,11 +393,35 @@ export class FinanceService {
     return { items: rows.map(presentDocument), total, page, pageSize };
   }
 
+  async summarizeIssuedBoletas(actor: ActorContext, query: { companyId?: string }) {
+    if (query.companyId) this.assert(actor, query.companyId, ['billing.issued.view', 'billing.issued.records.view']);
+    const where: Prisma.BillingDocumentWhereInput = {
+      ...this.scope(actor, query.companyId),
+      documentType: { in: [...ISSUED_DOCUMENT_TYPES] },
+    };
+    const [total, grouped] = await Promise.all([
+      this.prisma.billingDocument.count({ where }),
+      this.prisma.billingDocument.groupBy({
+        by: ['status'],
+        where,
+        _count: { _all: true },
+      }),
+    ]);
+    const countOf = (...statuses: string[]) =>
+      grouped.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
+    return {
+      total,
+      complete: countOf('COMPLETE', 'REGISTERED', 'ISSUED'),
+      pendingAttachment: countOf('PENDING_ATTACHMENT'),
+      drafts: countOf('DRAFT', 'PENDING_COMPLETE'),
+    };
+  }
+
   async saveIssuedBoleta(
     actor: ActorContext,
     input: {
       companyId: string;
-      customerId: string;
+      customerId?: string;
       documentType?: string;
       series?: string;
       currency: string;
@@ -418,14 +445,17 @@ export class FinanceService {
       observations?: string;
       asDraft?: boolean;
       idempotencyKey?: string;
-      lines: Array<{ conceptId?: string; code?: string; description: string; unitCode?: string; quantity: string; unitPrice: string; taxAffectation?: string }>;
+      lines?: Array<{ conceptId?: string; code?: string; description?: string; unitCode?: string; quantity?: string; unitPrice?: string; taxAffectation?: string }>;
     },
     meta: RequestMeta,
   ) {
-    this.assert(actor, input.companyId, 'billing.manage');
+    this.assert(actor, input.companyId, 'billing.issued.edit');
+    const asDraft = input.asDraft === true;
     const currencyIssue = currencyError(input.currency);
     if (currencyIssue) throw new AppError('INVALID_DOCUMENT', currencyIssue, 400);
-    if (!input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
+    if (!asDraft && !input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
+    if (!input.customerId) throw new AppError('INVALID_DOCUMENT', 'Selecciona el cliente del comprobante.', 400);
+    const customerId = input.customerId;
     if (input.idempotencyKey) {
       const existing = await this.prisma.billingDocument.findFirst({
         where: { companyId: input.companyId, idempotencyKey: input.idempotencyKey },
@@ -439,27 +469,34 @@ export class FinanceService {
       });
       if (existing) return presentDocument(existing);
     }
-    const customer = await this.prisma.customer.findFirst({ where: { id: input.customerId, companyId: input.companyId, deletedAt: null } });
+    const customer = await this.prisma.customer.findFirst({ where: { id: customerId, companyId: input.companyId, deletedAt: null } });
     if (!customer) throw new AppError('NOT_FOUND', 'El cliente no existe.', 404);
     const documentType = input.documentType === 'COMMERCIAL_INVOICE' ? 'COMMERCIAL_INVOICE' : 'SALES_RECEIPT';
-    const asDraft = input.asDraft === true;
-    const computed = input.lines.map((line, index) => {
-      const qtyIssue = moneyTextError(line.quantity, 'Cantidad');
+    const sourceLines = input.lines?.length
+      ? input.lines
+      : asDraft
+        ? [{ description: 'Ítem pendiente', unitCode: 'Unidad', quantity: '1', unitPrice: '0' }]
+        : [];
+    const computed = sourceLines.map((line, index) => {
+      const quantity = asDraft ? (line.quantity?.trim() || '1') : (line.quantity ?? '');
+      const unitPrice = asDraft ? (line.unitPrice?.trim() || '0') : (line.unitPrice ?? '');
+      const description = asDraft ? (line.description?.trim() || 'Ítem pendiente') : (line.description ?? '');
+      const qtyIssue = moneyTextError(quantity, 'Cantidad');
       if (qtyIssue) throw new AppError('INVALID_DOCUMENT', qtyIssue, 400);
-      if (Number(line.quantity) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
-      const priceIssue = moneyTextError(line.unitPrice, 'Valor unitario');
+      if (Number(normalizeMoneyText(quantity)) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
+      const priceIssue = moneyTextError(unitPrice, 'Valor unitario');
       if (priceIssue) throw new AppError('INVALID_DOCUMENT', priceIssue, 400);
       const unitCode = clean(line.unitCode) ?? (asDraft ? 'Unidad' : null);
       if (!unitCode) throw new AppError('INVALID_DOCUMENT', 'Ingresa la unidad de cada ítem.', 400);
-      if (!line.description?.trim()) throw new AppError('INVALID_DOCUMENT', 'La descripción de cada ítem es obligatoria.', 400);
-      const tax = computeLineTax(line.quantity, line.unitPrice, line.taxAffectation);
+      if (!description.trim()) throw new AppError('INVALID_DOCUMENT', 'La descripción de cada ítem es obligatoria.', 400);
+      const tax = computeLineTax(quantity, unitPrice, line.taxAffectation);
       return {
         conceptId: line.conceptId ?? null,
         code: (line.code?.trim() || `ITEM${index + 1}`).slice(0, 40),
-        description: line.description.trim(),
+        description: description.trim().slice(0, 240),
         unitCode: unitCode.slice(0, 40),
-        quantity: new Prisma.Decimal(line.quantity),
-        unitPrice: new Prisma.Decimal(line.unitPrice),
+        quantity: new Prisma.Decimal(normalizeMoneyText(quantity)),
+        unitPrice: new Prisma.Decimal(normalizeMoneyText(unitPrice)),
         taxAffectation: tax.kind,
         taxAmount: tax.tax,
         amount: tax.amount,
@@ -479,7 +516,7 @@ export class FinanceService {
       const rateIssue = exchangeRateError(input.exchangeRate);
       if (rateIssue && !asDraft) throw new AppError('INVALID_DOCUMENT', rateIssue, 400);
       if (!rateIssue && input.exchangeRate) {
-        exchangeRate = new Prisma.Decimal(input.exchangeRate.trim());
+        exchangeRate = new Prisma.Decimal(normalizeMoneyText(input.exchangeRate));
         exchangeRateDate = day(input.exchangeRateDate) ?? issuedOn;
         subtotalPen = convertUsdToPen(totals.subtotal, exchangeRate);
         taxAmountPen = convertUsdToPen(totals.igv, exchangeRate);
@@ -517,7 +554,7 @@ export class FinanceService {
       const document = await tx.billingDocument.create({
         data: {
           companyId: input.companyId,
-          customerId: input.customerId,
+          customerId,
           documentType,
           series: series.series,
           number,
@@ -553,7 +590,7 @@ export class FinanceService {
           partyPhone: clean(input.partyPhone) ?? customer.phone,
           partyAddress: clean(input.partyAddress) ?? customer.billingAddress,
           isTaxDocument: false,
-          taxDisclaimer: 'Registro interno de H-ISP. El archivo final se obtiene fuera del sistema y se adjunta al expediente.',
+          taxDisclaimer: 'Registro interno de la plataforma. El archivo final se obtiene fuera del sistema y se adjunta al expediente.',
           electronicEnabled: false,
           electronicStatus: null,
           idempotencyKey: input.idempotencyKey ?? null,
@@ -572,7 +609,7 @@ export class FinanceService {
         await tx.collectionObligation.create({
           data: {
             companyId: input.companyId,
-            customerId: input.customerId,
+            customerId,
             documentId: document.id,
             conceptKind: 'OTHER',
             currency: input.currency,
@@ -596,13 +633,191 @@ export class FinanceService {
     return this.getDocument(actor, created.id);
   }
 
+  async updateIssuedBoleta(
+    actor: ActorContext,
+    id: string,
+    input: {
+      companyId: string;
+      customerId?: string;
+      documentType?: string;
+      series?: string;
+      currency: string;
+      exchangeRate?: string;
+      exchangeRateDate?: string;
+      internalStatus?: string;
+      statusReason?: string;
+      issuedOn?: string;
+      dueOn?: string;
+      operationType?: string;
+      paymentForm?: string;
+      paymentMethod?: string;
+      paymentTerm?: string;
+      paymentReference?: string;
+      partyDocumentType?: string;
+      partyDocumentNumber?: string;
+      partyName?: string;
+      partyEmail?: string;
+      partyPhone?: string;
+      partyAddress?: string;
+      observations?: string;
+      asDraft?: boolean;
+      lines?: Array<{ conceptId?: string; code?: string; description?: string; unitCode?: string; quantity?: string; unitPrice?: string; taxAffectation?: string }>;
+    },
+    meta: RequestMeta,
+  ) {
+    const current = await this.issuedOrThrow(actor, id, 'billing.issued.edit');
+    if (current.status !== 'DRAFT' && current.status !== 'PENDING_COMPLETE') {
+      throw new AppError('INVALID_DOCUMENT', 'Solo se puede continuar un comprobante en borrador o pendiente de completar.', 409);
+    }
+    this.assert(actor, current.companyId, 'billing.issued.edit');
+    const asDraft = input.asDraft === true;
+    const currencyIssue = currencyError(input.currency);
+    if (currencyIssue) throw new AppError('INVALID_DOCUMENT', currencyIssue, 400);
+    if (!asDraft && !input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
+    const customerId = input.customerId || current.customerId;
+    const customer = await this.prisma.customer.findFirst({ where: { id: customerId, companyId: current.companyId, deletedAt: null } });
+    if (!customer) throw new AppError('NOT_FOUND', 'El cliente no existe.', 404);
+    const documentType = input.documentType === 'COMMERCIAL_INVOICE' ? 'COMMERCIAL_INVOICE' : current.documentType === 'COMMERCIAL_INVOICE' ? 'COMMERCIAL_INVOICE' : 'SALES_RECEIPT';
+    const sourceLines = input.lines?.length
+      ? input.lines
+      : asDraft
+        ? [{ description: 'Ítem pendiente', unitCode: 'Unidad', quantity: '1', unitPrice: '0' }]
+        : [];
+    const computed = sourceLines.map((line, index) => {
+      const quantity = asDraft ? (line.quantity?.trim() || '1') : (line.quantity ?? '');
+      const unitPrice = asDraft ? (line.unitPrice?.trim() || '0') : (line.unitPrice ?? '');
+      const description = asDraft ? (line.description?.trim() || 'Ítem pendiente') : (line.description ?? '');
+      const qtyIssue = moneyTextError(quantity, 'Cantidad');
+      if (qtyIssue) throw new AppError('INVALID_DOCUMENT', qtyIssue, 400);
+      if (Number(normalizeMoneyText(quantity)) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
+      const priceIssue = moneyTextError(unitPrice, 'Valor unitario');
+      if (priceIssue) throw new AppError('INVALID_DOCUMENT', priceIssue, 400);
+      const unitCode = clean(line.unitCode) ?? (asDraft ? 'Unidad' : null);
+      if (!unitCode) throw new AppError('INVALID_DOCUMENT', 'Ingresa la unidad de cada ítem.', 400);
+      if (!description.trim()) throw new AppError('INVALID_DOCUMENT', 'La descripción de cada ítem es obligatoria.', 400);
+      const tax = computeLineTax(quantity, unitPrice, line.taxAffectation);
+      return {
+        conceptId: line.conceptId ?? null,
+        code: (line.code?.trim() || `ITEM${index + 1}`).slice(0, 40),
+        description: description.trim().slice(0, 240),
+        unitCode: unitCode.slice(0, 40),
+        quantity: new Prisma.Decimal(normalizeMoneyText(quantity)),
+        unitPrice: new Prisma.Decimal(normalizeMoneyText(unitPrice)),
+        taxAffectation: tax.kind,
+        taxAmount: tax.tax,
+        amount: tax.amount,
+        sortOrder: index,
+        _tax: tax,
+      };
+    });
+    const totals = computeTaxTotals(computed.map((line) => line._tax));
+    const issuedOn = day(input.issuedOn) ?? current.issuedOn ?? new Date();
+    let exchangeRate: Prisma.Decimal | null = null;
+    let exchangeRateDate: Date | null = null;
+    let subtotalPen: Prisma.Decimal | null = null;
+    let taxAmountPen: Prisma.Decimal | null = null;
+    let totalPen: Prisma.Decimal | null = null;
+    if (input.currency === 'USD') {
+      const rateIssue = exchangeRateError(input.exchangeRate);
+      if (rateIssue && !asDraft) throw new AppError('INVALID_DOCUMENT', rateIssue, 400);
+      if (!rateIssue && input.exchangeRate) {
+        exchangeRate = new Prisma.Decimal(normalizeMoneyText(input.exchangeRate));
+        exchangeRateDate = day(input.exchangeRateDate) ?? issuedOn;
+        subtotalPen = convertUsdToPen(totals.subtotal, exchangeRate);
+        taxAmountPen = convertUsdToPen(totals.igv, exchangeRate);
+        totalPen = convertUsdToPen(totals.total, exchangeRate);
+      }
+    }
+    const completeData = Boolean(current.companyId && customerId && current.series && input.issuedOn && computed.length);
+    const requested = ISSUED_INTERNAL_STATUSES.includes(input.internalStatus as (typeof ISSUED_INTERNAL_STATUSES)[number])
+      ? input.internalStatus!
+      : null;
+    let status = asDraft ? (completeData ? 'DRAFT' : 'PENDING_COMPLETE') : completeData ? 'PENDING_ATTACHMENT' : 'PENDING_COMPLETE';
+    if (requested === 'DRAFT' || requested === 'PENDING_COMPLETE') status = requested;
+    if (requested === 'OBSERVED') {
+      if (!clean(input.statusReason)) throw new AppError('INVALID_DOCUMENT', 'Indica el motivo de la observación.', 400);
+      status = 'OBSERVED';
+    }
+    if (requested === 'ANNULLED') status = 'ANNULLED';
+    if (requested === 'COMPLETE') {
+      throw new AppError('INVALID_DOCUMENT', 'El estado Completo requiere el documento final adjunto.', 400);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.billingDocumentLine.deleteMany({ where: { documentId: current.id } });
+      await tx.billingDocument.update({
+        where: { id: current.id },
+        data: {
+          customerId,
+          documentType,
+          status,
+          currency: input.currency,
+          subtotal: totals.subtotal,
+          taxAmount: totals.igv,
+          taxExempt: totals.exoneradas,
+          taxUnaffected: totals.inafectas,
+          total: totals.total,
+          exchangeRate,
+          exchangeRateDate,
+          subtotalPen,
+          taxAmountPen,
+          totalPen,
+          statusReason: clean(input.statusReason),
+          statusChangedByUserId: actor.userId,
+          statusChangedAt: new Date(),
+          issuedOn,
+          dueOn: day(input.dueOn),
+          observations: clean(input.observations),
+          operationType: clean(input.operationType) ?? current.operationType ?? 'VENTA_INTERNA',
+          paymentForm: clean(input.paymentForm) ?? current.paymentForm ?? 'CONTADO',
+          paymentMethod: clean(input.paymentMethod),
+          paymentTerm: clean(input.paymentTerm),
+          paymentReference: clean(input.paymentReference),
+          partyDocumentType: clean(input.partyDocumentType) ?? customer.documentType,
+          partyDocumentNumber: clean(input.partyDocumentNumber) ?? customer.documentNumber,
+          partyName: clean(input.partyName) ?? customer.displayName,
+          partyEmail: clean(input.partyEmail) ?? customer.email,
+          partyPhone: clean(input.partyPhone) ?? customer.phone,
+          partyAddress: clean(input.partyAddress) ?? customer.billingAddress,
+          lines: { create: computed.map(({ _tax: _ignored, ...line }) => line) },
+        },
+      });
+      if (!asDraft && status !== 'ANNULLED') {
+        const existingObligation = await tx.collectionObligation.findUnique({ where: { documentId: current.id } });
+        if (!existingObligation) {
+          await tx.collectionObligation.create({
+            data: {
+              companyId: current.companyId,
+              customerId,
+              documentId: current.id,
+              conceptKind: 'OTHER',
+              currency: input.currency,
+              originalAmount: totals.total,
+              appliedAmount: new Prisma.Decimal(0),
+              balanceAmount: totals.total,
+              status: 'PENDING',
+              issuedOn,
+              dueOn: day(input.dueOn),
+            },
+          });
+        }
+      }
+    });
+    await this.audit(meta, actor, asDraft ? 'billing.voucher_draft_saved' : 'billing.voucher_registered', current.id, current.companyId, {
+      fullNumber: current.fullNumber,
+      status,
+      total: totals.total.toFixed(2),
+      currency: input.currency,
+    });
+    return this.getDocument(actor, current.id);
+  }
+
   async saveIssuedAttachment(
     actor: ActorContext,
     documentId: string,
     file: { buffer: Buffer; mimeType: string; originalName: string },
     meta: RequestMeta,
   ) {
-    const current = await this.issuedOrThrow(actor, documentId, 'billing.manage');
+    const current = await this.issuedOrThrow(actor, documentId, 'billing.issued.edit');
     if (current.status === 'ANNULLED') throw new AppError('INVALID_DOCUMENT', 'El comprobante anulado no admite adjuntos.', 409);
     const detected = detectVoucherFile(file.buffer, file.originalName, file.mimeType);
     if (!detected || file.buffer.length > BILLING_ATTACHMENT_LIMIT || file.originalName.length > 180) {
@@ -663,7 +878,7 @@ export class FinanceService {
   }
 
   async readIssuedAttachment(actor: ActorContext, documentId: string, attachmentId: string) {
-    const current = await this.issuedOrThrow(actor, documentId, 'billing.view');
+    const current = await this.issuedOrThrow(actor, documentId, 'billing.issued.records.view');
     const attachment = await this.prisma.billingDocumentAttachment.findFirst({
       where: { id: attachmentId, documentId: current.id, companyId: current.companyId },
     });
@@ -673,7 +888,7 @@ export class FinanceService {
   }
 
   async removeIssuedAttachment(actor: ActorContext, documentId: string, attachmentId: string, meta: RequestMeta) {
-    const current = await this.issuedOrThrow(actor, documentId, 'billing.manage');
+    const current = await this.issuedOrThrow(actor, documentId, 'billing.issued.delete');
     const attachment = await this.prisma.billingDocumentAttachment.findFirst({
       where: { id: attachmentId, documentId: current.id, isCurrent: true },
     });
@@ -697,8 +912,69 @@ export class FinanceService {
     return this.getDocument(actor, current.id);
   }
 
+  async deleteIssuedBoleta(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.issuedOrThrow(actor, id, 'billing.issued.delete');
+    if (current.status === 'ANNULLED') {
+      throw new AppError('INVALID_DOCUMENT', 'El comprobante ya está anulado.', 409);
+    }
+    const obligation = await this.prisma.collectionObligation.findUnique({ where: { documentId: current.id } });
+    if (obligation && obligation.appliedAmount.gt(0)) {
+      throw new AppError('DOCUMENT_IN_USE', 'El comprobante tiene pagos de cobranza relacionados. No se puede eliminar.', 409);
+    }
+    await this.prisma.billingDocument.update({
+      where: { id: current.id },
+      data: { status: 'ANNULLED', statusReason: 'Eliminación del registro', statusChangedByUserId: actor.userId, statusChangedAt: new Date() },
+    });
+    if (obligation) {
+      await this.prisma.collectionObligation.update({
+        where: { id: obligation.id },
+        data: { status: 'VOIDED' },
+      });
+    }
+    await this.audit(meta, actor, 'billing.issued_deleted', current.id, current.companyId, { fullNumber: current.fullNumber });
+    return { status: 'deleted' as const };
+  }
+
+  async deleteReceivedBoleta(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.prisma.receivedBillingDocument.findUnique({ where: { id } });
+    if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'billing.received.delete', current.companyId)) {
+      throw new AppError('NOT_FOUND', 'El comprobante recibido no existe.', 404);
+    }
+    if (current.status === 'ANNULLED') {
+      throw new AppError('INVALID_DOCUMENT', 'El comprobante ya está anulado.', 409);
+    }
+    await this.prisma.receivedBillingDocument.update({
+      where: { id },
+      data: { status: 'ANNULLED' },
+    });
+    await this.audit(meta, actor, 'billing.received_deleted', id, current.companyId, { fullNumber: current.fullNumber });
+    return { status: 'deleted' as const };
+  }
+
+  async deleteCollectionObligation(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.prisma.collectionObligation.findUnique({
+      where: { id },
+      include: { payments: { select: { id: true, status: true } }, customer: { select: { displayName: true } } },
+    });
+    if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'collections.delete', current.companyId)) {
+      throw new AppError('NOT_FOUND', 'El registro de cobranza no existe.', 404);
+    }
+    if (current.status === 'VOIDED') {
+      throw new AppError('INVALID_STATUS', 'El registro de cobranza ya está anulado.', 409);
+    }
+    if (current.payments.some((payment) => payment.status !== 'VOIDED')) {
+      throw new AppError('COLLECTION_IN_USE', 'El registro tiene pagos relacionados. No se puede eliminar.', 409);
+    }
+    await this.prisma.collectionObligation.update({
+      where: { id },
+      data: { status: 'VOIDED' },
+    });
+    await this.audit(meta, actor, 'collections.obligation_deleted', id, current.companyId, { customer: current.customer.displayName });
+    return { status: 'deleted' as const };
+  }
+
   async updateIssuedStatus(actor: ActorContext, documentId: string, input: { status: string; reason?: string }, meta: RequestMeta) {
-    const current = await this.issuedOrThrow(actor, documentId, 'billing.manage');
+    const current = await this.issuedOrThrow(actor, documentId, 'billing.issued.edit');
     if (!ISSUED_INTERNAL_STATUSES.includes(input.status as (typeof ISSUED_INTERNAL_STATUSES)[number])) {
       throw new AppError('INVALID_DOCUMENT', 'El estado interno no es válido.', 400);
     }
@@ -730,7 +1006,7 @@ export class FinanceService {
     actor: ActorContext,
     query: { q?: string; companyId?: string; status?: string; period?: string; page?: string; pageSize?: string },
   ) {
-    if (query.companyId) this.assert(actor, query.companyId, 'billing.view');
+    if (query.companyId) this.assert(actor, query.companyId, 'billing.received.records.view');
     const pageSize = Math.min(50, Math.max(1, Number(query.pageSize) || 10));
     const page = Math.max(1, Number(query.page) || 1);
     const q = query.q?.trim() ?? '';
@@ -769,30 +1045,60 @@ export class FinanceService {
     return { items: rows.map(presentReceived), total, page, pageSize };
   }
 
+  async summarizeReceivedBoletas(actor: ActorContext, query: { companyId?: string; period?: string }) {
+    if (query.companyId) this.assert(actor, query.companyId, ['billing.received.view', 'billing.received.records.view']);
+    const period = periodRange(query.period);
+    const where: Prisma.ReceivedBillingDocumentWhereInput = {
+      ...this.scope(actor, query.companyId),
+      ...(period ? { receivedOn: { gte: period.from, lte: period.to } } : {}),
+    };
+    const [total, grouped] = await Promise.all([
+      this.prisma.receivedBillingDocument.count({ where }),
+      this.prisma.receivedBillingDocument.groupBy({
+        by: ['status'],
+        where,
+        _count: { _all: true },
+      }),
+    ]);
+    const countOf = (...statuses: string[]) =>
+      grouped.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
+    return {
+      total,
+      registered: countOf('REGISTERED'),
+      drafts: countOf('DRAFT'),
+      observed: countOf('OBSERVED'),
+      paid: countOf('PAID'),
+    };
+  }
+
   async getReceivedBoleta(actor: ActorContext, id: string) {
     const row = await this.prisma.receivedBillingDocument.findUnique({
       where: { id },
       include: {
         company: { select: { legalName: true } },
-        supplier: true,
+        supplier: { select: { id: true, legalName: true, tradeName: true, taxId: true, code: true, email: true, phone: true, address: true } },
         lines: { orderBy: { sortOrder: 'asc' } },
       },
     });
-    if (!row || !canAccessCompany(actor, row.companyId) || !hasPermission(actor, 'billing.view', row.companyId)) {
+    if (!row || !canAccessCompany(actor, row.companyId) || !hasPermission(actor, 'billing.received.records.view', row.companyId)) {
       throw new AppError('NOT_FOUND', 'El comprobante recibido no existe.', 404);
     }
-    return presentReceived(row);
+    const registeredBy = await this.prisma.user.findUnique({
+      where: { id: row.createdByUserId },
+      select: { id: true, firstName: true, lastName: true, email: true },
+    });
+    return presentReceived({ ...row, registeredBy });
   }
 
   async saveReceivedBoleta(
     actor: ActorContext,
     input: {
       companyId: string;
-      supplierId: string;
-      series: string;
-      number: string;
+      supplierId?: string;
+      series?: string;
+      number?: string;
       currency: string;
-      receivedOn: string;
+      receivedOn?: string;
       issuedOn?: string;
       dueOn?: string;
       operationType?: string;
@@ -808,25 +1114,28 @@ export class FinanceService {
       partyAddress?: string;
       observations?: string;
       asDraft?: boolean;
-      lines: Array<{ description: string; unitCode?: string; quantity: string; unitPrice: string; taxAffectation?: string }>;
+      lines?: Array<{ description?: string; unitCode?: string; quantity?: string; unitPrice?: string; taxAffectation?: string }>;
     },
     meta: RequestMeta,
   ) {
-    this.assert(actor, input.companyId, 'billing.manage');
+    this.assert(actor, input.companyId, 'billing.received.edit');
+    const asDraft = input.asDraft === true;
     const currencyIssue = currencyError(input.currency);
     if (currencyIssue) throw new AppError('INVALID_DOCUMENT', currencyIssue, 400);
-    if (!input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
-    const series = input.series.trim().toUpperCase();
-    const number = input.number.trim();
+    if (!asDraft && !input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
+    if (!input.supplierId) throw new AppError('INVALID_DOCUMENT', 'Selecciona el proveedor del comprobante.', 400);
+    const supplierId = input.supplierId;
+    const series = (input.series?.trim() || (asDraft ? 'BORR' : '')).toUpperCase();
+    const number = input.number?.trim() || (asDraft ? `D${Date.now().toString().slice(-8)}` : '');
     if (!series) throw new AppError('INVALID_DOCUMENT', 'Ingresa la serie del comprobante.', 400);
     if (!number) throw new AppError('INVALID_DOCUMENT', 'El correlativo debe ser válido.', 400);
-    const supplier = await this.prisma.supplier.findFirst({ where: { id: input.supplierId, companyId: input.companyId, deletedAt: null } });
+    const supplier = await this.prisma.supplier.findFirst({ where: { id: supplierId, companyId: input.companyId, deletedAt: null } });
     if (!supplier) throw new AppError('NOT_FOUND', 'El proveedor no existe.', 404);
     const duplicate = await this.prisma.receivedBillingDocument.findUnique({
       where: {
         companyId_supplierId_documentType_series_number: {
           companyId: input.companyId,
-          supplierId: input.supplierId,
+          supplierId,
           documentType: 'SALES_RECEIPT',
           series,
           number,
@@ -834,18 +1143,27 @@ export class FinanceService {
       },
     });
     if (duplicate) throw new AppError('DUPLICATE_DOCUMENT', 'Ya existe un comprobante recibido con esa serie y correlativo para el proveedor.', 409);
-    const computed = input.lines.map((line, index) => {
-      const qtyIssue = moneyTextError(line.quantity, 'Cantidad');
+    const sourceLines = input.lines?.length
+      ? input.lines
+      : asDraft
+        ? [{ description: 'Ítem pendiente', unitCode: 'NIU', quantity: '1', unitPrice: '0' }]
+        : [];
+    const computed = sourceLines.map((line, index) => {
+      const quantity = asDraft ? (line.quantity?.trim() || '1') : (line.quantity ?? '');
+      const unitPrice = asDraft ? (line.unitPrice?.trim() || '0') : (line.unitPrice ?? '');
+      const description = asDraft ? (line.description?.trim() || 'Ítem pendiente') : (line.description ?? '');
+      const qtyIssue = moneyTextError(quantity, 'Cantidad');
       if (qtyIssue) throw new AppError('INVALID_DOCUMENT', qtyIssue, 400);
-      if (Number(line.quantity) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
-      const priceIssue = moneyTextError(line.unitPrice, 'Valor unitario');
+      if (Number(normalizeMoneyText(quantity)) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
+      const priceIssue = moneyTextError(unitPrice, 'Valor unitario');
       if (priceIssue) throw new AppError('INVALID_DOCUMENT', priceIssue, 400);
-      const tax = computeLineTax(line.quantity, line.unitPrice, line.taxAffectation);
+      if (!description.trim()) throw new AppError('INVALID_DOCUMENT', 'La descripción de cada ítem es obligatoria.', 400);
+      const tax = computeLineTax(quantity, unitPrice, line.taxAffectation);
       return {
-        description: line.description.trim(),
+        description: description.trim().slice(0, 240),
         unitCode: clean(line.unitCode) ?? 'NIU',
-        quantity: new Prisma.Decimal(line.quantity),
-        unitPrice: new Prisma.Decimal(line.unitPrice),
+        quantity: new Prisma.Decimal(normalizeMoneyText(quantity)),
+        unitPrice: new Prisma.Decimal(normalizeMoneyText(unitPrice)),
         taxAffectation: tax.kind,
         taxAmount: tax.tax,
         amount: tax.amount,
@@ -854,11 +1172,10 @@ export class FinanceService {
       };
     });
     const totals = computeTaxTotals(computed.map((line) => line._tax));
-    const asDraft = input.asDraft === true;
     const created = await this.prisma.receivedBillingDocument.create({
       data: {
         companyId: input.companyId,
-        supplierId: input.supplierId,
+        supplierId,
         documentType: 'SALES_RECEIPT',
         series,
         number,
@@ -900,6 +1217,141 @@ export class FinanceService {
       status: created.status,
     });
     return presentReceived(created);
+  }
+
+  async updateReceivedBoleta(
+    actor: ActorContext,
+    id: string,
+    input: {
+      companyId: string;
+      supplierId?: string;
+      series?: string;
+      number?: string;
+      currency: string;
+      receivedOn?: string;
+      issuedOn?: string;
+      dueOn?: string;
+      operationType?: string;
+      paymentForm?: string;
+      paymentMethod?: string;
+      paymentTerm?: string;
+      paymentReference?: string;
+      partyDocumentType?: string;
+      partyDocumentNumber?: string;
+      partyName?: string;
+      partyEmail?: string;
+      partyPhone?: string;
+      partyAddress?: string;
+      observations?: string;
+      asDraft?: boolean;
+      lines?: Array<{ description?: string; unitCode?: string; quantity?: string; unitPrice?: string; taxAffectation?: string }>;
+    },
+    meta: RequestMeta,
+  ) {
+    const current = await this.prisma.receivedBillingDocument.findUnique({ where: { id } });
+    if (!current || !canAccessCompany(actor, current.companyId) || !hasPermission(actor, 'billing.received.edit', current.companyId)) {
+      throw new AppError('NOT_FOUND', 'El comprobante recibido no existe.', 404);
+    }
+    if (current.status !== 'DRAFT') {
+      throw new AppError('INVALID_DOCUMENT', 'Solo se puede continuar un comprobante recibido en borrador.', 409);
+    }
+    const asDraft = input.asDraft === true;
+    const currencyIssue = currencyError(input.currency);
+    if (currencyIssue) throw new AppError('INVALID_DOCUMENT', currencyIssue, 400);
+    if (!asDraft && !input.lines?.length) throw new AppError('INVALID_DOCUMENT', 'Agrega al menos un ítem al comprobante.', 400);
+    const supplierId = input.supplierId || current.supplierId;
+    const series = (input.series?.trim() || current.series).toUpperCase();
+    const number = input.number?.trim() || current.number;
+    if (!asDraft && !input.series?.trim()) throw new AppError('INVALID_DOCUMENT', 'Ingresa la serie del comprobante.', 400);
+    if (!asDraft && !input.number?.trim()) throw new AppError('INVALID_DOCUMENT', 'El correlativo debe ser válido.', 400);
+    const supplier = await this.prisma.supplier.findFirst({ where: { id: supplierId, companyId: current.companyId, deletedAt: null } });
+    if (!supplier) throw new AppError('NOT_FOUND', 'El proveedor no existe.', 404);
+    const duplicate = await this.prisma.receivedBillingDocument.findFirst({
+      where: {
+        companyId: current.companyId,
+        supplierId,
+        documentType: 'SALES_RECEIPT',
+        series,
+        number,
+        NOT: { id: current.id },
+      },
+    });
+    if (duplicate) throw new AppError('DUPLICATE_DOCUMENT', 'Ya existe un comprobante recibido con esa serie y correlativo para el proveedor.', 409);
+    const sourceLines = input.lines?.length
+      ? input.lines
+      : asDraft
+        ? [{ description: 'Ítem pendiente', unitCode: 'NIU', quantity: '1', unitPrice: '0' }]
+        : [];
+    const computed = sourceLines.map((line, index) => {
+      const quantity = asDraft ? (line.quantity?.trim() || '1') : (line.quantity ?? '');
+      const unitPrice = asDraft ? (line.unitPrice?.trim() || '0') : (line.unitPrice ?? '');
+      const description = asDraft ? (line.description?.trim() || 'Ítem pendiente') : (line.description ?? '');
+      const qtyIssue = moneyTextError(quantity, 'Cantidad');
+      if (qtyIssue) throw new AppError('INVALID_DOCUMENT', qtyIssue, 400);
+      if (Number(normalizeMoneyText(quantity)) <= 0) throw new AppError('INVALID_DOCUMENT', 'Ingresa una cantidad mayor que cero.', 400);
+      const priceIssue = moneyTextError(unitPrice, 'Valor unitario');
+      if (priceIssue) throw new AppError('INVALID_DOCUMENT', priceIssue, 400);
+      if (!description.trim()) throw new AppError('INVALID_DOCUMENT', 'La descripción de cada ítem es obligatoria.', 400);
+      const tax = computeLineTax(quantity, unitPrice, line.taxAffectation);
+      return {
+        description: description.trim().slice(0, 240),
+        unitCode: clean(line.unitCode) ?? 'NIU',
+        quantity: new Prisma.Decimal(normalizeMoneyText(quantity)),
+        unitPrice: new Prisma.Decimal(normalizeMoneyText(unitPrice)),
+        taxAffectation: tax.kind,
+        taxAmount: tax.tax,
+        amount: tax.amount,
+        sortOrder: index,
+        _tax: tax,
+      };
+    });
+    const totals = computeTaxTotals(computed.map((line) => line._tax));
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.receivedBillingDocumentLine.deleteMany({ where: { documentId: current.id } });
+      return tx.receivedBillingDocument.update({
+        where: { id: current.id },
+        data: {
+          supplierId,
+          series,
+          number,
+          fullNumber: `${series}-${number}`,
+          status: asDraft ? 'DRAFT' : 'REGISTERED',
+          currency: input.currency,
+          subtotal: totals.subtotal,
+          taxAmount: totals.igv,
+          taxExempt: totals.exoneradas,
+          taxUnaffected: totals.inafectas,
+          total: totals.total,
+          receivedOn: day(input.receivedOn) ?? current.receivedOn,
+          issuedOn: day(input.issuedOn),
+          dueOn: day(input.dueOn),
+          conceptSummary: computed[0]?.description.slice(0, 240) ?? null,
+          observations: clean(input.observations),
+          operationType: clean(input.operationType),
+          paymentForm: clean(input.paymentForm) ?? 'CONTADO',
+          paymentMethod: clean(input.paymentMethod),
+          paymentTerm: clean(input.paymentTerm),
+          paymentReference: clean(input.paymentReference),
+          partyDocumentType: clean(input.partyDocumentType) ?? 'RUC',
+          partyDocumentNumber: clean(input.partyDocumentNumber) ?? supplier.taxId,
+          partyName: clean(input.partyName) ?? supplier.legalName,
+          partyEmail: clean(input.partyEmail) ?? supplier.email,
+          partyPhone: clean(input.partyPhone) ?? supplier.phone,
+          partyAddress: clean(input.partyAddress) ?? supplier.address,
+          lines: { create: computed.map(({ _tax: _ignored, ...line }) => line) },
+        },
+        include: {
+          company: { select: { legalName: true } },
+          supplier: { select: { id: true, legalName: true, tradeName: true, taxId: true, code: true } },
+          lines: { orderBy: { sortOrder: 'asc' } },
+        },
+      });
+    });
+    await this.audit(meta, actor, asDraft ? 'billing.received_draft_saved' : 'billing.received_registered', updated.id, updated.companyId, {
+      fullNumber: updated.fullNumber,
+      status: updated.status,
+    });
+    return presentReceived(updated);
   }
 
   // --- Cobranza P05 ---
@@ -1231,7 +1683,7 @@ export class FinanceService {
             balanceAmount: row.amount!,
             status: 'PENDING',
             issuedOn,
-            dueOn,
+            dueOn: serviceDueOn(period, dueOn, row.billingDateMode, row.billingDate),
           },
         }),
       ),
@@ -1324,6 +1776,8 @@ export class FinanceService {
           serviceId: service.id,
           amount,
           currency: service.currency ?? service.plan?.currency ?? service.collectionObligations[0]?.currency ?? 'PEN',
+          billingDateMode: service.billingDateMode,
+          billingDate: service.billingDate,
         };
       });
   }
@@ -1409,23 +1863,6 @@ export class FinanceService {
     });
     const extraTotal = sumAmounts(additionalCharges.map((row) => row.amount));
 
-    const accounts = await this.prisma.collectionReceivingAccount.findMany({
-      where: { companyId: obligation.companyId, isActive: true },
-    });
-    const matchingAccounts = accounts.filter((row) => methodList(row.acceptedMethods).includes(input.method));
-    if (matchingAccounts.length > 0 && !input.receivingAccountId) {
-      throw new AppError('INVALID_PAYMENT', 'Selecciona la cuenta o caja receptora.', 400);
-    }
-    if (input.receivingAccountId) {
-      const account = matchingAccounts.find((row) => row.id === input.receivingAccountId) ?? accounts.find((row) => row.id === input.receivingAccountId);
-      if (!account || account.companyId !== obligation.companyId || !account.isActive) {
-        throw new AppError('INVALID_PAYMENT', 'La cuenta o caja receptora no está disponible.', 400);
-      }
-      if (!methodList(account.acceptedMethods).includes(input.method)) {
-        throw new AppError('INVALID_PAYMENT', 'La cuenta o caja no corresponde al medio de pago.', 400);
-      }
-    }
-
     if (input.idempotencyKey) {
       const existing = await this.prisma.collectionPayment.findFirst({
         where: { companyId: obligation.companyId, idempotencyKey: input.idempotencyKey },
@@ -1436,6 +1873,9 @@ export class FinanceService {
           where: { id: obligation.id },
           include: { payments: true, customer: { select: { id: true, displayName: true, code: true } }, document: true },
         });
+        if (refreshed?.status === 'PAID') {
+          await this.receiptAutomation.enqueuePaidObligation(refreshed.id, existing.id);
+        }
         return { payment: presentPayment(existing), obligation: presentObligation(refreshed!) };
       }
     }
@@ -1518,6 +1958,9 @@ export class FinanceService {
       return { payment, obligation: updated };
     });
 
+    if (appliesToBalance && result.obligation.status === 'PAID') {
+      await this.receiptAutomation.enqueuePaidObligation(result.obligation.id, result.payment.id);
+    }
     await this.audit(meta, actor, 'collections.payment_registered', result.payment.id, obligation.companyId, {
       obligationId: obligation.id,
       customerId: obligation.customerId,
@@ -1622,7 +2065,7 @@ export class FinanceService {
         companyId: input.companyId,
         handedOverOn: day(input.handedOverOn) ?? new Date(),
         currency: input.currency,
-        amount: new Prisma.Decimal(input.amount),
+        amount: new Prisma.Decimal(normalizeMoneyText(input.amount)),
         handedByLabel: input.handedByLabel.trim(),
         approvedByLabel: clean(input.approvedByLabel),
         status: input.status ?? 'PENDING',
@@ -1709,8 +2152,9 @@ export class FinanceService {
     return { companyId: { in: actor.memberships.map((membership) => membership.companyId) } };
   }
 
-  private assert(actor: ActorContext, companyId: string, permission: string) {
-    if (!canAccessCompany(actor, companyId) || !hasPermission(actor, permission, companyId)) {
+  private assert(actor: ActorContext, companyId: string, permission: string | readonly string[]) {
+    const codes = typeof permission === 'string' ? [permission] : permission;
+    if (!canAccessCompany(actor, companyId) || !codes.some((code) => hasPermission(actor, code, companyId))) {
       throw new AppError('FORBIDDEN', 'No tiene acceso a los registros de esta empresa.', 403);
     }
   }
@@ -1835,8 +2279,10 @@ function presentReceived(row: {
   receivedOn: Date;
   issuedOn?: Date | null;
   dueOn?: Date | null;
+  createdAt?: Date;
   company?: { legalName: string } | null;
   supplier?: { id: string; legalName: string; tradeName: string | null; taxId: string | null; code: string } | null;
+  registeredBy?: { id: string; firstName: string; lastName: string; email: string } | null;
   lines?: Array<{ quantity: Prisma.Decimal; unitPrice: Prisma.Decimal; amount: Prisma.Decimal; taxAmount?: Prisma.Decimal }>;
 }) {
   return {
@@ -1850,6 +2296,16 @@ function presentReceived(row: {
     receivedOn: dayText(row.receivedOn),
     issuedOn: dayText(row.issuedOn ?? null),
     dueOn: dayText(row.dueOn ?? null),
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt ?? null,
+    registeredBy: row.registeredBy
+      ? {
+          id: row.registeredBy.id,
+          firstName: row.registeredBy.firstName,
+          lastName: row.registeredBy.lastName,
+          email: row.registeredBy.email,
+          displayName: `${row.registeredBy.firstName} ${row.registeredBy.lastName}`.trim(),
+        }
+      : null,
     lines: row.lines?.map((line) => ({
       ...line,
       quantity: line.quantity.toFixed(2),
@@ -1928,10 +2384,6 @@ function parsePaidAt(value?: string | null) {
   if (Number.isNaN(paidAt.getTime())) return null;
   const paidOn = new Date(Date.UTC(paidAt.getUTCFullYear(), paidAt.getUTCMonth(), paidAt.getUTCDate()));
   return { paidOn, paidAt };
-}
-
-function methodList(value: Prisma.JsonValue): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 function initialsOf(name: string) {

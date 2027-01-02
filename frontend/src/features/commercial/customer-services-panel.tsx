@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export interface ServiceRecord {
   id: string
@@ -112,7 +113,8 @@ export function CustomerServicesPanel({
       return
     }
     let active = true
-    void apiClient
+    void
+  apiClient
       .getJson(`/api/v1/services/${historyId}/changes`)
       .then((body) => {
         if (active && Array.isArray(body)) setHistory(body.filter(isChange))
@@ -189,7 +191,7 @@ export function CustomerServicesPanel({
       setEditingId(null)
       await onSaved()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo guardar el servicio.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar el servicio.'))
     } finally {
       setBusy(false)
     }
@@ -198,15 +200,15 @@ export function CustomerServicesPanel({
   return (
       <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-navy">Servicios del cliente</p>
+        <p className="text-sm font-semibold text-navy">{tx('Servicios del cliente')}</p>
         {allowManage ? (
           <button type="button" className="text-sm font-semibold text-navy underline" onClick={startCreate}>
-            {editingId ? 'Registrar otro servicio' : 'Nuevo servicio'}
+            {editingId ? tx('Registrar otro servicio') : tx('Nuevo servicio')}
           </button>
         ) : null}
       </div>
 
-      {services.length === 0 ? <p className="text-sm text-muted">Este cliente todavía no tiene servicios.</p> : null}
+      {services.length === 0 ? <p className="text-sm text-muted">{tx('Este cliente todavía no tiene servicios.')}</p> : null}
       <ul className="space-y-3">
         {services.map((service) => (
           <li key={service.id} className="rounded-xl border border-[#E6EDF5] bg-[#F8FAFC] p-3">
@@ -216,44 +218,44 @@ export function CustomerServicesPanel({
                 <p className="mt-1 text-xs text-muted">
                   {[service.serviceType, service.planName, service.capacity && `${service.capacity}${service.capacityUnit ? ` ${service.capacityUnit}` : ''}`, service.recordedStatus, service.currency && service.rentPrice ? `${service.currency} ${service.rentPrice}` : null]
                     .filter(Boolean)
-                    .join(' · ') || 'Sin detalle comercial'}
+                    .join(' · ') || tx('Sin detalle comercial')}
                 </p>
               </div>
               <div className="flex gap-2">
                 <button type="button" className="text-xs font-semibold text-navy underline" onClick={() => setHistoryId(historyId === service.id ? null : service.id)}>
-                  Historial
+                  {tx('Historial')}
                 </button>
                 {allowManage ? (
                   <button type="button" className="text-xs font-semibold text-navy underline" onClick={() => startEdit(service)}>
-                    Editar
+                    {tx('Editar')}
                   </button>
                 ) : null}
               </div>
             </div>
             <div className="mt-2 grid gap-1 text-xs text-muted md:grid-cols-2">
-              <span>Tipo: {service.serviceType || '—'}</span>
-              <span>Tecnología: {service.technology || '—'}</span>
-              <span>Capacidad: {service.capacity ? `${service.capacity}${service.capacityUnit ? ` ${service.capacityUnit}` : ''}` : '—'}</span>
-              <span>Plan: {service.planName || '—'}</span>
-              <span>Estado: {service.recordedStatus || '—'}</span>
-              <span>Nodo: {service.nodeName || '—'}</span>
-              <span>Caja: {service.distributionBox || '—'}</span>
-              <span>Convenio: {service.agreement || '—'}</span>
-              <span>Moneda: {service.currency || '—'}</span>
-              <span>Instalación: {service.installationPrice || '—'}</span>
-              <span>Renta: {service.rentPrice || '—'}</span>
-              <span>Documento contractual: {service.contractDocumentType || '—'}</span>
-              <span>Contrato: {service.contractNumber || '—'}</span>
-              <span>Fecha de contrato: {service.contractDate || '—'}</span>
-              <span>Vigencia: {[service.validFrom, service.validUntil].filter(Boolean).join(' → ') || '—'}</span>
-              <span>Equipo: {service.equipmentDescription || '—'}</span>
-              <span>Técnico: {service.technicianName || '—'}</span>
-              <span>IPTV: {service.iptvEnabled ? (service.iptvNote || 'Sí') : 'No'}</span>
+              <span>{tx('Tipo:')} {service.serviceType || '—'}</span>
+              <span>{tx('Tecnología:')} {service.technology || '—'}</span>
+              <span>{tx('Capacidad:')} {service.capacity ? `${service.capacity}${service.capacityUnit ? ` ${service.capacityUnit}` : ''}` : '—'}</span>
+              <span>{tx('Plan:')} {service.planName || '—'}</span>
+              <span>{tx('Estado:')} {service.recordedStatus || '—'}</span>
+              <span>{tx('Nodo:')} {service.nodeName || '—'}</span>
+              <span>{tx('Caja:')} {service.distributionBox || '—'}</span>
+              <span>{tx('Convenio:')} {service.agreement || '—'}</span>
+              <span>{tx('Moneda:')} {service.currency || '—'}</span>
+              <span>{tx('Instalación:')} {service.installationPrice || '—'}</span>
+              <span>{tx('Renta:')} {service.rentPrice || '—'}</span>
+              <span>{tx('Documento contractual:')} {service.contractDocumentType || '—'}</span>
+              <span>{tx('Contrato:')} {service.contractNumber || '—'}</span>
+              <span>{tx('Fecha de contrato:')} {service.contractDate || '—'}</span>
+              <span>{tx('Vigencia:')} {[service.validFrom, service.validUntil].filter(Boolean).join(' → ') || '—'}</span>
+              <span>{tx('Equipo:')} {service.equipmentDescription || '—'}</span>
+              <span>{tx('Técnico:')} {service.technicianName || '—'}</span>
+              <span>{tx('IPTV:')} {service.iptvEnabled ? (service.iptvNote || tx('Sí')) : tx('No')}</span>
             </div>
             {historyId === service.id ? (
               <div className="mt-3 rounded-lg border border-[#D5DEE8] bg-white p-2">
-                <p className="text-xs font-semibold text-navy">Cambios comerciales</p>
-                {history.length === 0 ? <p className="mt-1 text-xs text-muted">Sin cambios registrados.</p> : null}
+                <p className="text-xs font-semibold text-navy">{tx('Cambios comerciales')}</p>
+                {history.length === 0 ? <p className="mt-1 text-xs text-muted">{tx('Sin cambios registrados.')}</p> : null}
                 {history.map((change) => (
                   <p key={change.id} className="mt-1 text-xs text-muted">
                     {new Date(change.createdAt).toLocaleString('es-PE')} · {change.field}: {change.previousValue ?? '—'} → {change.nextValue ?? '—'}
@@ -266,63 +268,64 @@ export function CustomerServicesPanel({
       </ul>
 
       {allowManage ? (
-        <form className="grid gap-3 rounded-xl border border-[#D5DEE8] bg-white p-4 md:grid-cols-3" onSubmit={(event) => void save(event)}>
-          <p className="md:col-span-3 text-sm font-semibold text-navy">{editingId ? 'Editar servicio' : 'Registrar servicio'}</p>
+        <form className="grid gap-3 rounded-xl border border-[#D5DEE8] bg-white p-4 md:grid-cols-3" onSubmit={(event) => void
+  save(event)}>
+          <p className="md:col-span-3 text-sm font-semibold text-navy">{editingId ? tx('Editar servicio') : tx('Registrar servicio')}</p>
           {error ? <p className="md:col-span-3 text-sm text-red-800">{error}</p> : null}
-          <Field label="Denominación" value={form.name} required onChange={(value) => setForm({ ...form, name: value })} />
-          <Field label="Tipo de servicio" value={form.serviceType} onChange={(value) => setForm({ ...form, serviceType: value })} />
-          <Field label="Tecnología" value={form.technology} onChange={(value) => setForm({ ...form, technology: value })} />
-          <Field label="Capacidad" value={form.capacity} onChange={(value) => setForm({ ...form, capacity: value })} />
-          <Field label="Unidad" value={form.capacityUnit} onChange={(value) => setForm({ ...form, capacityUnit: value })} />
-          <Field label="Plan" value={form.planName} onChange={(value) => setForm({ ...form, planName: value })} />
-          <Field label="Nodo" value={form.nodeName} onChange={(value) => setForm({ ...form, nodeName: value })} />
-          <Field label="Caja de distribución" value={form.distributionBox} onChange={(value) => setForm({ ...form, distributionBox: value })} />
-          <Field label="Convenio" value={form.agreement} onChange={(value) => setForm({ ...form, agreement: value })} />
+          <Field label={tx('Denominación')} value={form.name} required onChange={(value) => setForm({ ...form, name: value })} />
+          <Field label={tx('Tipo de servicio')} value={form.serviceType} onChange={(value) => setForm({ ...form, serviceType: value })} />
+          <Field label={tx('Tecnología')} value={form.technology} onChange={(value) => setForm({ ...form, technology: value })} />
+          <Field label={tx('Capacidad')} value={form.capacity} onChange={(value) => setForm({ ...form, capacity: value })} />
+          <Field label={tx('Unidad')} value={form.capacityUnit} onChange={(value) => setForm({ ...form, capacityUnit: value })} />
+          <Field label={tx('Plan')} value={form.planName} onChange={(value) => setForm({ ...form, planName: value })} />
+          <Field label={tx('Nodo')} value={form.nodeName} onChange={(value) => setForm({ ...form, nodeName: value })} />
+          <Field label={tx('Caja de distribución')} value={form.distributionBox} onChange={(value) => setForm({ ...form, distributionBox: value })} />
+          <Field label={tx('Convenio')} value={form.agreement} onChange={(value) => setForm({ ...form, agreement: value })} />
           <label className="text-sm text-navy">
-            Moneda
+            {tx('Moneda')}
             <select className="mt-1 h-11 w-full rounded-lg border border-[#D5DEE8] px-3" value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })}>
-              <option value="">Sin definir</option>
+              <option value="">{tx('Sin definir')}</option>
               <option value="PEN">PEN</option>
               <option value="USD">USD</option>
             </select>
           </label>
-          <Field label="Precio instalación" value={form.installationPrice} onChange={(value) => setForm({ ...form, installationPrice: value })} />
-          <Field label="Precio renta" value={form.rentPrice} onChange={(value) => setForm({ ...form, rentPrice: value })} />
-          <Field label="Tipo doc. contractual" value={form.contractDocumentType} onChange={(value) => setForm({ ...form, contractDocumentType: value })} />
-          <Field label="N.º contrato" value={form.contractNumber} onChange={(value) => setForm({ ...form, contractNumber: value })} />
-          <Field label="Fecha contrato" type="date" value={form.contractDate} onChange={(value) => setForm({ ...form, contractDate: value })} />
-          <Field label="Ref. orden de servicio" value={form.serviceOrderReference} onChange={(value) => setForm({ ...form, serviceOrderReference: value })} />
-          <Field label="Fecha orden" type="date" value={form.serviceOrderDate} onChange={(value) => setForm({ ...form, serviceOrderDate: value })} />
-          <Field label="Vigencia desde" type="date" value={form.validFrom} onChange={(value) => setForm({ ...form, validFrom: value })} />
-          <Field label="Vigencia hasta" type="date" value={form.validUntil} onChange={(value) => setForm({ ...form, validUntil: value })} />
-          <Field label="Activación" type="date" value={form.activatedOn} onChange={(value) => setForm({ ...form, activatedOn: value })} />
-          <Field label="Desactivación" type="date" value={form.deactivatedOn} onChange={(value) => setForm({ ...form, deactivatedOn: value })} />
-          <Field label="Estado registrado" value={form.recordedStatus} onChange={(value) => setForm({ ...form, recordedStatus: value })} />
-          <Field label="Plazo instalación (días hábiles)" value={form.installationBusinessDays} onChange={(value) => setForm({ ...form, installationBusinessDays: value })} />
-          <Field label="Modalidad entrega equipo" value={form.equipmentDeliveryMode} onChange={(value) => setForm({ ...form, equipmentDeliveryMode: value })} />
-          <Field label="Descripción equipo" value={form.equipmentDescription} onChange={(value) => setForm({ ...form, equipmentDescription: value })} />
-          <Field label="Guía / remisión" value={form.remittanceReference} onChange={(value) => setForm({ ...form, remittanceReference: value })} />
-          <Field label="Acta / referencia" value={form.recordReference} onChange={(value) => setForm({ ...form, recordReference: value })} />
+          <Field label={tx('Precio instalación')} value={form.installationPrice} onChange={(value) => setForm({ ...form, installationPrice: value })} />
+          <Field label={tx('Precio renta')} value={form.rentPrice} onChange={(value) => setForm({ ...form, rentPrice: value })} />
+          <Field label={tx('Tipo doc. contractual')} value={form.contractDocumentType} onChange={(value) => setForm({ ...form, contractDocumentType: value })} />
+          <Field label={tx('N.º contrato')} value={form.contractNumber} onChange={(value) => setForm({ ...form, contractNumber: value })} />
+          <Field label={tx('Fecha contrato')} type="date" value={form.contractDate} onChange={(value) => setForm({ ...form, contractDate: value })} />
+          <Field label={tx('Ref. orden de servicio')} value={form.serviceOrderReference} onChange={(value) => setForm({ ...form, serviceOrderReference: value })} />
+          <Field label={tx('Fecha orden')} type="date" value={form.serviceOrderDate} onChange={(value) => setForm({ ...form, serviceOrderDate: value })} />
+          <Field label={tx('Vigencia desde')} type="date" value={form.validFrom} onChange={(value) => setForm({ ...form, validFrom: value })} />
+          <Field label={tx('Vigencia hasta')} type="date" value={form.validUntil} onChange={(value) => setForm({ ...form, validUntil: value })} />
+          <Field label={tx('Activación')} type="date" value={form.activatedOn} onChange={(value) => setForm({ ...form, activatedOn: value })} />
+          <Field label={tx('Desactivación')} type="date" value={form.deactivatedOn} onChange={(value) => setForm({ ...form, deactivatedOn: value })} />
+          <Field label={tx('Estado registrado')} value={form.recordedStatus} onChange={(value) => setForm({ ...form, recordedStatus: value })} />
+          <Field label={tx('Plazo instalación (días hábiles)')} value={form.installationBusinessDays} onChange={(value) => setForm({ ...form, installationBusinessDays: value })} />
+          <Field label={tx('Modalidad entrega equipo')} value={form.equipmentDeliveryMode} onChange={(value) => setForm({ ...form, equipmentDeliveryMode: value })} />
+          <Field label={tx('Descripción equipo')} value={form.equipmentDescription} onChange={(value) => setForm({ ...form, equipmentDescription: value })} />
+          <Field label={tx('Guía / remisión')} value={form.remittanceReference} onChange={(value) => setForm({ ...form, remittanceReference: value })} />
+          <Field label={tx('Acta / referencia')} value={form.recordReference} onChange={(value) => setForm({ ...form, recordReference: value })} />
           {canSeeEquipment ? (
             <>
-              <Field label="IP del equipo" value={form.equipmentIp} onChange={(value) => setForm({ ...form, equipmentIp: value })} />
-              <Field label="Clave del equipo" type="password" value={form.equipmentPassword} onChange={(value) => setForm({ ...form, equipmentPassword: value })} />
+              <Field label={tx('IP del equipo')} value={form.equipmentIp} onChange={(value) => setForm({ ...form, equipmentIp: value })} />
+              <Field label={tx('Clave del equipo')} type="password" value={form.equipmentPassword} onChange={(value) => setForm({ ...form, equipmentPassword: value })} />
             </>
           ) : (
-            <p className="md:col-span-3 text-xs text-muted">Los datos de acceso del equipo solo se muestran con permiso técnico.</p>
+            <p className="md:col-span-3 text-xs text-muted">{tx('Los datos de acceso del equipo solo se muestran con permiso técnico.')}</p>
           )}
           <label className="md:col-span-3 text-sm text-navy">
-            Observaciones
+            {tx('Observaciones')}
             <textarea className="mt-1 min-h-20 w-full rounded-lg border border-[#D5DEE8] px-3 py-2 text-sm" value={form.observations} onChange={(event) => setForm({ ...form, observations: event.target.value })} />
           </label>
           <div className="md:col-span-3 flex justify-end gap-2">
             {editingId ? (
               <button type="button" className="h-11 rounded-lg border px-4 text-sm font-semibold" onClick={startCreate}>
-                Cancelar edición
+                {tx('Cancelar edición')}
               </button>
             ) : null}
             <button type="submit" disabled={busy} className="h-11 rounded-lg bg-navy px-4 text-sm font-semibold text-white disabled:opacity-60">
-              {busy ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Agregar servicio'}
+              {busy ? tx('Guardando…') : editingId ? tx('Guardar cambios') : tx('Agregar servicio')}
             </button>
           </div>
         </form>

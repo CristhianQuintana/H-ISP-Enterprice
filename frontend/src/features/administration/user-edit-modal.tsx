@@ -16,8 +16,9 @@ import {
 } from './user-access.ts'
 import { Chevron } from './user-detail-drawer.tsx'
 import './user-access.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
-type Section = 'personal' | 'companies' | 'role' | 'permissions' | 'summary'
+type Section = 'personal' | 'companies' | 'role' | 'permissions' | 'security' | 'summary'
 type FieldName = 'firstName' | 'lastName' | 'email' | 'phone' | 'companies' | 'defaultCompany' | 'role' | 'permissions'
 type Errors = Partial<Record<FieldName, string>>
 
@@ -31,6 +32,7 @@ interface FormState {
   roleId: string
   permissions: string[]
   applyRoleTemplate: boolean
+  isActive: boolean
 }
 
 export function UserEditModal({ userId, onClose, onSaved }: {
@@ -46,7 +48,8 @@ export function UserEditModal({ userId, onClose, onSaved }: {
   useEffect(() => {
     let active = true
     setError(null)
-    void apiClient.getJson(`/api/v1/users/${userId}/edit`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/users/${userId}/edit`).then((body) => {
       if (active) setData(body as UserEditData)
     }).catch((caught: unknown) => {
       if (active) setError(accessError(caught))
@@ -54,23 +57,24 @@ export function UserEditModal({ userId, onClose, onSaved }: {
     return () => { active = false }
   }, [userId, attempt])
 
-  if (data) return <Editor data={data} onClose={onClose} onSaved={onSaved} />
+  if (data)
+  return <Editor data={data} onClose={onClose} onSaved={onSaved} />
   return (
-    <div className="ua-backdrop">
-      <div className="ua-editor" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="ua-edit-loading">
+    <div className="ua-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="ua-editor" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="ua-edit-loading" onClick={(event) => event.stopPropagation()}>
         <header className="ua-head">
-          <div><h3 id="ua-edit-loading">Editar usuario</h3><p>Actualiza los datos, empresas y permisos de acceso de esta cuenta</p></div>
-          <button type="button" className="btn icon" aria-label="Cerrar" onClick={onClose}>×</button>
+          <div><h3 id="ua-edit-loading">{tx('Editar usuario')}</h3><p>{tx('Actualiza los datos, empresas y permisos de acceso de esta cuenta')}</p></div>
+          <button type="button" className="btn icon" aria-label={tx('Cerrar')} onClick={onClose}>×</button>
         </header>
         <div className="ua-body">
           {error ? (
             <div className="ua-alert error" role="alert">
               <span>{error}</span>
-              <button type="button" className="btn" onClick={() => setAttempt((value) => value + 1)}>Reintentar</button>
+              <button type="button" className="btn" onClick={() => setAttempt((value) => value + 1)}>{tx('Reintentar')}</button>
             </div>
-          ) : <p className="ua-muted" role="status">Cargando datos, empresas y permisos actuales…</p>}
+          ) : <p className="ua-muted" role="status">{tx('Cargando datos, empresas y permisos actuales…')}</p>}
         </div>
-        <footer className="ua-foot"><div /><button type="button" className="btn" onClick={onClose}>Cancelar</button></footer>
+        <footer className="ua-foot"><div /><button type="button" className="btn" onClick={onClose}>{tx('Cancelar')}</button></footer>
       </div>
     </div>
   )
@@ -88,6 +92,7 @@ function initialForm(data: UserEditData): FormState {
     roleId: p.roleId ?? '',
     permissions: [...p.permissions],
     applyRoleTemplate: false,
+    isActive: p.isActive && p.accountStatus === 'ACTIVE',
   }
 }
 
@@ -108,16 +113,23 @@ function Editor({ data, onClose, onSaved }: {
   const [pendingRole, setPendingRole] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<'discard' | 'save' | null>(null)
   const [acknowledgePending, setAcknowledgePending] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [resettingPassword, setResettingPassword] = useState(false)
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
   const confirmationRef = useRef<HTMLDivElement>(null)
 
   const catalog = options.permissions
   const byCode = new Map(catalog.map((permission) => [permission.code, permission]))
   const detailPermissions = new Map(profile.catalog.permissions.map((permission) => [permission.code, permission]))
-  const label = (code: string) => byCode.get(code)?.name ?? detailPermissions.get(code)?.name ?? 'Permiso adicional del sistema'
+  const label = (code: string) => byCode.get(code)?.name ?? detailPermissions.get(code)?.name ?? tx('Permiso adicional del sistema')
 
   const companyInfo = (id: string) => {
     const available = options.companies.find((company) => company.id === id)
-    if (available) return available
+    if (available)
+  return available
     const assigned = profile.companies.find((company) => company.companyId === id)
     return assigned
       ? { id, legalName: assigned.legalName, tradeName: assigned.tradeName, code: assigned.code, taxId: assigned.taxId, isActive: assigned.isActive, delegablePermissions: [] as string[] }
@@ -152,13 +164,15 @@ function Editor({ data, onClose, onSaved }: {
   const accessChanged =
     roleChanged || addedCompanies.length > 0 || removedCompanies.length > 0 || defaultChanged ||
     !samePermissions(form.permissions, initial.permissions) || form.applyRoleTemplate
+  const statusChanged = form.isActive !== initial.isActive
   const dirty =
     accessChanged ||
+    statusChanged ||
     form.firstName !== initial.firstName ||
     form.lastName !== initial.lastName ||
     form.email !== initial.email ||
     form.phone !== initial.phone
-  const hasChanges = accessChanged || personalChanges.length > 0
+  const hasChanges = accessChanged || personalChanges.length > 0 || statusChanged
 
   const initialPermissions = new Set(initial.permissions)
   const addedModules = options.modules.filter((module) =>
@@ -202,6 +216,31 @@ function Editor({ data, onClose, onSaved }: {
     }
   }, [confirmation])
 
+  async function resetPassword() {
+    setPasswordError(null)
+    setPasswordNotice(null)
+    if (newPassword.length < 12 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setPasswordError(tx('La contraseña debe tener entre 12 y 128 caracteres e incluir al menos una letra y un número.'))
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError(tx('Las contraseñas no coinciden.'))
+      return
+    }
+    setResettingPassword(true)
+    try {
+      await apiClient.postJson(`/api/v1/users/${profile.id}/password`, { password: newPassword, confirmPassword })
+      setNewPassword('')
+      setConfirmPassword('')
+      setGeneratedPassword(null)
+      setPasswordNotice(tx('La contraseña se restableció correctamente. Las sesiones abiertas de esta cuenta fueron revocadas.'))
+    } catch (caught) {
+      setPasswordError(accessError(caught))
+    } finally {
+      setResettingPassword(false)
+    }
+  }
+
   function go(section: Section) {
     const element = document.getElementById(`ua-edit-${section}`)
     element?.scrollIntoView({ block: 'start', behavior: 'smooth' })
@@ -222,8 +261,9 @@ function Editor({ data, onClose, onSaved }: {
 
   function templateFor(roleId: string, preserve: boolean): string[] {
     const role = options.roles.find((item) => item.id === roleId)
-    if (!role) return []
-    const result = new Set<string>()
+  if (!role)
+  return []
+  const result = new Set<string>()
     for (const code of [...role.permissions, ...mandatory]) {
       if (allowed.has(code) || (selected.has(code) && !allowed.has(code))) result.add(code)
     }
@@ -288,7 +328,7 @@ function Editor({ data, onClose, onSaved }: {
       if (blocked.length > 0) {
         setErrors((current) => ({
           ...current,
-          permissions: `No se puede retirar porque de este permiso depende «${label(blocked[0]!)}», que no tiene autorización para modificar.`,
+          permissions: tx('No se puede retirar porque de este permiso depende «{v0}», que no tiene autorización para modificar.', { v0: label(blocked[0]!) }),
         }))
         return
       }
@@ -322,7 +362,7 @@ function Editor({ data, onClose, onSaved }: {
         const permission = byCode.get(code)
         const missing = permission?.dependsOn.find((dependency) => !selected.has(dependency))
         if (missing) {
-          result.permissions = `«${label(code)}» requiere «${label(missing)}».`
+          result.permissions = tx('«{v0}» requiere «{v1}».', { v0: label(code), v1: label(missing) })
           break
         }
       }
@@ -368,8 +408,9 @@ function Editor({ data, onClose, onSaved }: {
           },
         } : {}),
         acknowledgePending,
+        ...(statusChanged ? { isActive: form.isActive } : {}),
       }) as { warning?: string | null }
-      onSaved(response?.warning || 'Los datos y accesos de la cuenta se actualizaron.')
+      onSaved(response?.warning || tx('Los datos y accesos de la cuenta se actualizaron.'))
     } catch (caught) {
       const message = accessError(caught)
       setError(message)
@@ -406,7 +447,7 @@ function Editor({ data, onClose, onSaved }: {
     event.preventDefault()
     if (savingRef.current || !profile.canEdit) return
     if (pendingRole) {
-      setError('Confirma o cancela el cambio de rol antes de guardar.')
+      setError(tx('Confirma o cancela el cambio de rol antes de guardar.'))
       go('role')
       return
     }
@@ -425,13 +466,14 @@ function Editor({ data, onClose, onSaved }: {
       setConfirmation('save')
       return
     }
-    void save()
+    void
+  save()
   }
 
   const state = accountState(profile)
   const unavailable = profile.companies.filter((company) => !options.companies.some((item) => item.id === company.companyId))
   const allActiveIds = options.companies.map((company) => company.id)
-  const roleName = (id: string) => options.roles.find((role) => role.id === id)?.name ?? profile.roles.find((role) => role.id === id)?.name ?? 'Sin rol'
+  const roleName = (id: string) => options.roles.find((role) => role.id === id)?.name ?? profile.roles.find((role) => role.id === id)?.name ?? tx('Sin rol')
   const fieldNames = { firstName: 'Nombres', lastName: 'Apellidos', email: 'Correo electrónico', phone: 'Teléfono' }
 
   function personalField(key: 'firstName' | 'lastName' | 'email' | 'phone', type = 'text', maxLength = 100) {
@@ -460,13 +502,13 @@ function Editor({ data, onClose, onSaved }: {
   }
 
   return (
-    <div className="ua-backdrop">
-      <div ref={ref} tabIndex={-1} className="ua-editor" role="dialog" aria-modal="true" aria-labelledby="ua-edit-title">
+    <div className="ua-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <div ref={ref} tabIndex={-1} className="ua-editor" role="dialog" aria-modal="true" aria-labelledby="ua-edit-title" onClick={(event) => event.stopPropagation()}>
         <form className="ua-form" noValidate onSubmit={submit}>
           <header className="ua-head">
             <div>
-              <h3 id="ua-edit-title">Editar usuario</h3>
-              <p>Actualiza los datos, empresas y permisos de acceso de esta cuenta</p>
+              <h3 id="ua-edit-title">{tx('Editar usuario')}</h3>
+              <p>{tx('Actualiza los datos, empresas y permisos de acceso de esta cuenta')}</p>
               <div className="ua-edit-person">
                 <span className="ua-avatar small" aria-hidden="true">{initials(profile)}</span>
                 <strong>{profile.firstName} {profile.lastName}</strong>
@@ -474,17 +516,18 @@ function Editor({ data, onClose, onSaved }: {
                 <span className={`ua-badge ${state.tone}`}>{state.label}</span>
               </div>
             </div>
-            <button type="button" className="btn icon" aria-label="Cerrar" disabled={saving} onClick={requestClose}>×</button>
+            <button type="button" className="btn icon" aria-label={tx('Cerrar')} disabled={saving} onClick={requestClose}>×</button>
           </header>
 
           <div className="ua-body">
-            <nav className="ua-nav" aria-label="Secciones de edición">
+            <nav className="ua-nav" aria-label={tx('Secciones de edición')}>
               {([
-                ['personal', '1. Datos personales'],
-                ['companies', '2. Empresas asignadas'],
-                ['role', '3. Rol base'],
-                ['permissions', '4. Permisos por módulo'],
-                ['summary', '5. Resumen de cambios'],
+                ['personal', tx('1. Datos personales')],
+                ['companies', tx('2. Empresas asignadas')],
+                ['role', tx('3. Rol base')],
+                ['permissions', tx('4. Permisos por módulo')],
+                ['security', tx('5. Seguridad y credenciales')],
+                ['summary', tx('6. Resumen de cambios')],
               ] as const).map(([key, name]) => (
                 <button type="button" key={key} onClick={() => go(key)}>{name}</button>
               ))}
@@ -493,17 +536,17 @@ function Editor({ data, onClose, onSaved }: {
             {profile.editRestriction ? <div className="ua-alert warning">{profile.editRestriction}</div> : null}
 
             <fieldset className="ua-fieldset" disabled={saving || !profile.canEdit}>
-              <EditSection id="personal" number={1} title="Datos personales y de cuenta">
+              <EditSection id="personal" number={1} title={tx('Datos personales y de cuenta')}>
                 {profile.employee ? (
                   <div className="ua-employee">
                     <div>
-                      <strong>Personal vinculado: {profile.employee.name}</strong>
+                      <strong>{tx('Personal vinculado:')} {profile.employee.name}</strong>
                       <span>{profile.employee.documentType} {profile.employee.documentNumber} · {profile.employee.jobTitle}</span>
                       <span>{[profile.employee.area, profile.employee.company].filter(Boolean).join(' · ')}</span>
-                      <small>Los cambios de esta ventana afectan únicamente a la cuenta. El expediente del trabajador se modifica en Personal y conserva su vínculo.</small>
+                      <small>{tx('Los cambios de esta ventana afectan únicamente a la cuenta. El expediente del trabajador se modifica en Personal y conserva su vínculo.')}</small>
                     </div>
                     {session?.permissions.includes('staff.view') ? (
-                      <Link to="/personal" target="_blank" rel="noopener noreferrer">Abrir Personal</Link>
+                      <Link to="/personal" target="_blank" rel="noopener noreferrer">{tx('Abrir Personal')}</Link>
                     ) : null}
                   </div>
                 ) : null}
@@ -515,18 +558,39 @@ function Editor({ data, onClose, onSaved }: {
                 </div>
                 {personalChanges.includes('email') ? (
                   <p className="ua-alert warning">
-                    Al cambiar el correo se cerrarán las sesiones del usuario.
-                    {profile.accountStatus === 'PENDING_ACTIVATION' ? ' Se enviará una nueva invitación al correo actualizado.' : ''}
+                    {tx('Al cambiar el correo se cerrarán las sesiones del usuario.')}
+                    {profile.accountStatus === 'PENDING_ACTIVATION' ? tx(' Se enviará una nueva invitación al correo actualizado.') : ''}
                   </p>
                 ) : null}
+                <div className="ua-status-row">
+                  <div>
+                    <strong>{tx('Estado de la cuenta')}</strong>
+                    <p className="ua-description">{tx('Un usuario inactivo no puede iniciar sesión. Al desactivarlo se revocan sus sesiones abiertas.')}</p>
+                  </div>
+                  <div className="ua-field">
+                    <label htmlFor="ua-account-status">{tx('Estado')}</label>
+                    <select
+                      id="ua-account-status"
+                      value={form.isActive ? 'ACTIVE' : 'INACTIVE'}
+                      disabled={profile.isSelf || profile.accountStatus === 'PENDING_ACTIVATION'}
+                      onChange={(event) => update({ isActive: event.target.value === 'ACTIVE' })}
+                    >
+                      <option value="ACTIVE">{tx('Activo')}</option>
+                      <option value="INACTIVE">{tx('Inactivo')}</option>
+                    </select>
+                  </div>
+                </div>
+                {profile.isSelf ? <p className="ua-muted">{tx('No puede desactivar su propia cuenta desde esta pantalla.')}</p> : null}
+                {profile.accountStatus === 'PENDING_ACTIVATION' ? <p className="ua-muted">{tx('La cuenta pendiente de activación debe aceptar la invitación antes de cambiar su estado.')}</p> : null}
+                {statusChanged && !form.isActive ? <p className="ua-alert warning">{tx('Al guardar, el usuario quedará inactivo y perderá el acceso de inmediato.')}</p> : null}
               </EditSection>
 
-              <EditSection id="companies" number={2} title="Empresas asignadas" description="Define en qué empresas podrá consultar información y realizar operaciones">
+              <EditSection id="companies" number={2} title={tx('Empresas asignadas')} description={tx('Define en qué empresas podrá consultar información y realizar operaciones')}>
                 {!profile.canEditAccess && profile.canEdit ? (
-                  <p className="ua-alert info">No puedes modificar tu propio rol, tus empresas ni tus permisos.</p>
+                  <p className="ua-alert info">{tx('No puedes modificar tu propio rol, tus empresas ni tus permisos.')}</p>
                 ) : null}
                 {profile.globalAccess ? (
-                  <p className="ua-alert info">Esta cuenta conserva el alcance corporativo de administrador general. Si retiras una empresa o cambias el rol, quedará limitada a las empresas seleccionadas.</p>
+                  <p className="ua-alert info">{tx('Esta cuenta conserva el alcance corporativo de administrador general. Si retiras una empresa o cambias el rol, quedará limitada a las empresas seleccionadas.')}</p>
                 ) : null}
                 <div className="ua-toolbar">
                   <strong>{countLabel(form.companyIds.length, 'empresa seleccionada', 'empresas seleccionadas')}</strong>
@@ -535,9 +599,9 @@ function Editor({ data, onClose, onSaved }: {
                       {currentRole?.canSelectAllCompanies !== false ? (
                         <button type="button" className="btn soft" onClick={() => setCompanies([
                           ...new Set([...form.companyIds, ...allActiveIds]),
-                        ])}>Seleccionar todas</button>
+                        ])}>{tx('Seleccionar todas')}</button>
                       ) : null}
-                      <button type="button" className="btn" onClick={() => setCompanies([])}>Limpiar selección</button>
+                      <button type="button" className="btn" onClick={() => setCompanies([])}>{tx('Limpiar selección')}</button>
                     </div>
                   ) : null}
                 </div>
@@ -554,38 +618,38 @@ function Editor({ data, onClose, onSaved }: {
                         />
                         <span className="ua-option-text">
                           <strong>{companyLabel(company)}</strong>
-                          <small>{company.taxId ? `RUC ${company.taxId}` : `Código ${company.code}`}</small>
+                          <small>{company.taxId ? `RUC ${company.taxId}` : tx('Código {v0}', { v0: company.code })}</small>
                         </span>
-                        {checked && form.defaultCompanyId === company.id ? <span className="ua-badge view">Predeterminada</span> : null}
+                        {checked && form.defaultCompanyId === company.id ? <span className="ua-badge view">{tx('Predeterminada')}</span> : null}
                       </label>
                     )
                   })}
                 </div>
-                {options.companies.length === 0 ? <p className="ua-muted">No hay empresas activas disponibles para asignar.</p> : null}
+                {options.companies.length === 0 ? <p className="ua-muted">{tx('No hay empresas activas disponibles para asignar.')}</p> : null}
                 {unavailable.map((company) => (
                   <div className="ua-alert warning" key={company.companyId}>
                     <span>
-                      {companyLabel(company)}: {company.isActive ? 'empresa no disponible para asignación' : 'empresa inactiva'}.
-                      {form.companyIds.includes(company.companyId) ? '' : ' Se retirará al guardar.'}
+                      {companyLabel(company)}: {company.isActive ? tx('empresa no disponible para asignación') : tx('empresa inactiva')}.
+                      {form.companyIds.includes(company.companyId) ? '' : tx(' Se retirará al guardar.')}
                     </span>
                     {profile.canEditAccess ? (
                       <button type="button" className="btn" onClick={() => setCompanies(
                         form.companyIds.includes(company.companyId)
                           ? form.companyIds.filter((id) => id !== company.companyId)
                           : [...form.companyIds, company.companyId],
-                      )}>{form.companyIds.includes(company.companyId) ? 'Retirar empresa' : 'Deshacer retiro'}</button>
+                      )}>{form.companyIds.includes(company.companyId) ? tx('Retirar empresa') : tx('Deshacer retiro')}</button>
                     ) : null}
                   </div>
                 ))}
                 {removedCompanies.map((id) => (
                   <p className="ua-alert warning" key={id}>
-                    El usuario perderá acceso a los registros de {companyName(id)}.
-                    {pendingText(profile.pending[id]) ? ` Tiene ${pendingText(profile.pending[id])}. Estas asignaciones se conservarán para que otro responsable las gestione.` : ''}
+                    {tx('El usuario perderá acceso a los registros de')} {companyName(id)}.
+                    {pendingText(profile.pending[id]) ? tx(' Tiene {v0}. Estas asignaciones se conservarán para que otro responsable las gestione.', { v0: pendingText(profile.pending[id]) }) : ''}
                   </p>
                 ))}
                 {errors.companies ? <p className="ua-error" role="alert">{errors.companies}</p> : null}
                 <div className="ua-field ua-default">
-                  <label htmlFor="ua-default-company">Empresa predeterminada *</label>
+                  <label htmlFor="ua-default-company">{tx('Empresa predeterminada *')}</label>
                   <select
                     id="ua-default-company"
                     value={form.defaultCompanyId}
@@ -597,7 +661,7 @@ function Editor({ data, onClose, onSaved }: {
                       setErrors((current) => ({ ...current, defaultCompany: undefined }))
                     }}
                   >
-                    <option value="">Seleccionar empresa predeterminada</option>
+                    <option value="">{tx('Seleccionar empresa predeterminada')}</option>
                     {form.companyIds.filter((id) => companyInfo(id).isActive).map((id) => (
                       <option key={id} value={id}>{companyName(id)}</option>
                     ))}
@@ -606,22 +670,22 @@ function Editor({ data, onClose, onSaved }: {
                 </div>
               </EditSection>
 
-              <EditSection id="role" number={3} title="Rol base" description="El rol base define la plantilla inicial de permisos. Puedes ajustar cada permiso para esta cuenta.">
+              <EditSection id="role" number={3} title={tx('Rol base')} description={tx('El rol base define la plantilla inicial de permisos. Puedes ajustar cada permiso para esta cuenta.')}>
                 {profile.roles.length > 1 ? (
                   <div className="ua-alert warning">
                     <div>
-                      <strong>Esta cuenta tiene distintos roles según la empresa.</strong>
+                      <strong>{tx('Esta cuenta tiene distintos roles según la empresa.')}</strong>
                       <ul>
                         {profile.roleAssignments.map((assignment, index) => (
-                          <li key={`${assignment.roleId}-${index}`}>{assignment.companyName ?? 'Plataforma'}: {assignment.roleName}</li>
+                          <li key={`${assignment.roleId}-${index}`}>{assignment.companyName ?? tx('Plataforma')}: {assignment.roleName}</li>
                         ))}
                       </ul>
-                      <span>Si guardas cambios de acceso, el rol base seleccionado se aplicará a todas las empresas seleccionadas.</span>
+                      <span>{tx('Si guardas cambios de acceso, el rol base seleccionado se aplicará a todas las empresas seleccionadas.')}</span>
                     </div>
                   </div>
                 ) : null}
                 <div className="ua-field">
-                  <label htmlFor="ua-role">Rol base *</label>
+                  <label htmlFor="ua-role">{tx('Rol base *')}</label>
                   <select
                     id="ua-role"
                     value={pendingRole ?? form.roleId}
@@ -629,7 +693,7 @@ function Editor({ data, onClose, onSaved }: {
                     onChange={(event) => chooseRole(event.target.value)}
                     aria-invalid={Boolean(errors.role)}
                   >
-                    <option value="" disabled>Seleccionar rol</option>
+                    <option value="" disabled>{tx('Seleccionar rol')}</option>
                     {options.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                   {currentRole?.description ? <p className="ua-muted">{currentRole.description}</p> : null}
@@ -637,35 +701,34 @@ function Editor({ data, onClose, onSaved }: {
                 </div>
                 {pendingRole ? (
                   <div className="ua-alert warning ua-stack" role="alert">
-                    <strong>¿Cambiar el rol a {roleName(pendingRole)}?</strong>
+                    <strong>{tx('¿Cambiar el rol a')} {roleName(pendingRole)}?</strong>
                     <span>
-                      La plantilla sugerida cambiará y sustituirá los permisos actuales
-                      {isCustomized(form.permissions, base) ? ', incluidas las personalizaciones de esta cuenta' : ''}.
-                      El cambio se guardará únicamente al confirmar la edición completa.
+                      {tx('La plantilla sugerida cambiará y sustituirá los permisos actuales')}
+                      {isCustomized(form.permissions, base) ? tx(', incluidas las personalizaciones de esta cuenta') : ''}{tx('. El cambio se guardará únicamente al confirmar la edición completa.')}
                     </span>
                     <div className="ua-tags">
-                      <button type="button" className="btn primary" onClick={() => applyRole(pendingRole)}>Aplicar plantilla del rol</button>
+                      <button type="button" className="btn primary" onClick={() => applyRole(pendingRole)}>{tx('Aplicar plantilla del rol')}</button>
                       {isCustomized(form.permissions, base) ? (
-                        <button type="button" className="btn" onClick={() => applyRole(pendingRole, true)}>Conservar personalizaciones</button>
+                        <button type="button" className="btn" onClick={() => applyRole(pendingRole, true)}>{tx('Conservar personalizaciones')}</button>
                       ) : null}
-                      <button type="button" className="btn" onClick={() => setPendingRole(null)}>Cancelar cambio</button>
+                      <button type="button" className="btn" onClick={() => setPendingRole(null)}>{tx('Cancelar cambio')}</button>
                     </div>
                   </div>
                 ) : null}
                 <div className="ua-legend">
-                  <span className="ua-badge inherited">Heredado del rol: {[...base].filter((code) => selected.has(code)).length}</span>
-                  <span className="ua-badge custom">Agregados a la cuenta: {form.permissions.filter((code) => !base.has(code)).length}</span>
-                  <span className="ua-badge inactive">Retirados del rol: {[...base].filter((code) => !selected.has(code)).length}</span>
+                  <span className="ua-badge inherited">{tx('Heredado del rol:')} {[...base].filter((code) => selected.has(code)).length}</span>
+                  <span className="ua-badge custom">{tx('Agregados a la cuenta:')} {form.permissions.filter((code) => !base.has(code)).length}</span>
+                  <span className="ua-badge inactive">{tx('Retirados del rol:')} {[...base].filter((code) => !selected.has(code)).length}</span>
                 </div>
               </EditSection>
 
-              <EditSection id="permissions" number={4} title="Permisos por módulo" description="Selecciona las acciones que podrá realizar este usuario">
+              <EditSection id="permissions" number={4} title={tx('Permisos por módulo')} description={tx('Selecciona las acciones que podrá realizar este usuario')}>
                 <div className="ua-indicators two" aria-live="polite">
-                  <div><strong>{enabledModules}</strong><span>Módulos habilitados</span></div>
-                  <div><strong>{form.permissions.length}</strong><span>Permisos seleccionados</span></div>
+                  <div><strong>{enabledModules}</strong><span>{tx('Módulos habilitados')}</span></div>
+                  <div><strong>{form.permissions.length}</strong><span>{tx('Permisos seleccionados')}</span></div>
                 </div>
                 {form.companyIds.length === 0 && profile.canEditAccess ? (
-                  <p className="ua-alert warning">Selecciona al menos una empresa para editar los permisos.</p>
+                  <p className="ua-alert warning">{tx('Selecciona al menos una empresa para editar los permisos.')}</p>
                 ) : null}
                 {errors.permissions ? <p className="ua-error" role="alert">{errors.permissions}</p> : null}
                 <div className="ua-modules">
@@ -673,12 +736,12 @@ function Editor({ data, onClose, onSaved }: {
                     const count = module.permissions.filter((code) => selected.has(code)).length
                     const editable = module.permissions.filter((code) => allowed.has(code) && !mandatory.has(code))
                     const allEditable = editable.length > 0 && editable.every((code) => selected.has(code))
-                    return (
+  return (
                       <details className="ua-module" key={module.code}>
                         <summary>
                           <span className="ua-module-name">{module.name}</span>
                           <span className={`ua-badge ${count === 0 ? 'inactive' : count === module.permissions.length ? 'active' : 'pending'}`}>
-                            {count === 0 ? 'Sin acceso' : count === module.permissions.length ? 'Habilitado' : 'Selección parcial'}
+                            {count === 0 ? tx('Sin acceso') : count === module.permissions.length ? tx('Habilitado') : tx('Selección parcial')}
                           </span>
                           <span className="ua-count">{count} de {module.permissions.length}</span>
                           <Chevron />
@@ -691,21 +754,27 @@ function Editor({ data, onClose, onSaved }: {
                               disabled={editable.length === 0}
                               onChange={() => togglePermissions(editable, !allEditable)}
                             />
-                            <span>Seleccionar todos los permisos editables de {module.name}</span>
+                            <span>{tx('Seleccionar todos los permisos editables de')} {module.name}</span>
                           </label>
                           <div className="ua-edit-permissions">
-                            {module.permissions.map((code) => {
+                            {(module.sections && module.sections.length > 0 ? module.sections : [{ code: module.code, name: '', permissions: module.permissions }]).map((section) => (
+                              <div key={section.code}>
+                                {section.name ? <p className="ua-muted">{section.name}</p> : null}
+                                {section.permissions.map((code) => {
                               const permission = byCode.get(code)
-                              if (!permission) return null
+                              if (!permission)
+  return null
                               const checked = selected.has(code)
                               const isMandatory = mandatory.has(code)
-                              const locked = !profile.canEditAccess || isMandatory || !allowed.has(code)
+                              const missing = permission.dependsOn.filter((dependency) => !selected.has(dependency))
+                              const locked = !profile.canEditAccess || isMandatory || !allowed.has(code) || (!checked && missing.length > 0)
                               let reason = ''
                               if (isMandatory) reason = 'Permiso obligatorio: no se puede retirar.'
                               else if (profile.canEditAccess && !allowed.has(code)) reason = 'No tienes autorización para conceder ni retirar este permiso en las empresas seleccionadas.'
+                              else if (missing.length > 0) reason = tx('Requiere: {v0}.', { v0: missing.map(label).join(', ') })
                               const origin = base.has(code)
-                                ? checked ? 'Heredado del rol' : 'Retirado del rol'
-                                : checked ? 'Personalizado' : ''
+                                ? checked ? tx('Heredado del rol') : tx('Retirado del rol')
+                                : checked ? tx('Personalizado') : ''
                               return (
                                 <label key={code} className={`ua-option permission ${checked ? 'selected' : ''} ${locked ? 'locked' : ''}`}>
                                   <input
@@ -717,21 +786,23 @@ function Editor({ data, onClose, onSaved }: {
                                   <span className="ua-option-text">
                                     <strong>{permission.name}</strong>
                                     {permission.description ? <small>{permission.description}</small> : null}
-                                    {permission.dependsOn.length > 0 ? <small>Requiere: {permission.dependsOn.map(label).join(', ')}</small> : null}
+                                    {permission.dependsOn.length > 0 ? <small>{tx('Requiere:')} {permission.dependsOn.map(label).join(', ')}</small> : null}
                                     {profile.localizedPermissions.includes(code) && checked && !roleChanged ? (
-                                      <small>Concesión directa limitada a las empresas donde ya estaba asignada.</small>
+                                      <small>{tx('Concesión directa limitada a las empresas donde ya estaba asignada.')}</small>
                                     ) : null}
                                     {reason ? <small className="ua-lock">{reason}</small> : null}
                                   </span>
                                   <span className="ua-tags">
-                                    <span className={`ua-badge ${permission.action === 'manage' ? 'manage' : 'view'}`}>
-                                      {permission.action === 'manage' ? 'Administración' : 'Consulta'}
+                                    <span className={`ua-badge ${permission.action === 'manage' || permission.action === 'edit' || permission.action === 'delete' ? 'manage' : 'view'}`}>
+                                      {permission.action === 'delete' ? tx('Eliminación') : permission.action === 'manage' || permission.action === 'edit' ? tx('Administración') : tx('Consulta')}
                                     </span>
                                     {origin ? <span className={`ua-badge ${base.has(code) ? 'inherited' : 'custom'}`}>{origin}</span> : null}
                                   </span>
                                 </label>
                               )
                             })}
+                              </div>
+                            ))}
                           </div>
                         </div>
                       </details>
@@ -740,60 +811,101 @@ function Editor({ data, onClose, onSaved }: {
                 </div>
               </EditSection>
 
-              <EditSection id="summary" number={5} title="Resumen de cambios">
-                {!hasChanges ? <p className="ua-muted">Todavía no hay cambios para guardar.</p> : (
+              <EditSection id="security" number={5} title={tx('Seguridad y credenciales')} description={tx('Restablezca la contraseña de acceso. La contraseña actual no se muestra ni se puede recuperar.')}>
+                {profile.accountStatus === 'PENDING_ACTIVATION' ? (
+                  <p className="ua-alert info">{tx('La contraseña se define cuando el usuario acepta la invitación.')}</p>
+                ) : (
+                  <>
+                    <p className="ua-muted">{tx('La contraseña se almacena protegida. Asigne una nueva y confírmela para restablecer el acceso.')}</p>
+                    <div className="ua-password-grid">
+                      <div className="ua-field">
+                        <label htmlFor="ua-new-password">{tx('Nueva contraseña')}</label>
+                        <input id="ua-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => { setNewPassword(event.target.value); setPasswordError(null); setPasswordNotice(null) }} />
+                      </div>
+                      <div className="ua-field">
+                        <label htmlFor="ua-confirm-password">{tx('Confirmar nueva contraseña')}</label>
+                        <input id="ua-confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setPasswordError(null); setPasswordNotice(null) }} />
+                      </div>
+                    </div>
+                    {generatedPassword ? <p className="ua-generated">{tx('Contraseña generada:')} <strong>{generatedPassword}</strong>{tx('. Cópiela ahora; no se volverá a mostrar.')}</p> : null}
+                    {passwordError ? <p className="ua-error" role="alert">{passwordError}</p> : null}
+                    {passwordNotice ? <p className="ua-alert info">{passwordNotice}</p> : null}
+                    <div className="ua-password-actions">
+                      <button type="button" className="btn" disabled={resettingPassword} onClick={() => {
+                        const generated = generateSecurePassword()
+                        setGeneratedPassword(generated)
+                        setNewPassword(generated)
+                        setConfirmPassword(generated)
+                        setPasswordError(null)
+                      }}>{tx('Generar contraseña segura')}</button>
+                      <button type="button" className="btn primary" disabled={resettingPassword} onClick={() => void
+  resetPassword()}>
+                        {resettingPassword ? tx('Restableciendo…') : tx('Restablecer contraseña')}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </EditSection>
+
+              <EditSection id="summary" number={6} title={tx('Resumen de cambios')}>
+                {!hasChanges ? <p className="ua-muted">{tx('Todavía no hay cambios para guardar.')}</p> : (
                   <div className="ua-changes">
                     {personalChanges.length > 0 ? (
-                      <Change title="Datos personales y de cuenta" onEdit={() => go('personal')}>
+                      <Change title={tx('Datos personales y de cuenta')} onEdit={() => go('personal')}>
                         <ul>{personalChanges.map((key) => (
-                          <li key={key}>{fieldNames[key]}: {initial[key] || 'Sin dato'} → <strong>{form[key].trim() || 'Sin dato'}</strong></li>
+                          <li key={key}>{fieldNames[key]}: {initial[key] || tx('Sin dato')} → <strong>{form[key].trim() || tx('Sin dato')}</strong></li>
                         ))}</ul>
                       </Change>
                     ) : null}
+                    {statusChanged ? (
+                      <Change title={tx('Estado de la cuenta')} onEdit={() => go('personal')}>
+                        <span>{initial.isActive ? tx('Activo') : tx('Inactivo')} → <strong>{form.isActive ? tx('Activo') : tx('Inactivo')}</strong></span>
+                      </Change>
+                    ) : null}
                     {roleChanged ? (
-                      <Change title="Rol base" onEdit={() => go('role')}>
-                        <span>{profile.roles.map((role) => role.name).join(', ') || 'Sin rol'} → <strong>{roleName(form.roleId)}</strong></span>
+                      <Change title={tx('Rol base')} onEdit={() => go('role')}>
+                        <span>{profile.roles.map((role) => role.name).join(', ') || tx('Sin rol')} → <strong>{roleName(form.roleId)}</strong></span>
                       </Change>
                     ) : null}
                     {addedCompanies.length > 0 ? (
-                      <Change title="Empresas agregadas" onEdit={() => go('companies')}>
+                      <Change title={tx('Empresas agregadas')} onEdit={() => go('companies')}>
                         <Chips items={addedCompanies.map((id) => ({ key: id, text: companyName(id) }))} tone="active" />
                       </Change>
                     ) : null}
                     {removedCompanies.length > 0 ? (
-                      <Change title="Empresas retiradas" onEdit={() => go('companies')}>
+                      <Change title={tx('Empresas retiradas')} onEdit={() => go('companies')}>
                         <Chips items={removedCompanies.map((id) => ({ key: id, text: companyName(id) }))} tone="danger" />
                       </Change>
                     ) : null}
                     {defaultChanged ? (
-                      <Change title="Empresa predeterminada" onEdit={() => go('companies')}>
-                        <span>{initial.defaultCompanyId ? companyName(initial.defaultCompanyId) : 'Sin empresa'} → <strong>{form.defaultCompanyId ? companyName(form.defaultCompanyId) : 'Sin seleccionar'}</strong></span>
+                      <Change title={tx('Empresa predeterminada')} onEdit={() => go('companies')}>
+                        <span>{initial.defaultCompanyId ? companyName(initial.defaultCompanyId) : tx('Sin empresa')} → <strong>{form.defaultCompanyId ? companyName(form.defaultCompanyId) : tx('Sin seleccionar')}</strong></span>
                       </Change>
                     ) : null}
                     {addedModules.length > 0 ? (
-                      <Change title="Módulos habilitados agregados" onEdit={() => go('permissions')}>
+                      <Change title={tx('Módulos habilitados agregados')} onEdit={() => go('permissions')}>
                         <Chips items={addedModules.map((module) => ({ key: module.code, text: `${module.name} (${module.permissions.filter((code) => selected.has(code)).length})` }))} tone="active" />
                       </Change>
                     ) : null}
                     {otherAddedPermissions.length > 0 ? (
-                      <Change title="Otros permisos agregados" onEdit={() => go('permissions')}>
+                      <Change title={tx('Otros permisos agregados')} onEdit={() => go('permissions')}>
                         <Chips items={otherAddedPermissions.map((code) => ({ key: code, text: label(code) }))} tone="active" />
                       </Change>
                     ) : null}
                     {removedPermissions.length > 0 ? (
-                      <Change title="Módulos o permisos retirados" onEdit={() => go('permissions')}>
+                      <Change title={tx('Módulos o permisos retirados')} onEdit={() => go('permissions')}>
                         <Chips items={[
-                          ...removedModules.map((module) => ({ key: `module-${module.code}`, text: `Módulo ${module.name} (${module.permissions.filter((code) => initialPermissions.has(code)).length})` })),
+                          ...removedModules.map((module) => ({ key: `module-${module.code}`, text: tx('Módulo {v0} ({v1})', { v0: module.name, v1: module.permissions.filter((code) => initialPermissions.has(code)).length }) })),
                           ...otherRemovedPermissions.map((code) => ({ key: code, text: label(code) })),
                         ]} tone="danger" />
                       </Change>
                     ) : null}
                     {form.applyRoleTemplate && !roleChanged && addedPermissions.length === 0 && removedPermissions.length === 0 ? (
-                      <Change title="Plantilla de permisos" onEdit={() => go('role')}><span>Se aplicará la plantilla del rol seleccionado.</span></Change>
+                      <Change title={tx('Plantilla de permisos')} onEdit={() => go('role')}><span>{tx('Se aplicará la plantilla del rol seleccionado.')}</span></Change>
                     ) : null}
                   </div>
                 )}
-                <p className="ua-total">Total de permisos resultantes: <strong>{form.permissions.length}</strong></p>
+                <p className="ua-total">{tx('Total de permisos resultantes:')} <strong>{form.permissions.length}</strong></p>
               </EditSection>
             </fieldset>
 
@@ -801,33 +913,34 @@ function Editor({ data, onClose, onSaved }: {
               <div ref={confirmationRef} tabIndex={-1} className="ua-confirm" role="alertdialog" aria-labelledby="ua-confirm-title">
                 {confirmation === 'discard' ? (
                   <>
-                    <h4 id="ua-confirm-title">¿Descartar los cambios?</h4>
-                    <p>Las modificaciones realizadas no se guardarán.</p>
+                    <h4 id="ua-confirm-title">{tx('¿Descartar los cambios?')}</h4>
+                    <p>{tx('Las modificaciones realizadas no se guardarán.')}</p>
                     <div className="ua-tags end">
-                      <button type="button" className="btn" onClick={() => setConfirmation(null)}>Seguir editando</button>
-                      <button type="button" className="btn danger" onClick={onClose}>Descartar cambios</button>
+                      <button type="button" className="btn" onClick={() => setConfirmation(null)}>{tx('Seguir editando')}</button>
+                      <button type="button" className="btn danger" onClick={onClose}>{tx('Descartar cambios')}</button>
                     </div>
                   </>
                 ) : (
                   <>
-                    <h4 id="ua-confirm-title">¿Guardar los cambios de esta cuenta?</h4>
+                    <h4 id="ua-confirm-title">{tx('¿Guardar los cambios de esta cuenta?')}</h4>
                     <p>
-                      {profile.firstName} {profile.lastName} tendrá {countLabel(form.companyIds.length, 'empresa asignada', 'empresas asignadas')} y {countLabel(form.permissions.length, 'permiso', 'permisos')}.
-                      {accessChanged ? ' Los nuevos accesos se aplicarán desde la siguiente solicitud de sus sesiones abiertas.' : ''}
+                      {profile.firstName} {profile.lastName} {tx('tendrá')} {countLabel(form.companyIds.length, 'empresa asignada', 'empresas asignadas')} y {countLabel(form.permissions.length, 'permiso', 'permisos')}.
+                      {accessChanged ? tx(' Los nuevos accesos se aplicarán desde la siguiente solicitud de sus sesiones abiertas.') : ''}
                     </p>
-                    {removedCompanies.length > 0 ? <p>Perderá acceso a: {removedCompanies.map(companyName).join(', ')}.</p> : null}
-                    {removedPermissions.length > 0 ? <p>Se retirarán {countLabel(removedPermissions.length, 'permiso', 'permisos')}.</p> : null}
-                    {losesGlobal ? <p>La cuenta dejará de tener alcance corporativo global.</p> : null}
+                    {removedCompanies.length > 0 ? <p>{tx('Perderá acceso a:')} {removedCompanies.map(companyName).join(', ')}.</p> : null}
+                    {removedPermissions.length > 0 ? <p>{tx('Se retirarán')} {countLabel(removedPermissions.length, 'permiso', 'permisos')}.</p> : null}
+                    {losesGlobal ? <p>{tx('La cuenta dejará de tener alcance corporativo global.')}</p> : null}
                     {pendingRemovals.length > 0 ? (
                       <label className="ua-ack">
                         <input type="checkbox" checked={acknowledgePending} disabled={saving} onChange={(event) => setAcknowledgePending(event.target.checked)} />
-                        <span>Entiendo que existen asignaciones pendientes en las empresas retiradas y que deberán ser atendidas por otro responsable.</span>
+                        <span>{tx('Entiendo que existen asignaciones pendientes en las empresas retiradas y que deberán ser atendidas por otro responsable.')}</span>
                       </label>
                     ) : null}
                     <div className="ua-tags end">
-                      <button type="button" className="btn" disabled={saving} onClick={() => { setConfirmation(null); go('summary') }}>Revisar cambios</button>
-                      <button type="button" className="btn primary" disabled={saving || (pendingRemovals.length > 0 && !acknowledgePending)} onClick={() => void save()}>
-                        {saving ? 'Guardando…' : 'Confirmar y guardar'}
+                      <button type="button" className="btn" disabled={saving} onClick={() => { setConfirmation(null); go('summary') }}>{tx('Revisar cambios')}</button>
+                      <button type="button" className="btn primary" disabled={saving || (pendingRemovals.length > 0 && !acknowledgePending)} onClick={() => void
+  save()}>
+                        {saving ? tx('Guardando…') : tx('Confirmar y guardar')}
                       </button>
                     </div>
                   </>
@@ -838,14 +951,14 @@ function Editor({ data, onClose, onSaved }: {
           </div>
 
           <footer className="ua-foot">
-            <span className="ua-muted">{saving ? 'Guardando cambios…' : hasChanges ? 'Hay cambios sin guardar' : ''}</span>
+            <span className="ua-muted">{saving ? tx('Guardando cambios…') : hasChanges ? tx('Hay cambios sin guardar') : ''}</span>
             <div className="ua-foot-end">
               <button type="button" className="btn" disabled={saving} onClick={() => {
                 if (dirty) setConfirmation('discard')
                 else onClose()
-              }}>Cancelar</button>
+              }}>{tx('Cancelar')}</button>
               <button type="submit" className="btn primary" disabled={saving || !profile.canEdit || confirmation === 'save' || confirmation === 'discard'}>
-                {saving ? 'Guardando…' : 'Guardar cambios'}
+                {saving ? tx('Guardando…') : tx('Guardar cambios')}
               </button>
             </div>
           </footer>
@@ -853,6 +966,18 @@ function Editor({ data, onClose, onSaved }: {
       </div>
     </div>
   )
+}
+
+function generateSecurePassword(): string {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+  const digits = '23456789'
+  const alphabet = `${letters}${digits}`
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  const chars = Array.from(bytes, (value) => alphabet[value % alphabet.length]!)
+  chars[0] = letters[bytes[0]! % letters.length]!
+  chars[1] = digits[bytes[1]! % digits.length]!
+  return chars.join('')
 }
 
 function isCustomized(permissions: readonly string[], base: ReadonlySet<string>): boolean {
@@ -876,14 +1001,13 @@ function prune(selected: Set<string>, catalog: readonly AccessPermission[]) {
 
 function collect(
   code: string,
-  selected: ReadonlySet<string>,
-  additions: Set<string>,
-  catalog: ReadonlyMap<string, AccessPermission>,
-  allowed: ReadonlySet<string>,
+  selected: ReadonlySet<string>, additions: Set<string>, catalog: ReadonlyMap<string, AccessPermission>, allowed: ReadonlySet<string>,
 ): boolean {
-  if (selected.has(code) || additions.has(code)) return true
+  if (selected.has(code) || additions.has(code))
+  return true
   const permission = catalog.get(code)
-  if (!permission || !allowed.has(code)) return false
+  if (!permission || !allowed.has(code))
+  return false
   additions.add(code)
   return permission.dependsOn.every((dependency) => collect(dependency, selected, additions, catalog, allowed))
 }
@@ -909,7 +1033,7 @@ function Change({ title, onEdit, children }: { title: string; onEdit: () => void
     <div className="ua-change">
       <div className="ua-change-head">
         <strong>{title}</strong>
-        <button type="button" className="linkish" onClick={onEdit} aria-label={`Corregir: ${title}`}>Corregir</button>
+        <button type="button" className="linkish" onClick={onEdit} aria-label={tx('Corregir: {v0}', { v0: title })}>{tx('Corregir')}</button>
       </div>
       {children}
     </div>

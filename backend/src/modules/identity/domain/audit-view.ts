@@ -62,11 +62,18 @@ const TITLES: Record<string, { title: string; description: string }> = {
   'company.lookup': { title: 'Consulta de RUC', description: 'Se consultó un RUC en el proveedor tributario.' },
   'settings.session_idle.updated': { title: 'Cambio de inactividad', description: 'Se actualizó el tiempo de inactividad de la sesión.' },
   'settings.session_policy.updated': { title: 'Cambio de política de sesiones', description: 'Se actualizó el control institucional de duración de sesiones.' },
+  'settings.preferences.updated': { title: 'Cambio de preferencias regionales', description: 'Se actualizó la zona horaria o el idioma de la plataforma.' },
+  'settings.notifications.updated': { title: 'Cambio de notificaciones internas', description: 'Se actualizó la preferencia personal de notificaciones internas.' },
+  'integrations.whatsapp.created': { title: 'Conexión de WhatsApp registrada', description: 'Se registró una conexión de WhatsApp e inició la vinculación.' },
+  'integrations.whatsapp.connected': { title: 'WhatsApp vinculado', description: 'Baileys confirmó la autenticación de una conexión de WhatsApp.' },
+  'integrations.whatsapp.reconnected': { title: 'Reconexión de WhatsApp', description: 'Se solicitó recuperar una sesión de WhatsApp.' },
+  'integrations.whatsapp.disconnected': { title: 'Desconexión de WhatsApp', description: 'Se cerró una sesión de WhatsApp.' },
+  'integrations.whatsapp.cancelled': { title: 'Vinculación cancelada', description: 'Se canceló un proceso de vinculación de WhatsApp.' },
   'access.grant.created': { title: 'Permiso directo concedido', description: 'Se concedió un permiso directo.' },
   'access.grant.revoked': { title: 'Permiso directo retirado', description: 'Se retiró un permiso directo.' },
   'mobile.device.enrolled': { title: 'Dispositivo móvil enrolado', description: 'Se vinculó un dispositivo a una cuenta.' },
   'mobile.device.reset': { title: 'Restablecimiento de dispositivo', description: 'Se revocó el dispositivo vinculado.' },
-  'mobile.access.created': { title: 'Acceso móvil registrado', description: 'Se autorizó un técnico para H-ISP App.' },
+  'mobile.access.created': { title: 'Acceso móvil registrado', description: 'Se autorizó un técnico para SIGO.' },
   'mobile.access.updated': { title: 'Acceso móvil actualizado', description: 'Se modificó la autorización o los permisos móviles.' },
   'audit.exported': { title: 'Exportación de auditoría', description: 'Se exportaron eventos de auditoría autorizados.' },
 };
@@ -134,6 +141,7 @@ export function entityLabel(entityType: string): string {
     company: 'Empresa',
     company_area: 'Área organizacional',
     platform_setting: 'Configuración',
+    whatsapp_session: 'Integración de WhatsApp',
     employee: 'Personal',
     warehouse: 'Almacén',
     customer: 'Cliente',
@@ -189,6 +197,7 @@ function moduleName(action: string): string {
   if (action.startsWith('user.')) return 'Usuarios';
   if (action.startsWith('company.')) return 'Empresas';
   if (action.startsWith('settings.')) return 'Configuración';
+  if (action.startsWith('integrations.')) return 'Integraciones';
   if (action.startsWith('access.')) return 'Permisos';
   if (action.startsWith('audit.')) return 'Auditoría';
   if (action.startsWith('employee.')) return 'Personal';

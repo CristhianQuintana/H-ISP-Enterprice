@@ -139,6 +139,26 @@ export class CreateCompanyDto {
   taxpayerType?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  retentionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  perceptionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  fuelPerceptionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  goodTaxpayer?: string | null;
+
+  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
@@ -207,6 +227,26 @@ export class UpdateCompanyDto {
   @IsString()
   @MaxLength(120)
   taxpayerType?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  retentionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  perceptionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  fuelPerceptionAgent?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  goodTaxpayer?: string | null;
 
   @IsOptional()
   @IsIn(['SANDBOX', 'PRODUCTION'])
@@ -369,10 +409,45 @@ export class UpdateSessionPolicyDto {
   absoluteTimeoutMinutes?: number;
 }
 
+export class UpdateGeneralSettingsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  language?: string;
+
+  @IsOptional()
+  @IsIn(['IDLE_TIMEOUT', 'ABSOLUTE_TIMEOUT'])
+  sessionPolicy?: 'IDLE_TIMEOUT' | 'ABSOLUTE_TIMEOUT';
+
+  @IsOptional()
+  @IsInt()
+  @IsIn([15, 30, 60, 120, 240, 1440])
+  idleTimeoutMinutes?: number;
+
+  @IsOptional()
+  @IsInt()
+  @IsIn([60, 240, 480, 720, 1440, 10080, 43200])
+  absoluteTimeoutMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  internalNotificationsEnabled?: boolean;
+}
+
 export class ResetPasswordDto {
   @IsString()
   @Length(12, 128)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(12, 128)
+  confirmPassword?: string;
 }
 
 export class FormDraftDto {

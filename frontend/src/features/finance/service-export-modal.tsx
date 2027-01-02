@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const FORMATS = [
   { id: 'xlsx', name: 'Excel', mark: 'XLS', hint: '.xlsx · editable' },
@@ -68,6 +69,12 @@ export function ServiceExportModal({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const onCloseRef = useRef(onClose)
+  const busyRef = useRef(busy)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    busyRef.current = busy
+  }, [onClose, busy])
 
   useEffect(() => {
     if (!open) return
@@ -80,13 +87,17 @@ export function ServiceExportModal({
     setBusy(false)
     setError(null)
     setSuccess(null)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const timer = window.setTimeout(() => closeRef.current?.focus(), 0)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
@@ -109,9 +120,10 @@ export function ServiceExportModal({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
-  }, [open, busy, onClose])
+  }, [open])
 
-  if (!open) return null
+  if (!open)
+  return null
 
   const count = selected.size
 
@@ -151,93 +163,93 @@ export function ServiceExportModal({
       link.download = fileName || fallback
       link.click()
       URL.revokeObjectURL(link.href)
-      const message = `Se descargó ${fileName || fallback}.`
+      const message = tx('Se descargó {v0}.', { v0: fileName || fallback })
       setSuccess(message)
       onDone(message)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo generar el archivo. Inténtalo nuevamente.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo generar el archivo. Inténtalo nuevamente.'))
     } finally {
       setBusy(false)
     }
   }
 
   return createPortal(
-    <div className="sx-export-backdrop" onMouseDown={() => { if (!busy) onClose() }}>
-      <div ref={dialogRef} className="sx-export-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()}>
+    <div className="sx-export-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
+      <div ref={dialogRef} className="sx-export-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
         <header className="sx-export-head">
           <div>
-            <div className="sx-export-kicker">GESTIÓN DE SERVICIOS</div>
-            <h2 id={titleId}>Personalizar exportación</h2>
-            <p>Configura el formato y los datos de los servicios que deseas incluir en el archivo.</p>
+            <div className="sx-export-kicker">{tx('GESTIÓN DE SERVICIOS')}</div>
+            <h2 id={titleId}>{tx('Personalizar exportación')}</h2>
+            <p>{tx('Configura el formato y los datos de los servicios que deseas incluir en el archivo.')}</p>
           </div>
-          <button ref={closeRef} type="button" className="sx-export-close" aria-label="Cerrar" onClick={() => { if (!busy) onClose() }}>×</button>
+          <button ref={closeRef} type="button" className="sx-export-close" aria-label={tx('Cerrar')} onClick={() => { if (!busy) onClose() }}>×</button>
         </header>
         <div className="sx-export-body">
           <section>
-            <h3>1. Formato del archivo</h3>
-            <div className="sx-export-formats" role="radiogroup" aria-label="Formato del archivo">
+            <h3>{tx('1. Formato del archivo')}</h3>
+            <div className="sx-export-formats" role="radiogroup" aria-label={tx('Formato del archivo')}>
               {FORMATS.map((item) => (
                 <label key={item.id} className={format === item.id ? 'sx-export-format active' : 'sx-export-format'}>
                   <input type="radio" name="service-export-format" value={item.id} checked={format === item.id} onChange={() => setFormat(item.id)} />
                   <span className="sx-export-mark">{item.mark}</span>
                   <span>
-                    <b>{item.name}</b>
-                    <small>{item.hint}</small>
+                    <b>{tx(item.name)}</b>
+                    <small>{tx(item.hint)}</small>
                   </span>
                 </label>
               ))}
             </div>
           </section>
           <section>
-            <h3>2. Servicios que deseas exportar</h3>
+            <h3>{tx('2. Servicios que deseas exportar')}</h3>
             <div className="sx-export-filters">
               <label>
-                Tipo de servicio
+                {tx('Tipo de servicio')}
                 <select value={serviceType} onChange={(event) => setServiceType(event.target.value as ServiceType)}>
-                  <option value="all">Todos los tipos</option>
-                  <option value="internet">Internet</option>
-                  <option value="telephony">Telefonía</option>
-                  <option value="dedicated">Datos / enlace dedicado</option>
+                  <option value="all">{tx('Todos los tipos')}</option>
+                  <option value="internet">{tx('Internet')}</option>
+                  <option value="telephony">{tx('Telefonía')}</option>
+                  <option value="dedicated">{tx('Datos / enlace dedicado')}</option>
                   <option value="iptv">IPTV</option>
-                  <option value="other">Otros</option>
+                  <option value="other">{tx('Otros')}</option>
                 </select>
-                <small>Selecciona la categoría de servicios que deseas exportar.</small>
+                <small>{tx('Selecciona la categoría de servicios que deseas exportar.')}</small>
               </label>
               <label>
-                Estado del servicio
+                {tx('Estado del servicio')}
                 <select value={status} onChange={(event) => setStatus(event.target.value as ExportStatus)}>
-                  <option value="all">Todos los estados</option>
-                  <option value="active">Solo activos</option>
-                  <option value="pending">Solo pendientes</option>
-                  <option value="inactive">Solo inactivos</option>
-                  <option value="expired">Vencidos</option>
+                  <option value="all">{tx('Todos los estados')}</option>
+                  <option value="active">{tx('Solo activos')}</option>
+                  <option value="pending">{tx('Solo pendientes')}</option>
+                  <option value="inactive">{tx('Solo inactivos')}</option>
+                  <option value="expired">{tx('Vencidos')}</option>
                 </select>
-                <small>Permite limitar los registros incluidos.</small>
+                <small>{tx('Permite limitar los registros incluidos.')}</small>
               </label>
               <label>
-                Tipo de proveedor
+                {tx('Tipo de proveedor')}
                 <select value={providerType} onChange={(event) => setProviderType(event.target.value as ProviderType)}>
-                  <option value="all">Todos los proveedores</option>
-                  <option value="registered">Proveedor registrado</option>
-                  <option value="external">Proveedor externo</option>
+                  <option value="all">{tx('Todos los proveedores')}</option>
+                  <option value="registered">{tx('Proveedor registrado')}</option>
+                  <option value="external">{tx('Proveedor externo')}</option>
                 </select>
-                <small>Filtra según la modalidad del proveedor asociado.</small>
+                <small>{tx('Filtra según la modalidad del proveedor asociado.')}</small>
               </label>
             </div>
           </section>
           <section>
             <div className="sx-export-cols-head">
-              <h3>3. Columnas que se incluirán</h3>
-              <div>
-                <button type="button" onClick={() => { setSelected(new Set(COLUMNS.map((column) => column.id))); setColumnError(null) }}>Seleccionar todas</button>
-                <button type="button" onClick={() => setSelected(new Set())}>Limpiar</button>
+              <h3>{tx('3. Columnas que se incluirán')}</h3>
+              <div className="sx-export-col-actions">
+                <button type="button" className="sx-export-col-action select" onClick={() => { setSelected(new Set(COLUMNS.map((column) => column.id))); setColumnError(null) }}>{tx('Seleccionar todas')}</button>
+                <button type="button" className="sx-export-col-action clear" onClick={() => setSelected(new Set())}>{tx('Limpiar')}</button>
               </div>
             </div>
             <div className="sx-export-cols">
               {COLUMNS.map((column) => (
                 <label key={column.id}>
                   <input type="checkbox" checked={selected.has(column.id)} onChange={(event) => toggle(column.id, event.target.checked)} />
-                  {column.label}
+                  {tx(column.label)}
                 </label>
               ))}
             </div>
@@ -247,12 +259,13 @@ export function ServiceExportModal({
           {success ? <p className="sx-export-ok" role="status">{success}</p> : null}
         </div>
         <footer className="sx-export-foot">
-          <span>{count} {count === 1 ? 'columna seleccionada' : 'columnas seleccionadas'} · Vista previa de configuración</span>
+          <span>{count} {count === 1 ? 'columna seleccionada' : 'columnas seleccionadas'} {tx('· Vista previa de configuración')}</span>
           <div>
-            <button type="button" className="sx-export-cancel" onClick={() => { if (!busy) onClose() }} disabled={busy}>Cancelar</button>
-            <button type="button" className="sx-export-submit" onClick={() => void exportFile()} disabled={busy}>
+            <button type="button" className="sx-export-cancel" onClick={() => { if (!busy) onClose() }} disabled={busy}>{tx('Cancelar')}</button>
+            <button type="button" className="sx-export-submit" onClick={() => void
+  exportFile()} disabled={busy}>
               <DownloadIcon />
-              {busy ? 'Generando…' : 'Exportar archivo'}
+              {busy ? tx('Generando…') : tx('Exportar archivo')}
             </button>
           </div>
         </footer>

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
-import { clearFormDraft, readFormDraft, type FormDraft } from '../drafts/form-drafts.ts'
+import { clearFormDraft } from '../drafts/form-drafts.ts'
 import { useSession } from '../session/session.tsx'
-import { CustomerRegistration, type RegistrationFields } from './customer-registration.tsx'
+import { CustomerRegistration } from './customer-registration.tsx'
 import { CustomersDirectory } from './customers-directory.tsx'
 import { CustomerServicesPanel, type ServiceRecord } from './customer-services-panel.tsx'
 import { CustomersReminders } from './customers-reminders.tsx'
@@ -37,6 +37,7 @@ export function CustomersPage() {
   const { load } = useSession()
   const session = load.phase === 'ready' ? load.session : null
   const canManage = session?.permissions.includes('customers.manage') ?? false
+  const canDelete = session?.permissions.includes('customers.delete') ?? false
   const canManageReminders = (session?.permissions.includes('reminders.manage') || session?.permissions.includes('customers.manage')) ?? false
   const canServices = session?.permissions.includes('services.manage') ?? false
   const canSeeEquipment = session?.permissions.includes('customers.equipment.view') ?? false
@@ -44,36 +45,22 @@ export function CustomersPage() {
   const [section, setSection] = useState<CustomersSection>('management')
   const [editing, setEditing] = useState<CustomerDetail | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [resume, setResume] = useState<FormDraft<RegistrationFields> | null>(null)
-  const restored = useRef(false)
+  const [formKey, setFormKey] = useState(0)
   const userId = session?.user.id
 
   useEffect(() => {
-    if (!userId || restored.current) return
-    restored.current = true
-    void loadDraft(userId).then((draft) => {
-      if (sessionStorage.getItem('hisp-customer-create-closed') === '1') {
-        void clearClosedDraft(userId)
-        return
-      }
-      if (!draft) return
-      setResume(draft)
-      setEditing(null)
-      setScreen('form')
-    }).catch(() => undefined)
+    if (!userId) return
+    void
+  clearClosedDraft(userId)
   }, [userId])
 
   async function openCreate() {
-    if (!userId) {
-      setEditing(null)
-      setResume(null)
-      setScreen('form')
-      return
+    if (userId) {
+      sessionStorage.removeItem('hisp-customer-create-closed')
+      await clearClosedDraft(userId)
     }
-    sessionStorage.removeItem('hisp-customer-create-closed')
-    const draft = await loadDraft(userId).catch(() => null)
-    setResume(draft)
     setEditing(null)
+    setFormKey((value) => value + 1)
     setScreen('form')
   }
 
@@ -87,20 +74,22 @@ export function CustomersPage() {
   if (screen === 'form' && session) {
     return (
       <CustomerRegistration
+        key={editing ? `edit-${editing.id}` : `create-${formKey}`}
         companies={session.companies}
         userId={session.user.id}
-        resume={editing ? null : resume}
+        resume={null}
         editing={editing ? {
           ...editing,
           services: editing.services.map((service) => ({ ...service }) as { id: string; name: string } & Record<string, unknown>),
         } : null}
         canManageServices={canServices}
         canSeeEquipment={canSeeEquipment}
-        onBack={() => { setResume(null); setScreen('list') }}
-        onCancel={() => { setResume(null); setScreen('list') }}
+        onBack={() => { setScreen('list') }}
+        onCancel={() => { setScreen('list') }}
         onSaved={async (message) => {
           sessionStorage.removeItem('hisp-customer-create-closed')
-          setResume(null)
+          if (userId)
+  await clearClosedDraft(userId)
           setNotice(message)
           setScreen('list')
         }}
@@ -123,9 +112,12 @@ export function CustomersPage() {
     <CustomersDirectory
       companies={session?.companies ?? []}
       canManage={canManage}
+      canDelete={canDelete}
       notice={notice}
-      onCreate={() => { void openCreate() }}
-      onEdit={(id) => void edit(id)}
+      onCreate={() => { void
+  openCreate() }}
+      onEdit={(id) => void
+  edit(id)}
       section={section}
       onSection={setSection}
       renderServices={(customerId, reload, services) => (
@@ -188,36 +180,6 @@ function text(value: unknown): string | null {
 async function clearClosedDraft(userId: string) {
   await clearFormDraft(userId, 'customer-create').catch(() => undefined)
   await apiClient.deleteJson('/api/v1/form-drafts/customer-create').catch(() => undefined)
-}
-
-async function loadDraft(userId: string): Promise<FormDraft<RegistrationFields> | null> {
-  const local = await readFormDraft<RegistrationFields>(userId, 'customer-create').catch(() => null)
-  let remote: FormDraft<RegistrationFields> | null = null
-  try {
-    const body = await apiClient.getJson('/api/v1/form-drafts/customer-create')
-    if (body && typeof body === 'object' && 'payload' in body) {
-      const record = body as { step?: number; updatedAt?: string; payload?: { fields?: RegistrationFields; customerType?: 'DOMESTIC' | 'CORPORATE'; reviewed?: boolean } }
-      const payload = record.payload
-      const fields = payload?.fields
-      if (fields) {
-        remote = {
-          updatedAt: Date.parse(String(record.updatedAt ?? '')) || Date.now(),
-          fields,
-          files: {},
-          step: typeof record.step === 'number' ? record.step : 0,
-          customerType: payload?.customerType,
-          reviewed: payload?.reviewed === true,
-        }
-      }
-    }
-  } catch {
-    remote = null
-  }
-  const chosen = remote && (!local || remote.updatedAt >= local.updatedAt) ? { ...remote, files: local?.files ?? {} } : local
-  if (!chosen) return null
-  const fields = chosen.fields
-  const hasData = Boolean(fields?.displayName || fields?.documentNumber || fields?.email || fields?.givenNames || fields?.phone || (chosen.step ?? 0) > 0)
-  return hasData ? chosen : null
 }
 
 function isDetail(value: unknown): value is CustomerDetail {

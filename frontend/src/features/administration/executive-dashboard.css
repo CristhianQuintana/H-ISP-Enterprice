@@ -163,18 +163,15 @@
 .hisp-exec .bar-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; }
 .hisp-exec .track { height: 8px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
 .hisp-exec .track span { display: block; height: 100%; background: var(--blue); }
-.hisp-exec .heat { display: grid; grid-template-columns: 54px repeat(7, 1fr); gap: 4px; }
+.hisp-exec .heat { display: grid; grid-template-columns: 42px repeat(8, 1fr); gap: 4px; }
 .hisp-exec .cell { height: 22px; border-radius: 4px; background: #edf3f6; }
 .hisp-exec .map {
   position: relative;
   height: 280px;
   overflow: hidden;
   border-radius: 12px;
-  background:
-    radial-gradient(circle at 30% 40%, rgba(36, 151, 141, .16), transparent 28%),
-    linear-gradient(#e7eef3, #f7fafc);
+  background: #e7eef3;
 }
-.hisp-exec .pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); border: 2px solid #fff; }
 .hisp-exec table { width: 100%; border-collapse: collapse; }
 .hisp-exec th, .hisp-exec td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
 .hisp-exec th { color: #16344c; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }

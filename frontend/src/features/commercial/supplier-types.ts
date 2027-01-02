@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 export type SupplierStatus = 'ACTIVE' | 'INACTIVE' | 'EVALUATION' | 'BLOCKED'
 
 export interface SupplierListItem {
@@ -11,6 +12,7 @@ export interface SupplierListItem {
   email: string | null
   phone: string | null
   contactName: string | null
+  notes?: string | null
   status: string
   isActive: boolean
   serviceCount: number
@@ -150,41 +152,55 @@ export const DEFAULT_VISIBLE_COLUMNS: DirectoryColumnKey[] = [
 
 export function statusLabel(status: string | null | undefined): string {
   const value = (status ?? '').toUpperCase()
-  if (value === 'ACTIVE' || value === 'ACTIVO') return 'Activo'
-  if (value === 'INACTIVE' || value === 'INACTIVO') return 'Inactivo'
-  if (value === 'EVALUATION' || value.includes('EVALU')) return 'En evaluación'
-  if (value === 'BLOCKED' || value === 'BLOQUEADO') return 'Bloqueado'
-  return status || 'Sin estado'
+  if (value === 'ACTIVE' || value === 'ACTIVO')
+  return tx('Activo')
+  if (value === 'INACTIVE' || value === 'INACTIVO')
+  return tx('Inactivo')
+  if (value === 'EVALUATION' || value.includes('EVALU'))
+  return tx('En evaluación')
+  if (value === 'BLOCKED' || value === 'BLOQUEADO')
+  return tx('Bloqueado')
+  return status || tx('Sin estado')
 }
 
 export function statusTone(status: string | null | undefined): 'on' | 'off' | 'warn' {
   const label = statusLabel(status)
-  if (label === 'Activo') return 'on'
-  if (label === 'En evaluación') return 'warn'
+  if (label === 'Activo')
+  return 'on'
+  if (label === 'En evaluación')
+  return 'warn'
   return 'off'
 }
 
 export function serviceStateClass(status: string | null | undefined): string {
   const value = (status ?? '').toLowerCase()
-  if (value.includes('activ') && !value.includes('desactiv')) return 'active'
-  if (value.includes('implement') || value.includes('suspend')) return 'pending'
+  if (value.includes('activ') && !value.includes('desactiv'))
+  return 'active'
+  if (value.includes('implement') || value.includes('suspend'))
+  return 'pending'
   return 'off'
 }
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return 'PR'
+  if (parts.length === 0)
+  return 'PR'
   const first = parts[0] ?? ''
-  if (parts.length === 1) return first.slice(0, 2).toUpperCase()
+  if (parts.length === 1)
+  return first.slice(0, 2).toUpperCase()
   const second = parts[1] ?? ''
   return `${first[0] ?? ''}${second[0] ?? ''}`.toUpperCase()
 }
 
 export function categorizeServiceType(value: string | null | undefined): string {
   const text = (value ?? '').toLowerCase()
-  if (text.includes('satelit')) return 'Internet satelital'
-  if (text.includes('software') || text.includes('plataforma') || text.includes('sdn') || text.includes('contenido')) return 'Software'
-  if (text.includes('transporte')) return 'Transporte'
-  if (text.includes('fibra') || text.includes('conect') || text.includes('tránsito') || text.includes('transito') || text.includes('internet')) return 'Conectividad'
-  return value?.trim() || 'Otro'
+  if (text.includes('satelit'))
+  return tx('Internet satelital')
+  if (text.includes('software') || text.includes('plataforma') || text.includes('sdn') || text.includes('contenido'))
+  return tx('Software')
+  if (text.includes('transporte'))
+  return tx('Transporte')
+  if (text.includes('fibra') || text.includes('conect') || text.includes('tránsito') || text.includes('transito') || text.includes('internet'))
+  return tx('Conectividad')
+  return value?.trim() || tx('Otro')
 }

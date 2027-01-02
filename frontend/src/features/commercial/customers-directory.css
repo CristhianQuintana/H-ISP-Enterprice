@@ -65,6 +65,7 @@
 .hisp-customers .columns-menu.open { display:block; }
 .hisp-customers .columns-menu label { display:flex; gap:8px; padding:6px 5px; color:#586b7b; font-size:10px; }
 .hisp-customers .table-scroll { overflow:auto; }
+.hisp-customers .table-scroll.menu-open { overflow:visible; }
 .hisp-customers .table-scroll.hidden, .hisp-customers .cards-view { display:none; }
 .hisp-customers .cards-view.visible { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:15px; background:#f9fbfc; }
 .hisp-customers table { width:100%; min-width:1220px; border-collapse:separate; border-spacing:0; font-size:10px; }
@@ -84,8 +85,10 @@
 .hisp-customers .badge:before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
 .hisp-customers .dom { background:#edf5fb; color:#2b6f9a; }
 .hisp-customers .corp { background:#f1effb; color:#7160a9; }
-.hisp-customers .active { background:#eaf6f0; color:#197754; }
-.hisp-customers .inactive { background:#f1f3f5; color:#7d8791; }
+.hisp-customers .badge.active { background:#eaf6f0; color:#197754; }
+.hisp-customers .badge.inactive { background:#f1f3f5; color:#7d8791; }
+.hisp-customers .badge.suspended { background:#fff4e5; color:#a66b17; }
+.hisp-customers .notify-result { margin-top:8px; display:grid; gap:4px; font-size:12px; color:#3d5568; }
 .hisp-customers .icon-btn { width:27px; height:27px; border:1px solid #e4ebf0; border-radius:7px; background:#fff; color:#607789; cursor:pointer; }
 .hisp-customers .expand-row td { height:auto; background:#f8fbfd; white-space:normal; }
 .hisp-customers .detail-grid, .hisp-customers .info-grid, .hisp-customers .cc-data { display:grid; gap:12px; }
@@ -165,9 +168,10 @@
 .hisp-customers .bulk-confirm { min-height:38px; padding:8px 14px; }
 .hisp-customers .bulk-confirm:disabled, .hisp-customers .bulk-foot .btn:disabled { opacity:.6; cursor:default; }
 .hisp-customers .toast { position:fixed; z-index:120; right:22px; bottom:22px; max-width:390px; padding:12px 15px; border:1px solid #cfe4da; border-radius:10px; background:#f3faf6; color:#24664d; }
-.hisp-customers .menu { position:absolute; right:0; top:30px; z-index:6; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 20px #19344b18; min-width:140px; }
-.menu-portal { position:fixed; z-index:120; background:#fff; border:1px solid #e4eaf0; border-radius:8px; box-shadow:0 8px 20px #19344b18; min-width:168px; }
-.menu-portal button { display:block; width:100%; text-align:left; border:0; background:#fff; padding:8px 10px; font-size:12px; cursor:pointer; }
+.hisp-customers .actions-cell { overflow:visible; position:relative; z-index:8; }
+.hisp-customers tr:has(.menu) { position:relative; z-index:9; }
+.hisp-customers .menu-anchor { position:relative; display:inline-flex; align-items:center; }
+.hisp-customers .menu { position:absolute; right:calc(100% + 6px); top:0; z-index:40; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 20px #19344b18; min-width:168px; }
 .hisp-customers .menu button { display:block; width:100%; text-align:left; border:0; background:#fff; padding:8px 10px; font-size:11px; cursor:pointer; }
 .hisp-customers .skeleton { height:142px; border-radius:13px; background:linear-gradient(90deg,#eef3f6,#f8fbfc,#eef3f6); background-size:200% 100%; }
 .hisp-customers .error { color:#8d3d48; font-size:12px; }
@@ -206,7 +210,7 @@
   background:#fff; color:#1c3042;
   border-radius:18px;
   box-shadow:0 22px 60px rgba(12,32,48,.22);
-  overflow:hidden;
+  overflow:visible;
 }
 .cx-export-head {
   display:flex; justify-content:space-between; gap:16px;
@@ -245,15 +249,25 @@
 .cx-export-format b { display:block; font-size:13px; color:#1a3346; }
 .cx-export-format small { display:block; margin-top:2px; font-size:11px; color:#718191; }
 .cx-export-filters { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.cx-export-filters label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:700; color:#3d5568; }
+.cx-export-filter { display:flex; flex-direction:column; gap:6px; }
+.cx-export-filter label { font-size:12px; font-weight:700; color:#3d5568; }
 .cx-export-filters select {
   height:38px; border:1px solid #dce5eb; border-radius:8px;
   background:#fff; padding:0 10px; color:#385066; font-weight:500;
+  pointer-events:auto; position:relative; z-index:2;
 }
-.cx-export-filters small { font-size:11px; font-weight:500; color:#7b8b98; }
-.cx-export-cols-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+.cx-export-filter small { font-size:11px; font-weight:500; color:#7b8b98; pointer-events:none; }
+.cx-export-cols-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:10px; }
 .cx-export-cols-head h3 { margin:0; }
-.cx-export-cols-head button { border:0; background:none; color:#0b6c92; font-size:12px; font-weight:700; cursor:pointer; }
+.cx-export-col-actions { display:flex; justify-content:flex-end; align-items:center; gap:14px; margin-left:auto; }
+.cx-export-col-action {
+  display:inline-flex; align-items:center; gap:6px;
+  border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; cursor:pointer;
+}
+.cx-export-col-action.select { border:1px solid #d5e3ea; background:#f7fbfd; color:#0b6c92; }
+.cx-export-col-action.clear { border:1px solid #e4eaf0; background:#fff; color:#5d7384; }
+.cx-export-col-action.select:hover { background:#eef6fa; }
+.cx-export-col-action.clear:hover { background:#f4f7f9; }
 .cx-export-cols {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 14px;
   padding:14px; border:1px solid #e4eaf0; border-radius:12px; background:#fbfcfd;
@@ -284,6 +298,8 @@
 @media (max-width:700px) {
   .cx-export-formats, .cx-export-filters { grid-template-columns:1fr; }
   .cx-export-cols { grid-template-columns:1fr; }
+  .cx-export-cols-head { flex-direction:column; align-items:stretch; }
+  .cx-export-col-actions { width:100%; margin-left:0; }
   .cx-export-foot { flex-direction:column; align-items:stretch; }
   .cx-export-foot > div { flex-direction:column; }
   .cx-export-cancel, .cx-export-submit { width:100%; justify-content:center; }

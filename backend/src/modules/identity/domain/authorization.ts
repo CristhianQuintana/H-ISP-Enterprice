@@ -1,4 +1,4 @@
-import { GENERAL_ADMINISTRATOR_ROLE } from './access-catalog';
+import { GENERAL_ADMINISTRATOR_ROLE, permissionSatisfied } from './access-catalog';
 
 export interface MembershipView {
   companyId: string;
@@ -64,7 +64,15 @@ export function hasPermission(
   permission: string,
   companyId: string | null,
 ): boolean {
-  return permissionsFor(actor, companyId).includes(permission);
+  return permissionSatisfied(permissionsFor(actor, companyId), permission);
+}
+
+export function hasAnyPermission(
+  actor: ActorContext,
+  permissions: readonly string[],
+  companyId: string | null,
+): boolean {
+  return permissions.some((permission) => hasPermission(actor, permission, companyId));
 }
 
 export function canAccessCompany(actor: ActorContext, companyId: string): boolean {

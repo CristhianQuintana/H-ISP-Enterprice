@@ -22,6 +22,21 @@ export class GeocodeAddressDto {
   @MinLength(3)
   @MaxLength(500)
   address!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  district?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  province?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  department?: string;
 }
 
 export class ReverseGeocodeDto {

@@ -12,7 +12,7 @@ export function isMobileAccessStatus(value: string): value is MobileAccessStatus
   return (MOBILE_ACCESS_STATUSES as readonly string[]).includes(value);
 }
 
-/** Estados en los que la cuenta puede autenticarse en H-ISP App. */
+/** Estados en los que la cuenta puede autenticarse en SIGO. */
 export function isUsableMobileStatus(status: string): boolean {
   return status === 'PENDING_BINDING' || status === 'LINKED' || status === 'AUTHORIZED' || status === 'PENDING';
 }
@@ -74,13 +74,13 @@ export async function assertMobileAppAuthorization(
     select: { status: true, companyId: true },
   });
   if (!access || !isUsableMobileStatus(access.status) || access.status === 'PENDING_BINDING' || access.status === 'PENDING') {
-    throw new AppError('FORBIDDEN', 'La autorización de H-ISP App no está activa.', 403);
+    throw new AppError('FORBIDDEN', 'La autorización de SIGO no está activa.', 403);
   }
   if (access.companyId !== companyId || (actor.activeCompanyId && actor.activeCompanyId !== access.companyId)) {
-    throw new AppError('FORBIDDEN', 'La empresa activa no coincide con la empresa autorizada en H-ISP App.', 403);
+    throw new AppError('FORBIDDEN', 'La empresa activa no coincide con la empresa autorizada en SIGO.', 403);
   }
   if (!hasPermission(actor, 'mobile.access', companyId)) {
-    throw new AppError('FORBIDDEN', 'La cuenta no tiene permitido el acceso a H-ISP App.', 403);
+    throw new AppError('FORBIDDEN', 'La cuenta no tiene permitido el acceso a SIGO.', 403);
   }
 }
 

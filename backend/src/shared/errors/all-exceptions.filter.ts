@@ -1,11 +1,9 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { type ArgumentsHost, Catch, type ExceptionFilter } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { StructuredLogger } from '../../platform/logging/structured-logger';
 import { getCorrelationId } from '../kernel/correlation';
 import { sanitizeErrorMessage } from '../kernel/sanitize-error-message';
-import { AppError } from './app-error';
-import { mapException, type ExceptionView } from './map-exception';
+import { mapException, toExceptionView } from './map-exception';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -32,26 +30,4 @@ export class AllExceptionsFilter implements ExceptionFilter {
       },
     });
   }
-}
-
-function toExceptionView(exception: unknown): ExceptionView {
-  if (exception instanceof AppError) {
-    return {
-      type: 'app',
-      statusCode: exception.statusCode,
-      code: exception.code,
-      message: exception.message,
-    };
-  }
-  if (exception instanceof Prisma.PrismaClientKnownRequestError) {
-    return { type: 'prisma', code: exception.code };
-  }
-  if (exception instanceof HttpException) {
-    return {
-      type: 'http',
-      statusCode: exception.getStatus(),
-      response: exception.getResponse(),
-    };
-  }
-  return { type: 'unknown' };
 }

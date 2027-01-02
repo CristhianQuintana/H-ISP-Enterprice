@@ -85,6 +85,7 @@ export interface FlowTemplateCard {
   status: string
   currentVersion: number
   stagesCount: number
+  stages?: string[]
   updatedAt: string
 }
 
@@ -159,17 +160,17 @@ export const RESPONSIBLE_OPTIONS = [
   'Por asignar',
 ]
 
-export const BLOCK_LIBRARY: Array<{ type: BlockType; name: string; hint: string; icon: string; group: string }> = [
-  { type: 'INSTRUCTIONS', name: 'Instrucciones', hint: 'Indicaciones para la etapa', icon: '☰', group: 'Contenido' },
-  { type: 'DESCRIPTION', name: 'Descripción', hint: 'Información u objetivo', icon: 'ⓘ', group: 'Contenido' },
-  { type: 'PERSONNEL', name: 'Asignación de personal', hint: 'Participantes de la etapa', icon: '👤', group: 'Control' },
-  { type: 'DEADLINE', name: 'Plazo', hint: 'Fechas e unidad de cómputo', icon: '⏱', group: 'Control' },
-  { type: 'FORM', name: 'Formulario', hint: 'Preguntas y respuestas', icon: '▣', group: 'Control' },
-  { type: 'CHECKLIST', name: 'Checklist', hint: 'Verificaciones a completar', icon: '☑', group: 'Control' },
-  { type: 'APPROVAL', name: 'Aprobación', hint: 'Personas autorizadas', icon: '✓', group: 'Control' },
-  { type: 'NOTIFICATION', name: 'Notificación', hint: 'Destinatarios al completar', icon: '✉', group: 'Control' },
-  { type: 'OBSERVATIONS', name: 'Observaciones', hint: 'Apartado de notas', icon: '✎', group: 'Control' },
-  { type: 'FILE_UPLOAD', name: 'Subir archivo', hint: 'Requisitos documentales (fase posterior)', icon: '📎', group: 'Fase posterior' },
+export const BLOCK_LIBRARY: Array<{ type: BlockType; name: string; hint: string; icon: string; group: string; tone: string }> = [
+  { type: 'INSTRUCTIONS', name: 'Instrucciones', hint: 'Indicaciones para la etapa', icon: '☰', group: 'Contenido', tone: 'blue' },
+  { type: 'DESCRIPTION', name: 'Descripción', hint: 'Información u objetivo', icon: 'ⓘ', group: 'Contenido', tone: 'cyan' },
+  { type: 'PERSONNEL', name: 'Asignación de personal', hint: 'Participantes de la etapa', icon: '👤', group: 'Control', tone: 'violet' },
+  { type: 'DEADLINE', name: 'Plazo', hint: 'Fechas y unidad de cómputo', icon: '⏱', group: 'Control', tone: 'orange' },
+  { type: 'FORM', name: 'Formulario', hint: 'Preguntas y respuestas', icon: '▣', group: 'Control', tone: 'indigo' },
+  { type: 'CHECKLIST', name: 'Checklist', hint: 'Verificaciones a completar', icon: '☑', group: 'Control', tone: 'green' },
+  { type: 'APPROVAL', name: 'Aprobación', hint: 'Personas autorizadas', icon: '✓', group: 'Control', tone: 'purple' },
+  { type: 'NOTIFICATION', name: 'Notificación', hint: 'Destinatarios al completar', icon: '✉', group: 'Control', tone: 'sky' },
+  { type: 'OBSERVATIONS', name: 'Observaciones', hint: 'Apartado de notas', icon: '✎', group: 'Control', tone: 'rose' },
+  { type: 'FILE_UPLOAD', name: 'Subir archivo', hint: 'Requisitos documentales', icon: '📎', group: 'Fase posterior', tone: 'slate' },
 ]
 
 export const BLOCK_ORDER: BlockType[] = [
@@ -190,9 +191,11 @@ export function newId() {
 }
 
 export function formatDate(value: string | null | undefined) {
-  if (!value) return '—'
+  if (!value)
+  return '—'
   const [y, m, d] = value.slice(0, 10).split('-')
-  if (!y || !m || !d) return value
+  if (!y || !m || !d)
+  return value
   return `${d}/${m}/${y}`
 }
 

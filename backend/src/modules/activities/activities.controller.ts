@@ -88,6 +88,12 @@ export class ActivitiesController {
     return this.activities.previewSegment(actor(request), body);
   }
 
+  @Get('whatsapp-sender')
+  @RequirePermission('notifications.view', 'notifications.manage')
+  whatsappSender(@Req() request: AuthenticatedRequest, @Query('companyId') companyId: string) {
+    return this.activities.whatsappSender(actor(request), companyId);
+  }
+
   @Get('modules/:module/records')
   @RequirePermission('notifications.view')
   moduleRecords(

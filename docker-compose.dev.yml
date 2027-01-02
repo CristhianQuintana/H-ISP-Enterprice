@@ -6,3 +6,25 @@ services:
   redis:
     ports:
       - "127.0.0.1:6380:6379"
+
+  whatsapp-service:
+    build:
+      context: ./whatsapp-service
+    image: hisp-whatsapp:local
+    environment:
+      NODE_ENV: development
+      PORT: "3010"
+      HOST: 0.0.0.0
+      SERVICE_AUTH_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
+      LOG_LEVEL: info
+      SESSION_STORAGE_PATH: /app/storage
+      MAX_SESSIONS: "4"
+      NESTJS_EVENTS_URL: http://api:3000/api/v1/internal/whatsapp/events
+      NESTJS_EVENTS_TOKEN: ${WHATSAPP_SERVICE_TOKEN:-}
+    ports:
+      - "127.0.0.1:3010:3010"
+    volumes:
+      - ./whatsapp-service/storage:/app/storage
+    networks:
+      - internal
+    restart: unless-stopped

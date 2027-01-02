@@ -139,12 +139,18 @@
 .user-register-modal .load-error { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .user-register-modal .load-error .alert { margin: 0; }
 
-.user-register-modal .module-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.user-register-modal .module-list { padding: 12px 12px 28px; display: flex; flex-direction: column; gap: 10px; }
 .user-register-modal .module { margin: 0; }
 .user-register-modal .module-head { justify-content: space-between; flex-wrap: wrap; }
 .user-register-modal .module-toggle { display: flex; align-items: center; gap: 9px; cursor: pointer; min-width: 0; }
 .user-register-modal .module-head strong { font-size: 12px; }
 .user-register-modal .module-count { font-size: 10px; color: #687d88; }
+.user-register-modal .perm-counts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.user-register-modal .module-meta { display: flex; align-items: center; gap: 10px; }
+.user-register-modal .module-fold { border: 0; background: transparent; color: #176687; font-size: 11px; font-weight: 750; cursor: pointer; }
+.user-register-modal .module-section { border-top: 1px solid #edf1f3; }
+.user-register-modal .section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px 0; }
+.user-register-modal .section-head strong { font-size: 11px; color: #1d5f7a; }
 .user-register-modal .module-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .user-register-modal .perm { display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 9px 10px; border: 1px solid #e5ecef; border-radius: 8px; background: #fff; color: #405b69; font-size: 11px; line-height: 1.4; cursor: pointer; }
 .user-register-modal .perm:hover { border-color: #8dbdcc; }

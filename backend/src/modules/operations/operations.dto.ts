@@ -151,6 +151,34 @@ export class RegisterTaskDto {
   @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => TaskEvidenceRequirementDto) evidenceRequirements?: TaskEvidenceRequirementDto[];
 }
 
+export class UpdateTaskDto {
+  @IsString() @Length(1, 200) title!: string;
+  @IsIn([
+    'INSTALLATION',
+    'PREVENTIVE_MAINTENANCE',
+    'CORRECTIVE_MAINTENANCE',
+    'INCIDENT',
+    'INSPECTION',
+    'ADMINISTRATIVE',
+    'OTHER',
+  ])
+  taskType!: string;
+  @IsString() @Length(1, 8000) description!: string;
+  @IsOptional() @IsString() @MaxLength(4000) expectedResult?: string;
+  @IsOptional() @IsString() @MaxLength(4000) internalNotes?: string;
+  @IsOptional() @IsUUID() customerId?: string | null;
+  @IsOptional() @IsUUID() workOrderId?: string | null;
+  @IsOptional() @IsUUID() predecessorTaskId?: string | null;
+  @IsOptional() @IsIn(['URGENT', 'HIGH', 'NORMAL', 'LOW']) priority?: string;
+  @IsOptional() @IsString() @MaxLength(40) status?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100) progress?: number;
+  @IsString() @MaxLength(40) scheduledAt!: string;
+  @IsString() @MaxLength(40) dueAt!: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => TaskAssigneeDto) assignees?: TaskAssigneeDto[];
+  @IsOptional() @ValidateNested() @Type(() => TaskChecklistDto) checklist?: TaskChecklistDto;
+  @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => TaskEvidenceRequirementDto) evidenceRequirements?: TaskEvidenceRequirementDto[];
+}
+
 export class TaskStatusDto {
   @IsString() @Length(1, 40) status!: string;
   @IsOptional() @IsString() @MaxLength(2000) observation?: string;

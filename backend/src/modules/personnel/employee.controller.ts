@@ -69,7 +69,7 @@ export class EmployeeController {
   }
 
   @Delete(':id')
-  @RequirePermission('employees.manage')
+  @RequirePermission('employees.delete')
   deactivate(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.employees.deactivate(actor(request), id, meta(request));
   }

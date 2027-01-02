@@ -183,13 +183,13 @@ export class MobileAccessController {
   }
 
   @Post('mobile/accesses')
-  @RequirePermission('users.mobile.view')
+  @RequirePermission('users.mobile.manage')
   createAccess(@Body() body: UpsertMobileAccessDto, @Req() request: AuthenticatedRequest) {
     return this.mobile.createAccess(actor(request), body, meta(request));
   }
 
   @Patch('mobile/accesses/:id')
-  @RequirePermission('users.mobile.view')
+  @RequirePermission('users.mobile.manage')
   updateAccess(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: PatchMobileAccessDto,
@@ -199,9 +199,15 @@ export class MobileAccessController {
   }
 
   @Post('mobile/accesses/:id/unlink')
-  @RequirePermission('users.mobile.view')
+  @RequirePermission('users.mobile.manage')
   unlink(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.mobile.unlinkDevice(actor(request), id, meta(request));
+  }
+
+  @Delete('mobile/accesses/:id')
+  @RequirePermission('users.mobile.delete')
+  deleteAccess(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.mobile.deleteAccess(actor(request), id, meta(request));
   }
 
   @Get('mobile/devices')

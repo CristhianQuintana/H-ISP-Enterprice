@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 
 export class CustomerDto {
@@ -73,13 +73,16 @@ export class ServiceDto {
   @IsOptional() @IsString() @MaxLength(20) capacityUnit?: string;
   @IsOptional() @IsString() @MaxLength(80) planName?: string;
   @IsOptional() @IsUUID() planId?: string;
+  @IsOptional() @IsIn(['MONTHLY', 'WEEKLY', 'YEARLY', 'ONE_TIME', '']) billingPeriod?: string;
   @IsOptional() @IsString() @MaxLength(120) nodeName?: string;
   @IsOptional() @IsUUID() nodeId?: string;
   @IsOptional() @IsString() @MaxLength(80) distributionBox?: string;
   @IsOptional() @IsString() @MaxLength(120) agreement?: string;
   @IsOptional() @IsIn(['PEN', 'USD', '']) currency?: string;
-  @IsOptional() @IsString() @MaxLength(16) installationPrice?: string;
-  @IsOptional() @IsString() @MaxLength(16) rentPrice?: string;
+  @IsOptional() @Transform(({ value }) => typeof value === 'string' ? value.trim().replace(',', '.') : value)
+  @IsString() @MaxLength(16) installationPrice?: string;
+  @IsOptional() @Transform(({ value }) => typeof value === 'string' ? value.trim().replace(',', '.') : value)
+  @IsString() @MaxLength(16) rentPrice?: string;
   @IsOptional() @IsString() @MaxLength(40) contractDocumentType?: string;
   @IsOptional() @IsString() @MaxLength(60) contractNumber?: string;
   @IsOptional() @IsString() @MaxLength(10) contractDate?: string;
@@ -110,6 +113,10 @@ export class ServiceDto {
   @IsOptional() @IsString() @MaxLength(60) remittanceReference?: string;
   @IsOptional() @IsString() @MaxLength(60) recordReference?: string;
   @IsOptional() @IsString() @MaxLength(2000) observations?: string;
+  @IsOptional() @IsIn(['CATALOG', 'CUSTOM']) catalogOrigin?: 'CATALOG' | 'CUSTOM';
+  @IsOptional() @IsString() @MaxLength(2000) customDescription?: string;
+  @IsOptional() @IsIn(['AUTOMATIC', 'CUSTOM']) billingDateMode?: 'AUTOMATIC' | 'CUSTOM';
+  @IsOptional() @IsString() @MaxLength(10) billingDate?: string;
 }
 
 export class ServiceEquipmentDto {
@@ -132,7 +139,7 @@ export class SupplierDto {
   @IsOptional() @IsString() @MaxLength(40) code?: string;
   @IsString() @Length(1, 200) legalName!: string;
   @IsOptional() @IsString() @MaxLength(200) tradeName?: string;
-  @IsOptional() @IsString() @MaxLength(11) taxId?: string;
+  @IsOptional() @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? undefined : value)) @IsString() @Matches(/^\d{11}$/, { message: 'El RUC debe tener exactamente 11 dígitos.' }) taxId?: string;
   @IsOptional() @IsString() @MaxLength(40) personType?: string;
   @IsOptional() @IsString() @MaxLength(2) countryCode?: string;
   @IsOptional() @IsEmail() @MaxLength(254) email?: string;
@@ -143,7 +150,7 @@ export class SupplierDto {
   @IsOptional() @IsIn(['ACTIVE', 'INACTIVE', 'EVALUATION', 'BLOCKED']) status?: 'ACTIVE' | 'INACTIVE' | 'EVALUATION' | 'BLOCKED';
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsString() @MaxLength(40) billingFrequency?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dueDay?: number;
+  @IsOptional() @Transform(({ value }) => (value === '' || value === null || value === undefined ? undefined : Number(value))) @IsInt() @Min(1) @Max(31) dueDay?: number | null;
   @IsOptional() @IsEmail() @MaxLength(254) invoiceEmail?: string;
   @IsOptional() @IsString() @MaxLength(120) paymentReference?: string;
   @IsOptional() @IsString() @MaxLength(2000) supportHours?: string;
@@ -183,7 +190,11 @@ export class SupplierServiceDto {
 }
 
 export class DocumentLookupDto {
-  @IsString() number!: string;
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(8, 11)
+  @Matches(/^\d+$/, { message: 'El número de documento solo admite dígitos.' })
+  number!: string;
 }
 
 export class SupplierContactDto {
@@ -228,8 +239,8 @@ export class CustomerExportDto {
   @IsIn(['all', 'domestic', 'corporate'])
   clientType!: 'all' | 'domestic' | 'corporate';
 
-  @IsIn(['all', 'active', 'inactive'])
-  status!: 'all' | 'active' | 'inactive';
+  @IsIn(['all', 'active', 'inactive', 'suspended'])
+  status!: 'all' | 'active' | 'inactive' | 'suspended';
 
   @IsArray()
   @ArrayMinSize(1)
@@ -281,25 +292,49 @@ export class SaveCustomerEditDto extends CustomerDto {
   @ValidateNested({ each: true })
   @Type(() => ServiceDto)
   newServices?: ServiceDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('4', { each: true })
+  removedServiceIds?: string[];
 }
 
 export class CustomerBulkDto {
-  @IsIn(['status', 'deactivate'])
-  action!: 'status' | 'deactivate';
+  @IsIn(['status'])
+  action!: 'status';
 
   @IsUUID('4', { each: true })
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
   ids!: string[];
 
-  @IsOptional()
   @IsIn(['ACTIVE', 'INACTIVE', 'SUSPENDED'])
-  status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  status!: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
   reason?: string;
+}
+
+export class CustomerNotifyDto {
+  @IsUUID('4', { each: true })
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  ids!: string[];
+
+  @IsString()
+  @MaxLength(1000)
+  message!: string;
+
+  @IsUUID()
+  whatsappSessionId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  idempotencyKey?: string;
 }
 
 export class NodeRentalDto {
@@ -336,6 +371,7 @@ export class CompanyServiceRecordDto {
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) issueDate?: string;
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) dueDate?: string;
   @IsOptional() @IsString() @MaxLength(80) period?: string;
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().replace(',', '.') : value)
   @IsString() @MaxLength(16) @Matches(/^\d+(\.\d{1,2})?$/, { message: 'Ingresa un importe válido.' }) amount!: string;
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) paymentDate?: string;
   @IsOptional() @IsIn(['', ...PAYMENT_METHODS]) paymentMethod?: string;
@@ -350,7 +386,8 @@ export class CompanyServiceRecordUpdateDto {
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) issueDate?: string;
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) dueDate?: string;
   @IsOptional() @IsString() @MaxLength(80) period?: string;
-  @IsOptional() @IsString() @MaxLength(16) @Matches(/^\d+(\.\d{1,2})?$/, { message: 'Ingresa un importe válido.' }) amount?: string;
+  @IsOptional() @Transform(({ value }) => typeof value === 'string' ? value.trim().replace(',', '.') : value)
+  @IsString() @MaxLength(16) @Matches(/^\d+(\.\d{1,2})?$/, { message: 'Ingresa un importe válido.' }) amount?: string;
   @IsOptional() @IsString() @MaxLength(10) @Matches(/^$|^\d{4}-\d{2}-\d{2}$/) paymentDate?: string;
   @IsOptional() @IsIn(['', ...PAYMENT_METHODS]) paymentMethod?: string;
   @IsOptional() @IsString() @MaxLength(2000) observations?: string;

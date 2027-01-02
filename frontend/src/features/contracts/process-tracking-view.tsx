@@ -4,7 +4,9 @@ import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { formatDate } from './types.ts'
 import { ProcessFlowPicker, type ProcessFlow as FlowHit } from './process-flow-picker.tsx'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
 import './process-tracking.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 interface CompanyOption {
   companyId: string
@@ -132,13 +134,15 @@ const EMPTY_FORM = {
 }
 
 function shown(value: string | null | undefined) {
-  return value?.trim() ? value : 'No registrado'
+  return value?.trim() ? value : tx('No registrado')
 }
 
 function dateTime(value: string | null | undefined) {
-  if (!value) return 'No registrado'
+  if (!value)
+  return tx('No registrado')
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return formatDate(value)
+  if (Number.isNaN(date.getTime()))
+  return formatDate(value)
   return date.toLocaleString('es-PE')
 }
 
@@ -167,6 +171,7 @@ export function ProcessTrackingView({
   const [detailLoading, setDetailLoading] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
+  const { ask, dialog } = useConfirmDialog()
   const scrollTop = useRef(0)
   const navigate = useNavigate()
 
@@ -200,14 +205,15 @@ export function ProcessTrackingView({
         setFlows(body.flows ?? [])
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudieron cargar los procesos contractuales.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudieron cargar los procesos contractuales.'))
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    void reload()
+    void
+  reload()
   }, [queryString])
 
   useEffect(() => {
@@ -216,9 +222,10 @@ export function ProcessTrackingView({
       return
     }
     setDetailLoading(true)
-    void apiClient.getJson(`/api/v1/contractual-processes/${detailId}`)
+    void
+  apiClient.getJson(`/api/v1/contractual-processes/${detailId}`)
       .then((body) => setDetail(body as ProcessDetail))
-      .catch((caught) => setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar el detalle del proceso.'))
+      .catch((caught) => setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el detalle del proceso.')))
       .finally(() => setDetailLoading(false))
   }, [detailId])
 
@@ -253,6 +260,18 @@ export function ProcessTrackingView({
     window.setTimeout(() => window.scrollTo({ top: scrollTop.current }), 0)
   }
 
+  async function removeProcess() {
+    if (!detail) return
+    if (!(await ask({ title: tx('Eliminar proceso'), body: tx('El expediente dejará de mostrarse en el seguimiento. El historial se conservará.'), record: `${detail.code} · ${detail.counterpartyName}`, confirmLabel: tx('Eliminar'), tone: 'danger' }))) return
+    try {
+      await apiClient.deleteJson(`/api/v1/contractual-processes/${detail.id}`)
+      closeDetail()
+      await reload()
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo eliminar el proceso.'))
+    }
+  }
+
   function openFollowUp(process: { id: string; code: string }) {
     closeDetail()
     navigate(`/modulos/contratos/procesos/${process.id}/expediente`)
@@ -265,54 +284,55 @@ export function ProcessTrackingView({
     <div className="trk-page" ref={listRef}>
       <div className="ctr-heading">
         <div className="ctr-heading-main">
-          <div className="ctr-eyebrow">GESTIÓN CONTRACTUAL</div>
-          <h1>Contratos</h1>
-          <p>Administra los contratos formalizados, los procesos previos y los flujos de trabajo contractuales.</p>
+          <div className="ctr-eyebrow">{tx('GESTIÓN CONTRACTUAL')}</div>
+          <h1>{tx('Contratos')}</h1>
+          <p>{tx('Administra los contratos formalizados, los procesos previos y los flujos de trabajo contractuales.')}</p>
           {tabs}
         </div>
       </div>
 
       <div className="trk-subhead">
         <div>
-          <h2>Procesos contractuales</h2>
-          <p>Gestiona negociaciones y trámites precontractuales. Al completar el flujo, el proceso podrá convertirse en un contrato formal.</p>
+          <h2>{tx('Procesos contractuales')}</h2>
+          <p>{tx('Gestiona negociaciones y trámites precontractuales. Al completar el flujo, el proceso podrá convertirse en un contrato formal.')}</p>
         </div>
         {canManage ? (
-          <button type="button" className="ctr-btn primary" onClick={() => setFormOpen(true)}>＋ Nuevo proceso contractual</button>
+          <button type="button" className="ctr-btn primary" onClick={() => setFormOpen(true)}>{tx('＋ Nuevo proceso contractual')}</button>
         ) : null}
       </div>
 
       <section className="trk-kpis">
-        <article className="trk-kpi"><label>Procesos activos</label><strong>{kpis.active}</strong><small>En seguimiento actualmente</small><i>◷</i></article>
-        <article className="trk-kpi"><label>Esperando acción</label><strong>{kpis.waitingAction}</strong><small>Requieren intervención del responsable</small><i>!</i></article>
-        <article className="trk-kpi"><label>Con retraso</label><strong>{kpis.delayed}</strong><small>Fuera del plazo de su etapa</small><i>↗</i></article>
-        <article className="trk-kpi"><label>Listos para formalizar</label><strong>{kpis.readyToFormalize}</strong><small>Flujo completado, falta registrar contrato</small><i>✓</i></article>
+        <article className="trk-kpi"><label>{tx('Procesos activos')}</label><strong>{kpis.active}</strong><small>{tx('En seguimiento actualmente')}</small><i>◷</i></article>
+        <article className="trk-kpi"><label>{tx('Esperando acción')}</label><strong>{kpis.waitingAction}</strong><small>{tx('Requieren intervención del responsable')}</small><i>!</i></article>
+        <article className="trk-kpi"><label>{tx('Con retraso')}</label><strong>{kpis.delayed}</strong><small>{tx('Fuera del plazo de su etapa')}</small><i>↗</i></article>
+        <article className="trk-kpi"><label>{tx('Listos para formalizar')}</label><strong>{kpis.readyToFormalize}</strong><small>{tx('Flujo completado, falta registrar contrato')}</small><i>✓</i></article>
       </section>
 
       <section className="trk-filters">
         <div className="trk-search">
           <span>⌕</span>
-          <input className="trk-control" value={q} onChange={(event) => { setQ(event.target.value); setPage(1) }} placeholder="Buscar por código, contraparte o RUC/DNI..." />
+          <input className="trk-control" value={q} onChange={(event) => { setQ(event.target.value); setPage(1) }} placeholder={tx('Buscar por código, contraparte o RUC/DNI...')} />
         </div>
         <select className="trk-control" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
-          <option value="">Todos</option>
-          <option value="IN_PROGRESS">En proceso</option>
-          <option value="PENDING_ACTION">Pendiente de acción</option>
-          <option value="DELAYED">Con retraso</option>
-          <option value="READY_TO_FORMALIZE">Listo para formalizar</option>
+          <option value="">{tx('Todos')}</option>
+          <option value="IN_PROGRESS">{tx('En proceso')}</option>
+          <option value="PENDING_ACTION">{tx('Pendiente de acción')}</option>
+          <option value="DELAYED">{tx('Con retraso')}</option>
+          <option value="READY_TO_FORMALIZE">{tx('Listo para formalizar')}</option>
         </select>
         <select className="trk-control" value={flowId} onChange={(event) => { setFlowId(event.target.value); setPage(1) }}>
-          <option value="">Todos los flujos</option>
+          <option value="">{tx('Todos los flujos')}</option>
           {flows.map((flow) => <option key={flow.id} value={flow.id}>{flow.name}</option>)}
         </select>
-        <button type="button" className="ctr-btn trk-clear" onClick={clearFilters}>Limpiar filtros</button>
+        <button type="button" className="ctr-btn trk-clear" onClick={clearFilters}>{tx('Limpiar filtros')}</button>
       </section>
 
       {error ? (
         <div className="trk-error">
-          <strong>No se pudieron consultar los procesos</strong>
+          <strong>{tx('No se pudieron consultar los procesos')}</strong>
           <p>{error}</p>
-          <button type="button" className="ctr-btn" onClick={() => void reload()}>Reintentar</button>
+          <button type="button" className="ctr-btn" onClick={() => void
+  reload()}>{tx('Reintentar')}</button>
         </div>
       ) : null}
 
@@ -320,14 +340,14 @@ export function ProcessTrackingView({
         <div className="trk-cards">{[1, 2, 3, 4].map((item) => <div className="trk-skel" key={item} />)}</div>
       ) : noneRegistered ? (
         <div className="trk-empty">
-          <strong>No hay procesos contractuales registrados</strong>
-          <p>Cree el primer proceso precontractual para iniciar el seguimiento.</p>
-          {canManage ? <button type="button" className="ctr-btn primary" onClick={() => setFormOpen(true)}>Crear primer proceso</button> : null}
+          <strong>{tx('No hay procesos contractuales registrados')}</strong>
+          <p>{tx('Cree el primer proceso precontractual para iniciar el seguimiento.')}</p>
+          {canManage ? <button type="button" className="ctr-btn primary" onClick={() => setFormOpen(true)}>{tx('Crear primer proceso')}</button> : null}
         </div>
       ) : filteredEmpty ? (
         <div className="trk-empty">
-          <strong>No se encontraron procesos contractuales con los filtros aplicados</strong>
-          <button type="button" className="ctr-btn" onClick={clearFilters}>Limpiar filtros</button>
+          <strong>{tx('No se encontraron procesos contractuales con los filtros aplicados')}</strong>
+          <button type="button" className="ctr-btn" onClick={clearFilters}>{tx('Limpiar filtros')}</button>
         </div>
       ) : (
         <section className="trk-cards">
@@ -335,33 +355,33 @@ export function ProcessTrackingView({
             <article className="trk-card" key={row.id}>
               <div className="trk-top">
                 <div>
-                  <div className="trk-code">PROCESO {row.code}</div>
+                  <div className="trk-code">{'PROCESO'} {row.code}</div>
                   <div className="trk-title">{row.counterpartyName}</div>
                   <div className="trk-sub">{row.documentNumber} · {row.counterpartyTypeLabel}</div>
                 </div>
                 <span className={`trk-pill ${row.visualStatus}`}>{row.visualStatusLabel}</span>
               </div>
               <div className="trk-flow">
-                <div><label>FLUJO VINCULADO</label><b>{row.flow.name}</b></div>
-                <span>{row.flow.stagesCount} etapas configuradas</span>
+                <div><label>{tx('FLUJO VINCULADO')}</label><b>{row.flow.name}</b></div>
+                <span>{row.flow.stagesCount} {'etapas configuradas'}</span>
               </div>
               <div className="trk-stage">
                 <div className="trk-stage-line">
-                  <b>Etapa actual: {row.currentStageName}</b>
+                  <b>{tx('Etapa actual:')} {row.currentStageName}</b>
                   <span>{row.currentStageNumber} de {row.stagesTotal} · {row.progressPercent}%</span>
                 </div>
                 <div className="trk-bar"><i style={{ width: `${row.progressPercent}%` }} /></div>
               </div>
               <div className="trk-meta">
-                <div><label>Responsable actual</label><b>{row.currentOwner || 'Por asignar'}</b></div>
-                <div><label>Próximo vencimiento</label><b>{row.nextDueAt ? formatDate(row.nextDueAt) : 'No registrado'}</b></div>
-                <div><label>Inicio del proceso</label><b>{formatDate(row.startDate)}</b></div>
+                <div><label>{tx('Responsable actual')}</label><b>{row.currentOwner || tx('Por asignar')}</b></div>
+                <div><label>{tx('Próximo vencimiento')}</label><b>{row.nextDueAt ? formatDate(row.nextDueAt) : tx('No registrado')}</b></div>
+                <div><label>{tx('Inicio del proceso')}</label><b>{formatDate(row.startDate)}</b></div>
               </div>
               <div className="trk-bottom">
-                <span className="trk-next">{row.nextAction ? <>Próxima acción: <b>{row.nextAction}</b></> : 'Sin acción pendiente'}</span>
+                <span className="trk-next">{row.nextAction ? <>{tx('Próxima acción:')} <b>{row.nextAction}</b></> : tx('Sin acción pendiente')}</span>
                 <div className="trk-actions">
-                  <button type="button" className="ctr-btn" onClick={() => openDetail(row.id)}>ⓘ Detalle</button>
-                  <button type="button" className="ctr-btn primary" onClick={() => openFollowUp(row)}>↗ Seguimiento</button>
+                  <button type="button" className="ctr-btn" onClick={() => openDetail(row.id)}>{tx('ⓘ Detalle')}</button>
+                  <button type="button" className="ctr-btn primary" onClick={() => openFollowUp(row)}>{tx('↗ Seguimiento')}</button>
                 </div>
               </div>
             </article>
@@ -371,10 +391,10 @@ export function ProcessTrackingView({
 
       {!loading && rows.length > 0 ? (
         <div className="trk-pager">
-          <span>{total} procesos · página {page} de {totalPages}</span>
+          <span>{total} {tx('procesos · página')} {page} de {totalPages}</span>
           <div className="trk-actions">
-            <button type="button" className="ctr-btn" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</button>
-            <button type="button" className="ctr-btn" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Siguiente</button>
+            <button type="button" className="ctr-btn" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>{tx('Anterior')}</button>
+            <button type="button" className="ctr-btn" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>{tx('Siguiente')}</button>
           </div>
         </div>
       ) : null}
@@ -384,100 +404,100 @@ export function ProcessTrackingView({
           <aside className="trk-drawer" role="dialog" aria-modal="true" aria-labelledby="trk-detail-title" onClick={(event) => event.stopPropagation()}>
             <div className="trk-drawer-head">
               <div>
-                <div className="ctr-eyebrow">DETALLE DEL PROCESO PRECONTRACTUAL</div>
-                <h2 id="trk-detail-title">{detail ? `${detail.code} · ${detail.counterpartyName}` : 'Cargando expediente…'}</h2>
-                <p>{detail ? `${detail.documentNumber} · ${detail.counterpartyTypeLabel}` : 'Consultando el proceso seleccionado.'}</p>
+                <div className="ctr-eyebrow">{tx('DETALLE DEL PROCESO PRECONTRACTUAL')}</div>
+                <h2 id="trk-detail-title">{detail ? `${detail.code} · ${detail.counterpartyName}` : tx('Cargando expediente…')}</h2>
+                <p>{detail ? `${detail.documentNumber} · ${detail.counterpartyTypeLabel}` : tx('Consultando el proceso seleccionado.')}</p>
                 {detail ? <span className={`trk-pill ${detail.visualStatus}`}>{detail.visualStatusLabel}</span> : null}
               </div>
-              <button type="button" className="ctr-btn" onClick={closeDetail} aria-label="Cerrar detalle">×</button>
+              <button type="button" className="ctr-btn" onClick={closeDetail} aria-label={tx('Cerrar detalle')}>×</button>
             </div>
             <div className="trk-drawer-body">
-              {detailLoading || !detail ? <p>Cargando detalle…</p> : (
+              {detailLoading || !detail ? <p>{tx('Cargando detalle…')}</p> : (
                 <>
                   <section className="trk-section">
-                    <h3>Información general del proceso</h3>
+                    <h3>{tx('Información general del proceso')}</h3>
                     <div className="trk-grid">
-                      <Field label="Código del proceso" value={detail.general.code} />
-                      <Field label="Estado precontractual" value={detail.general.visualStatusLabel} />
-                      <Field label="Empresa de COTAS responsable" value={detail.general.companyName} />
-                      <Field label="Contraparte" value={detail.general.counterpartyName} />
-                      <Field label="Tipo de contraparte" value={detail.general.counterpartyTypeLabel} />
-                      <Field label="RUC/DNI" value={detail.general.documentNumber} />
-                      <Field label="Representante o contacto" value={shown(detail.general.contactName)} />
-                      <Field label="Correo de contacto" value={shown(detail.general.contactEmail)} />
-                      <Field label="Teléfono de contacto" value={shown(detail.general.contactPhone)} />
-                      <Field label="Objeto o motivo del proceso" value={detail.general.objectDescription} />
-                      <Field label="Descripción u observaciones iniciales" value={shown(detail.general.initialNotes)} />
-                      <Field label="Prioridad" value={detail.general.priorityLabel} />
-                      <Field label="Usuario que registró el proceso" value={shown(detail.general.createdByName)} />
-                      <Field label="Fecha y hora de creación" value={dateTime(detail.general.createdAt)} />
+                      <Field label={tx('Código del proceso')} value={detail.general.code} />
+                      <Field label={tx('Estado precontractual')} value={detail.general.visualStatusLabel} />
+                      <Field label={tx('Empresa de COTAS responsable')} value={detail.general.companyName} />
+                      <Field label={tx('Contraparte')} value={detail.general.counterpartyName} />
+                      <Field label={tx('Tipo de contraparte')} value={detail.general.counterpartyTypeLabel} />
+                      <Field label={'RUC/DNI'} value={detail.general.documentNumber} />
+                      <Field label={tx('Representante o contacto')} value={shown(detail.general.contactName)} />
+                      <Field label={tx('Correo de contacto')} value={shown(detail.general.contactEmail)} />
+                      <Field label={tx('Teléfono de contacto')} value={shown(detail.general.contactPhone)} />
+                      <Field label={tx('Objeto o motivo del proceso')} value={detail.general.objectDescription} />
+                      <Field label={tx('Descripción u observaciones iniciales')} value={shown(detail.general.initialNotes)} />
+                      <Field label={tx('Prioridad')} value={detail.general.priorityLabel} />
+                      <Field label={tx('Usuario que registró el proceso')} value={shown(detail.general.createdByName)} />
+                      <Field label={tx('Fecha y hora de creación')} value={dateTime(detail.general.createdAt)} />
                     </div>
                   </section>
                   <section className="trk-section">
-                    <h3>Flujo contractual vinculado</h3>
+                    <h3>{tx('Flujo contractual vinculado')}</h3>
                     <div className="trk-grid">
-                      <Field label="Nombre del flujo" value={detail.flow.name} />
-                      <Field label="Código del flujo" value={shown(detail.flow.code)} />
-                      <Field label="Versión vinculada" value={`v${detail.flow.versionNumber}`} />
-                      <Field label="Estado al vincular" value={detail.flow.statusAtLink} />
-                      <Field label="Fecha de vinculación" value={dateTime(detail.flow.linkedAt)} />
-                      <Field label="Cantidad total de etapas" value={String(detail.flow.stagesTotal)} />
-                      <Field label="Bloques configurados" value={String(detail.flow.blocksCount)} />
-                      <Field label="Etapas completadas" value={String(detail.flow.completed)} />
-                      <Field label="Etapas pendientes" value={String(detail.flow.pending)} />
-                      <Field label="Etapas en curso" value={String(detail.flow.inProgress)} />
+                      <Field label={tx('Nombre del flujo')} value={detail.flow.name} />
+                      <Field label={tx('Código del flujo')} value={shown(detail.flow.code)} />
+                      <Field label={tx('Versión vinculada')} value={`v${detail.flow.versionNumber}`} />
+                      <Field label={tx('Estado al vincular')} value={detail.flow.statusAtLink} />
+                      <Field label={tx('Fecha de vinculación')} value={dateTime(detail.flow.linkedAt)} />
+                      <Field label={tx('Cantidad total de etapas')} value={String(detail.flow.stagesTotal)} />
+                      <Field label={tx('Bloques configurados')} value={String(detail.flow.blocksCount)} />
+                      <Field label={tx('Etapas completadas')} value={String(detail.flow.completed)} />
+                      <Field label={tx('Etapas pendientes')} value={String(detail.flow.pending)} />
+                      <Field label={tx('Etapas en curso')} value={String(detail.flow.inProgress)} />
                     </div>
                   </section>
                   <section className="trk-section">
-                    <h3>Avance general</h3>
+                    <h3>{tx('Avance general')}</h3>
                     <div className="trk-grid">
-                      <Field label="Etapa actual" value={detail.progress.currentStageName} />
-                      <Field label="Número de etapa" value={`${detail.progress.currentStageNumber} de ${detail.progress.stagesTotal}`} />
-                      <Field label="Porcentaje de avance" value={`${detail.progress.percent}%`} />
-                      <Field label="Fecha de inicio" value={formatDate(detail.progress.startDate)} />
-                      <Field label="Vencimiento de la etapa actual" value={detail.progress.currentDueAt ? formatDate(detail.progress.currentDueAt) : 'No registrado'} />
-                      <Field label="Días restantes o de retraso" value={detail.progress.remainingLabel} />
-                      <Field label="Responsable actual" value={detail.progress.currentOwner || 'Por asignar'} />
-                      <Field label="Próxima acción pendiente" value={shown(detail.progress.nextAction)} />
+                      <Field label={tx('Etapa actual')} value={detail.progress.currentStageName} />
+                      <Field label={tx('Número de etapa')} value={`${detail.progress.currentStageNumber} de ${detail.progress.stagesTotal}`} />
+                      <Field label={tx('Porcentaje de avance')} value={`${detail.progress.percent}%`} />
+                      <Field label={tx('Fecha de inicio')} value={formatDate(detail.progress.startDate)} />
+                      <Field label={tx('Vencimiento de la etapa actual')} value={detail.progress.currentDueAt ? formatDate(detail.progress.currentDueAt) : tx('No registrado')} />
+                      <Field label={tx('Días restantes o de retraso')} value={detail.progress.remainingLabel} />
+                      <Field label={tx('Responsable actual')} value={detail.progress.currentOwner || tx('Por asignar')} />
+                      <Field label={tx('Próxima acción pendiente')} value={shown(detail.progress.nextAction)} />
                     </div>
                     <div className="trk-bar" style={{ marginTop: 12 }}><i style={{ width: `${detail.progress.percent}%` }} /></div>
                   </section>
                   <section className="trk-section">
-                    <h3>Etapas del flujo</h3>
-                    {detail.stages.length === 0 ? <p className="trk-hint">Este proceso aún no tiene etapas iniciadas.</p> : detail.stages.map((stage) => (
+                    <h3>{tx('Etapas del flujo')}</h3>
+                    {detail.stages.length === 0 ? <p className="trk-hint">{tx('Este proceso aún no tiene etapas iniciadas.')}</p> : detail.stages.map((stage) => (
                       <div className={`trk-stage-item ${stage.current ? 'current' : ''} ${stage.status === 'COMPLETED' ? 'done' : ''}`} key={stage.id}>
                         <div className="trk-num">{stage.sequence}</div>
                         <div>
                           <b>{stage.sequence}. {stage.name}</b>
-                          <small>{stage.owners} · Inicio {stage.startedAt ? formatDate(stage.startedAt) : 'No registrado'} · Límite {stage.dueAt ? formatDate(stage.dueAt) : 'No registrado'}{stage.completedAt ? ` · Fin ${formatDate(stage.completedAt)}` : ''}</small>
+                          <small>{stage.owners} {tx('· Inicio')} {stage.startedAt ? formatDate(stage.startedAt) : tx('No registrado')} {tx('· Límite')} {stage.dueAt ? formatDate(stage.dueAt) : tx('No registrado')}{stage.completedAt ? tx(' · Fin {v0}', { v0: formatDate(stage.completedAt) }) : ''}</small>
                         </div>
                         <span>{stage.statusLabel}</span>
                       </div>
                     ))}
                   </section>
                   <section className="trk-section">
-                    <h3>Responsables</h3>
+                    <h3>{tx('Responsables')}</h3>
                     <div className="trk-grid">
-                      <Field label="Responsables iniciales" value={detail.owners.initial.map((item) => item.name).join(', ') || 'No registrado'} />
-                      <Field label="Responsable actual" value={detail.owners.current.map((item) => item.name).join(', ') || 'Por asignar'} />
-                      <Field label="Participantes asignados" value={detail.owners.participants.map((item) => item.name).join(', ') || 'No registrado'} />
-                      <Field label="Área o cargo" value={detail.owners.initial.map((item) => [item.area, item.jobTitle].filter(Boolean).join(' · ')).filter(Boolean).join('; ') || 'No especificado'} />
+                      <Field label={tx('Responsables iniciales')} value={detail.owners.initial.map((item) => item.name).join(', ') || tx('No registrado')} />
+                      <Field label={tx('Responsable actual')} value={detail.owners.current.map((item) => item.name).join(', ') || tx('Por asignar')} />
+                      <Field label={tx('Participantes asignados')} value={detail.owners.participants.map((item) => item.name).join(', ') || tx('No registrado')} />
+                      <Field label={tx('Área o cargo')} value={detail.owners.initial.map((item) => [item.area, item.jobTitle].filter(Boolean).join(' · ')).filter(Boolean).join('; ') || tx('No especificado')} />
                     </div>
                   </section>
                   <section className="trk-section">
-                    <h3>Fechas e hitos</h3>
+                    <h3>{tx('Fechas e hitos')}</h3>
                     <div className="trk-grid">
-                      <Field label="Fecha de creación" value={dateTime(detail.dates.createdAt)} />
-                      <Field label="Fecha de inicio del proceso" value={formatDate(detail.dates.startDate)} />
-                      <Field label="Inicio de la etapa actual" value={detail.dates.currentStageStartedAt ? dateTime(detail.dates.currentStageStartedAt) : 'No registrado'} />
-                      <Field label="Próximo vencimiento" value={detail.dates.nextDueAt ? formatDate(detail.dates.nextDueAt) : 'No registrado'} />
-                      <Field label="Última actualización" value={dateTime(detail.dates.updatedAt)} />
-                      <Field label="Fecha de finalización" value={detail.dates.completedAt ? dateTime(detail.dates.completedAt) : 'No registrado'} />
+                      <Field label={tx('Fecha de creación')} value={dateTime(detail.dates.createdAt)} />
+                      <Field label={tx('Fecha de inicio del proceso')} value={formatDate(detail.dates.startDate)} />
+                      <Field label={tx('Inicio de la etapa actual')} value={detail.dates.currentStageStartedAt ? dateTime(detail.dates.currentStageStartedAt) : tx('No registrado')} />
+                      <Field label={tx('Próximo vencimiento')} value={detail.dates.nextDueAt ? formatDate(detail.dates.nextDueAt) : tx('No registrado')} />
+                      <Field label={tx('Última actualización')} value={dateTime(detail.dates.updatedAt)} />
+                      <Field label={tx('Fecha de finalización')} value={detail.dates.completedAt ? dateTime(detail.dates.completedAt) : tx('No registrado')} />
                     </div>
                   </section>
                   <section className="trk-section">
-                    <h3>Actividad reciente</h3>
-                    {detail.activity.length === 0 ? <p className="trk-hint">Aún no hay eventos registrados para este expediente.</p> : detail.activity.map((event) => (
+                    <h3>{tx('Actividad reciente')}</h3>
+                    {detail.activity.length === 0 ? <p className="trk-hint">{tx('Aún no hay eventos registrados para este expediente.')}</p> : detail.activity.map((event) => (
                       <div className="trk-event" key={event.id}>
                         <b>{event.action}</b>
                         <small>{event.userName} · {dateTime(event.createdAt)}</small>
@@ -488,8 +508,10 @@ export function ProcessTrackingView({
               )}
             </div>
             <div className="trk-drawer-foot">
-              <button type="button" className="ctr-btn" onClick={closeDetail}>Cerrar</button>
-              <button type="button" className="ctr-btn primary" onClick={() => detail && openFollowUp(detail)}>Abrir seguimiento</button>
+              {canManage && detail ? <button type="button" className="ctr-btn" onClick={() => void
+  removeProcess()}>{tx('Eliminar')}</button> : null}
+              <button type="button" className="ctr-btn" onClick={closeDetail}>{tx('Cerrar')}</button>
+              <button type="button" className="ctr-btn primary" onClick={() => detail && openFollowUp(detail)}>{tx('Abrir seguimiento')}</button>
             </div>
           </aside>
         </div>
@@ -499,9 +521,11 @@ export function ProcessTrackingView({
         <ProcessCreateModal
           companies={companies}
           onClose={() => setFormOpen(false)}
-          onCreated={() => { setFormOpen(false); void reload() }}
+          onCreated={() => { setFormOpen(false); void
+  reload() }}
         />
       ) : null}
+      {dialog}
     </div>
   )
 }
@@ -539,7 +563,8 @@ function ProcessCreateModal({
   useEffect(() => {
     if (!form.companyId || !search.trim()) { setHits([]); return }
     const timer = window.setTimeout(() => {
-      void apiClient.getJson(`/api/v1/contractual-processes/counterparties?companyId=${form.companyId}&q=${encodeURIComponent(search.trim())}`)
+      void
+  apiClient.getJson(`/api/v1/contractual-processes/counterparties?companyId=${form.companyId}&q=${encodeURIComponent(search.trim())}`)
         .then((body) => setHits(Array.isArray(body) ? body as CounterpartHit[] : []))
         .catch(() => setHits([]))
     }, 250)
@@ -549,7 +574,8 @@ function ProcessCreateModal({
   useEffect(() => {
     if (!form.companyId) { setStaffHits([]); return }
     const timer = window.setTimeout(() => {
-      void apiClient.getJson(`/api/v1/contractual-processes/staff?companyId=${form.companyId}&q=${encodeURIComponent(staffQuery)}`)
+      void
+  apiClient.getJson(`/api/v1/contractual-processes/staff?companyId=${form.companyId}&q=${encodeURIComponent(staffQuery)}`)
         .then((body) => setStaffHits(Array.isArray(body) ? body as StaffHit[] : []))
         .catch(() => setStaffHits([]))
     }, 250)
@@ -569,9 +595,9 @@ function ProcessCreateModal({
       const remote = await apiClient.postJson('/api/v1/contractual-processes/lookup', { kind, number }) as { legalName?: string | null; fullName?: string | null; tradeName?: string | null }
       const name = remote.legalName || remote.tradeName || remote.fullName || ''
       if (name) setForm((current) => ({ ...current, counterpartyName: name, documentNumber: number }))
-      setLookupNote(name ? 'Datos autocompletados desde la consulta externa.' : 'No se encontraron resultados. Complete los datos manualmente.')
+      setLookupNote(name ? tx('Datos autocompletados desde la consulta externa.') : tx('No se encontraron resultados. Complete los datos manualmente.'))
     } catch (caught) {
-      setLookupNote(caught instanceof ApiError ? caught.message : 'No se pudo completar la búsqueda. Puede registrar los datos manualmente.')
+      setLookupNote(caught instanceof ApiError ? caught.message : tx('No se pudo completar la búsqueda. Puede registrar los datos manualmente.'))
     }
   }
 
@@ -607,7 +633,7 @@ function ProcessCreateModal({
       })
       onCreated()
     } catch (caught) {
-      setErrors({ form: caught instanceof ApiError ? caught.message : 'No se pudo guardar el proceso.' })
+      setErrors({ form: caught instanceof ApiError ? caught.message : tx('No se pudo guardar el proceso.') })
     } finally {
       setSaving(false)
     }
@@ -615,12 +641,13 @@ function ProcessCreateModal({
 
   return (
     <div className="trk-modal-back" onClick={() => !saving && onClose()}>
-      <form className="trk-modal" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void save(event, false)}>
+      <form className="trk-modal" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void
+  save(event, false)}>
         <div className="trk-modal-head">
           <div>
-            <div className="ctr-eyebrow">REGISTRO PRECONTRACTUAL</div>
-            <h2 style={{ margin: '4px 0', color: '#102d47' }}>Nuevo proceso contractual</h2>
-            <p className="trk-hint">Registra la contraparte, selecciona un flujo y define el inicio del seguimiento.</p>
+            <div className="ctr-eyebrow">{tx('REGISTRO PRECONTRACTUAL')}</div>
+            <h2 style={{ margin: '4px 0', color: '#102d47' }}>{tx('Nuevo proceso contractual')}</h2>
+            <p className="trk-hint">{tx('Registra la contraparte, selecciona un flujo y define el inicio del seguimiento.')}</p>
           </div>
           <button type="button" className="ctr-btn" onClick={onClose}>×</button>
         </div>
@@ -628,26 +655,27 @@ function ProcessCreateModal({
           {errors.form ? <p className="error" style={{ color: '#b65350' }}>{errors.form}</p> : null}
           <div className="trk-form-grid">
             <div className="trk-form-field">
-              <label>Empresa de COTAS responsable *</label>
+              <label>{tx('Empresa de COTAS responsable *')}</label>
               <select className="trk-control" value={form.companyId} onChange={(event) => { setSelectedFlow(null); setForm({ ...form, companyId: event.target.value, flowTemplateId: '', flowTemplateVersionId: '' }) }}>
-                <option value="">Seleccionar empresa...</option>
+                <option value="">{tx('Seleccionar empresa...')}</option>
                 {companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.tradeName || company.legalName}</option>)}
               </select>
               {errors.companyId ? <span className="error">{errors.companyId}</span> : null}
             </div>
             <div className="trk-form-field">
-              <label>Tipo de contraparte *</label>
+              <label>{tx('Tipo de contraparte *')}</label>
               <select className="trk-control" value={form.counterpartyType} onChange={(event) => setForm({ ...form, counterpartyType: event.target.value })}>
-                <option value="COMPANY">Empresa</option>
-                <option value="PERSON">Persona natural</option>
-                <option value="PUBLIC_ENTITY">Entidad pública</option>
+                <option value="COMPANY">{tx('Empresa')}</option>
+                <option value="PERSON">{tx('Persona natural')}</option>
+                <option value="PUBLIC_ENTITY">{tx('Entidad pública')}</option>
               </select>
             </div>
             <div className="trk-form-field full">
-              <label>Buscar contraparte por RUC / DNI o razón social *</label>
+              <label>{tx('Buscar contraparte por RUC / DNI o razón social *')}</label>
               <div className="trk-lookup">
-                <input className="trk-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ingrese RUC, DNI o razón social para buscar..." />
-                <button type="button" className="ctr-btn" onClick={() => void lookup()}>Buscar</button>
+                <input className="trk-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tx('Ingrese RUC, DNI o razón social para buscar...')} />
+                <button type="button" className="ctr-btn" onClick={() => void
+  lookup()}>{tx('Buscar')}</button>
               </div>
               {hits.length > 0 ? (
                 <div className="trk-hits">
@@ -673,28 +701,28 @@ function ProcessCreateModal({
                   ))}
                 </div>
               ) : null}
-              {lookupNote ? <span className="trk-hint">{lookupNote}</span> : <span className="trk-hint">Busca primero en la base interna. Si no existe, consulta SUNAT o RENIEC. Si no hay resultados, complete los datos manualmente.</span>}
+              {lookupNote ? <span className="trk-hint">{lookupNote}</span> : <span className="trk-hint">{tx('Busca primero en la base interna. Si no existe, consulta SUNAT o RENIEC. Si no hay resultados, complete los datos manualmente.')}</span>}
             </div>
             <div className="trk-form-field">
-              <label>Razón social / nombres *</label>
+              <label>{tx('Razón social / nombres *')}</label>
               <input className="trk-control" value={form.counterpartyName} onChange={(event) => setForm({ ...form, counterpartyName: event.target.value })} />
               {errors.counterpartyName ? <span className="error">{errors.counterpartyName}</span> : null}
             </div>
             <div className="trk-form-field">
-              <label>RUC / DNI *</label>
+              <label>{tx('RUC / DNI *')}</label>
               <input className="trk-control" value={form.documentNumber} onChange={(event) => setForm({ ...form, documentNumber: event.target.value })} />
               {errors.documentNumber ? <span className="error">{errors.documentNumber}</span> : null}
             </div>
             <div className="trk-form-field">
-              <label>Representante / contacto</label>
+              <label>{tx('Representante / contacto')}</label>
               <input className="trk-control" value={form.contactName} onChange={(event) => setForm({ ...form, contactName: event.target.value })} />
             </div>
             <div className="trk-form-field">
-              <label>Correo de contacto</label>
+              <label>{tx('Correo de contacto')}</label>
               <input className="trk-control" value={form.contactEmail} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} />
             </div>
             <div className="trk-form-field">
-              <label>Teléfono de contacto</label>
+              <label>{tx('Teléfono de contacto')}</label>
               <input className="trk-control" value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} />
             </div>
             <ProcessFlowPicker
@@ -709,13 +737,13 @@ function ProcessCreateModal({
               }}
             />
             <div className="trk-form-field">
-              <label>Objeto / motivo del proceso *</label>
+              <label>{tx('Objeto / motivo del proceso *')}</label>
               <input className="trk-control" value={form.objectDescription} onChange={(event) => setForm({ ...form, objectDescription: event.target.value })} />
               {errors.objectDescription ? <span className="error">{errors.objectDescription}</span> : null}
             </div>
             <div className="trk-form-field">
-              <label>Responsable inicial</label>
-              <input className="trk-control" value={staffQuery} onChange={(event) => setStaffQuery(event.target.value)} placeholder="Buscar empleado por nombre..." />
+              <label>{tx('Responsable inicial')}</label>
+              <input className="trk-control" value={staffQuery} onChange={(event) => setStaffQuery(event.target.value)} placeholder={tx('Buscar empleado por nombre...')} />
               {staffHits.length > 0 ? (
                 <div className="trk-hits">
                   {staffHits.filter((hit) => !owners.some((owner) => owner.id === hit.id)).map((hit) => (
@@ -730,33 +758,34 @@ function ProcessCreateModal({
               </div>
             </div>
             <div className="trk-form-field">
-              <label>Fecha de inicio *</label>
+              <label>{tx('Fecha de inicio *')}</label>
               <input type="date" className="trk-control" value={form.startDate} onChange={(event) => setForm({ ...form, startDate: event.target.value })} />
             </div>
             <div className="trk-form-field">
-              <label>Prioridad</label>
+              <label>{tx('Prioridad')}</label>
               <select className="trk-control" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}>
-                <option value="NORMAL">Normal</option>
-                <option value="HIGH">Alta</option>
-                <option value="URGENT">Urgente</option>
-                <option value="LOW">Baja</option>
+                <option value="NORMAL">{tx('Normal')}</option>
+                <option value="HIGH">{tx('Alta')}</option>
+                <option value="URGENT">{tx('Urgente')}</option>
+                <option value="LOW">{tx('Baja')}</option>
               </select>
             </div>
             <div className="trk-form-field full">
-              <label>Descripción / observaciones iniciales</label>
+              <label>{tx('Descripción / observaciones iniciales')}</label>
               <textarea className="trk-control" style={{ height: 70, paddingTop: 10 }} value={form.initialNotes} onChange={(event) => setForm({ ...form, initialNotes: event.target.value })} />
             </div>
             <label className="trk-confirm full">
               <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
-              <span>Confirmo que se creará un <b>proceso contractual en estado precontractual</b>, no un contrato formal. El contrato se registrará únicamente cuando se completen las etapas obligatorias del flujo y se ejecute la conversión correspondiente.</span>
+              <span>{tx('Confirmo que se creará un')} <b>{'proceso contractual en estado precontractual'}</b>{tx(', no un contrato formal. El contrato se registrará únicamente cuando se completen las etapas obligatorias del flujo y se ejecute la conversión correspondiente.')}</span>
             </label>
             {errors.confirmed ? <span className="error">{errors.confirmed}</span> : null}
           </div>
         </div>
         <div className="trk-modal-foot">
-          <button type="button" className="ctr-btn" disabled={saving} onClick={onClose}>Cancelar</button>
-          <button type="button" className="ctr-btn" disabled={saving} onClick={(event) => void save(event, true)}>Guardar como borrador</button>
-          <button type="submit" className="ctr-btn primary" disabled={saving}>{saving ? 'Guardando…' : 'Crear proceso e iniciar flujo'}</button>
+          <button type="button" className="ctr-btn" disabled={saving} onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="button" className="ctr-btn" disabled={saving} onClick={(event) => void
+  save(event, true)}>{tx('Guardar como borrador')}</button>
+          <button type="submit" className="ctr-btn primary" disabled={saving}>{saving ? tx('Guardando…') : tx('Crear proceso e iniciar flujo')}</button>
         </div>
       </form>
     </div>

@@ -7,6 +7,7 @@ import { AppError } from '../../../shared/errors/app-error';
 import { ExecutiveDashboardService } from '../application/executive-dashboard.service';
 import { FormDraftService } from '../application/form-draft.service';
 import { IdentityService } from '../application/identity.service';
+import { hasPermission } from '../domain/authorization';
 import { CSRF_COOKIE, SESSION_COOKIE } from '../domain/security-policy';
 import { normalizeIp, normalizeUserAgent, type RequestMeta } from '../infrastructure/identity.repository';
 import { Public, RequirePermission } from './access.decorator';
@@ -22,6 +23,7 @@ import {
   ResendCodeDto,
   ResetPasswordDto,
   UpdateSessionPolicyDto,
+  UpdateGeneralSettingsDto,
   SelectCompanyDto,
   UpdateCompanyDto,
   UpdateUserDto,
@@ -145,7 +147,7 @@ export class IdentityController {
   }
 
   @Delete('companies/:companyId')
-  @RequirePermission('companies.manage')
+  @RequirePermission('companies.delete')
   deleteCompany(@Param('companyId', ParseUUIDPipe) companyId: string, @Req() request: AuthenticatedRequest) {
     return this.identity.deleteCompany(actor(request), companyId, meta(request));
   }
@@ -278,6 +280,12 @@ export class IdentityController {
     return this.identity.updateUser(actor(request), userId, body, meta(request));
   }
 
+  @Delete('users/:userId')
+  @RequirePermission('users.delete')
+  deleteUser(@Param('userId', ParseUUIDPipe) userId: string, @Req() request: AuthenticatedRequest) {
+    return this.identity.deleteUser(actor(request), userId, meta(request));
+  }
+
   @Post('users/:userId/access')
   @RequirePermission('users.manage')
   assignAccess(
@@ -302,7 +310,7 @@ export class IdentityController {
     @Body() body: ResetPasswordDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.identity.resetPassword(actor(request), userId, body.password, meta(request));
+    return this.identity.resetPassword(actor(request), userId, body.password, meta(request), body.confirmPassword);
   }
 
   @Post('users/role-assignments/:assignmentId/revoke')
@@ -348,11 +356,12 @@ export class IdentityController {
     @Query('companyId') companyId?: string,
     @Query('search') search?: string,
   ) {
-    const csv = await this.identity.exportAudit(actor(request), { period, category, eventType, severity, companyId, search }, meta(request));
-    reply.header('Content-Type', 'text/csv; charset=utf-8');
-    reply.header('Content-Disposition', 'attachment; filename="auditoria-hisp.csv"');
+    const file = await this.identity.exportAudit(actor(request), { period, category, eventType, severity, companyId, search }, meta(request));
+    reply.header('Content-Type', file.mimeType);
+    reply.header('Content-Disposition', `attachment; filename="${file.fileName}"`);
     reply.header('Cache-Control', 'private, no-store');
-    return reply.send(`\uFEFF${csv}`);
+    reply.header('X-Content-Type-Options', 'nosniff');
+    return reply.send(file.buffer);
   }
 
   @Get('audit/:eventId')
@@ -377,6 +386,24 @@ export class IdentityController {
   @RequirePermission('settings.manage')
   updateSessionPolicy(@Body() body: UpdateSessionPolicyDto, @Req() request: AuthenticatedRequest) {
     return this.identity.updateSessionPolicy(actor(request), body, meta(request));
+  }
+
+  @Get('settings/general')
+  @RequirePermission('settings.view')
+  generalSettings(@Req() request: AuthenticatedRequest) {
+    return this.identity.generalSettings(actor(request));
+  }
+
+  @Patch('settings/general')
+  @RequirePermission('settings.view')
+  updateGeneralSettings(@Body() body: UpdateGeneralSettingsDto, @Req() request: AuthenticatedRequest) {
+    const current = actor(request);
+    return this.identity.updateGeneralSettings(
+      current,
+      body,
+      meta(request),
+      hasPermission(current, 'settings.manage', current.activeCompanyId),
+    );
   }
 
   @Get('dashboard/summary')

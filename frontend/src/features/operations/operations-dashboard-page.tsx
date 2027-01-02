@@ -4,6 +4,7 @@ import { ApiError } from '../../services/api/api-error.ts'
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 import './operations-dashboard.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 type Period = 'week' | 'month' | 'quarter'
 type Granularity = 'week' | 'month' | 'year'
@@ -48,7 +49,7 @@ interface TrendData {
   total: number
   previousPeriodTotal: number
   variationPercent: number | null
-  peak: { label: string; value: number }
+  peak: { label: string; value: number; shared?: boolean }
   insight: string
   unit: string
   points: Array<{ label: string; date: string; value: number }>
@@ -84,10 +85,10 @@ export function OperationsDashboardPage() {
       const body = await apiClient.getJson(`/api/v1/work-orders/dashboard?${params}`)
       if (id !== requestId.current) return
       if (isSummary(body)) setSummary(body)
-      else setError('Respuesta de dashboard no válida.')
+      else setError(tx('Respuesta de dashboard no válida.'))
     } catch (caught) {
       if (id !== requestId.current) return
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar el dashboard.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el dashboard.'))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -106,18 +107,20 @@ export function OperationsDashboardPage() {
       else setTrendError('Respuesta de tendencia no válida.')
     } catch (caught) {
       if (id !== trendRequestId.current) return
-      setTrendError(caught instanceof ApiError ? caught.message : 'No se pudo cargar la tendencia.')
+      setTrendError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar la tendencia.'))
     } finally {
       if (id === trendRequestId.current) setTrendLoading(false)
     }
   }, [companyId, granularity])
 
   useEffect(() => {
-    void loadSummary()
+    void
+  loadSummary()
   }, [loadSummary])
 
   useEffect(() => {
-    void loadTrend()
+    void
+  loadTrend()
   }, [loadTrend])
 
   async function refresh() {
@@ -131,36 +134,34 @@ export function OperationsDashboardPage() {
   }
 
   const maxAssigned = useMemo(
-    () => Math.max(1, ...(summary?.technicianWorkload.items.map((item) => item.assigned) ?? [1])),
-    [summary],
-  )
-
+    () => Math.max(1, ...(summary?.technicianWorkload.items.map((item) => item.assigned) ?? [1])), [summary], )
   return (
-    <Workspace title="Tareas y órdenes de trabajo">
+    <Workspace title={tx('Tareas y órdenes de trabajo')}>
       <div className="opd">
         <header className="opd-head">
           <div>
-            <div className="opd-eyebrow">Gestión de personal y operaciones</div>
-            <h1>Operación técnica</h1>
-            <p className="opd-sub">Vista general de órdenes, tareas y actividad del equipo técnico.</p>
+            <div className="opd-eyebrow">{tx('Gestión de personal y operaciones')}</div>
+            <h1>{tx('Operación técnica')}</h1>
+            <p className="opd-sub">{tx('Vista general de órdenes, tareas y actividad del equipo técnico.')}</p>
           </div>
           <div className="opd-controls">
-            <span className="opd-period-label">PERIODO</span>
-            <select className="opd-select" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label="Periodo de indicadores">
-              <option value="month">Este mes</option>
-              <option value="week">Esta semana</option>
-              <option value="quarter">Últimos 3 meses</option>
+            <span className="opd-period-label">{'PERIODO'}</span>
+            <select className="opd-select" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label={tx('Periodo de indicadores')}>
+              <option value="month">{tx('Este mes')}</option>
+              <option value="week">{tx('Esta semana')}</option>
+              <option value="quarter">{tx('Últimos 3 meses')}</option>
             </select>
-            <select className="opd-select" value={companyId} onChange={(event) => setCompanyId(event.target.value)} aria-label="Empresa">
-              <option value="">Todas las empresas</option>
+            <select className="opd-select" value={companyId} onChange={(event) => setCompanyId(event.target.value)} aria-label={tx('Empresa')}>
+              <option value="">{tx('Todas las empresas')}</option>
               {companies.map((company) => (
                 <option key={company.companyId} value={company.companyId}>
                   {company.tradeName || company.legalName}
                 </option>
               ))}
             </select>
-            <button type="button" className="opd-btn" disabled={loading || trendLoading} onClick={() => void refresh()}>
-              ↻ Actualizar
+            <button type="button" className="opd-btn" disabled={loading || trendLoading} onClick={() => void
+  refresh()}>
+              {tx('↻ Actualizar')}
             </button>
           </div>
         </header>
@@ -168,7 +169,8 @@ export function OperationsDashboardPage() {
         {error ? (
           <div className="opd-error" role="alert">
             <span>{error}</span>
-            <button type="button" className="opd-btn" onClick={() => void loadSummary()}>Reintentar</button>
+            <button type="button" className="opd-btn" onClick={() => void
+  loadSummary()}>{tx('Reintentar')}</button>
           </div>
         ) : null}
 
@@ -183,35 +185,35 @@ export function OperationsDashboardPage() {
             <div className="opd-grid opd-kpis">
               <KpiCard
                 tone="orders"
-                label="Órdenes registradas"
+                label={tx('Órdenes registradas')}
                 icon="▤"
                 value={summary.kpis.ordersRegistered.value}
                 foot={<Variation value={summary.kpis.ordersRegistered.variationPercent} />}
               />
               <KpiCard
                 tone="done"
-                label="Tareas completadas"
+                label={tx('Tareas completadas')}
                 icon="✓"
                 value={summary.kpis.tasksCompleted.value}
                 foot={<Variation value={summary.kpis.tasksCompleted.variationPercent} />}
               />
               <KpiCard
                 tone="run"
-                label="En ejecución"
+                label={tx('En ejecución')}
                 icon="◷"
                 value={summary.kpis.inExecution.value}
-                foot={<span>{summary.kpis.inExecution.orders} órdenes · {summary.kpis.inExecution.tasks} tareas individuales</span>}
+                foot={<span>{summary.kpis.inExecution.orders} {tx('órdenes ·')} {summary.kpis.inExecution.tasks} {'tareas individuales'}</span>}
               />
               <KpiCard
                 tone="alert"
-                label="Requieren atención"
+                label={tx('Requieren atención')}
                 icon="!"
                 value={summary.kpis.requireAttention.value}
                 foot={(
                   <span>
                     <span style={{ color: '#b65e5b', fontWeight: 800 }}>{summary.kpis.requireAttention.overdue} vencidas</span>
                     {' · '}
-                    {summary.kpis.requireAttention.unassigned} sin asignar
+                    {summary.kpis.requireAttention.unassigned} {'sin asignar'}
                   </span>
                 )}
               />
@@ -221,56 +223,56 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Volumen de tareas en el tiempo</h2>
-                    <p>Compara la cantidad de tareas registradas y detecta variaciones entre días, semanas o meses.</p>
+                    <h2>{tx('Volumen de tareas en el tiempo')}</h2>
+                    <p>{tx('Compara la cantidad de tareas registradas y detecta variaciones entre días, semanas o meses.')}</p>
                   </div>
                   <div className="opd-trend-controls">
                     <select
                       className="opd-select"
                       value={granularity}
                       onChange={(event) => setGranularity(event.target.value as Granularity)}
-                      aria-label="Granularidad de la tendencia"
+                      aria-label={tx('Granularidad de la tendencia')}
                     >
-                      <option value="week">Por semana</option>
-                      <option value="month">Por mes</option>
-                      <option value="year">Por año</option>
+                      <option value="week">{tx('Por semana')}</option>
+                      <option value="month">{tx('Por mes')}</option>
+                      <option value="year">{tx('Por año')}</option>
                     </select>
-                    <span className="opd-tag">TENDENCIA</span>
+                    <span className="opd-tag">{'TENDENCIA'}</span>
                   </div>
                 </div>
                 <div className="opd-card-body">
                   {trendError ? (
-                    <div className="opd-empty"><strong>No se pudo cargar la tendencia</strong>{trendError}</div>
+                    <div className="opd-empty"><strong>{tx('No se pudo cargar la tendencia')}</strong>{trendError}</div>
                   ) : trendLoading && !trend ? (
                     <div className="opd-skel" style={{ height: 220 }} />
                   ) : trend ? (
                     <>
                       <div className="opd-trend-summary">
                         <div>
-                          <small>TAREAS DEL PERIODO</small>
+                          <small>{tx('TAREAS DEL PERIODO')}</small>
                           <b>{formatNumber(trend.total)}</b>
                           <VariationBadge value={trend.variationPercent} />
                         </div>
                         <div className="opd-insight">
                           <span className="opd-insight-icon">↗</span>
                           <div>
-                            <b>Mayor actividad: {trend.peak.label.toLowerCase()}</b>
+                            <b>{trend.empty || trend.peak.value === 0 ? tx('Sin tareas en este intervalo') : trend.peak.shared ? tx('Mayor actividad compartida: {v0}', { v0: trend.peak.label.toLowerCase() }) : tx('Mayor actividad: {v0}', { v0: trend.peak.label.toLowerCase() })}</b>
                             <small>{trend.insight}</small>
                           </div>
                         </div>
                       </div>
                       <div className="opd-trend-legend">
-                        <span><i />Tareas registradas</span>
+                        <span><i />{tx('Tareas registradas')}</span>
                         <small>{trend.unit}</small>
                       </div>
                       {trend.empty ? (
-                        <div className="opd-empty"><strong>Sin tareas en este intervalo</strong>El gráfico muestra ceros hasta que existan registros.</div>
+                        <div className="opd-empty"><strong>{tx('Sin tareas en este intervalo')}</strong>{tx('El gráfico muestra ceros hasta que existan registros.')}</div>
                       ) : (
                         <TrendChart points={trend.points} />
                       )}
                       <div className="opd-foot">
-                        <span>La variación se calcula comparando cada intervalo con el anterior.</span>
-                        <span>Granularidad independiente del periodo de KPI</span>
+                        <span>{tx('La variación se calcula comparando cada intervalo con el anterior.')}</span>
+                        <span>{tx('Granularidad independiente del periodo de KPI')}</span>
                       </div>
                     </>
                   ) : null}
@@ -280,21 +282,21 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Estado de las tareas</h2>
-                    <p>Distribución de actividades según su situación actual.</p>
+                    <h2>{tx('Estado de las tareas')}</h2>
+                    <p>{tx('Distribución de actividades según su situación actual.')}</p>
                   </div>
-                  <span className="opd-tag">ESTADOS</span>
+                  <span className="opd-tag">{'ESTADOS'}</span>
                 </div>
                 <div className="opd-card-body">
                   {summary.taskStatus.total === 0 ? (
-                    <div className="opd-empty"><strong>No hay tareas registradas</strong>La distribución aparece cuando existan actividades.</div>
+                    <div className="opd-empty"><strong>{tx('No hay tareas registradas')}</strong>{tx('La distribución aparece cuando existan actividades.')}</div>
                   ) : (
                     <>
                       <div className="opd-donut-wrap">
                         <div className="opd-donut" style={{ background: donutGradient(summary.taskStatus.items) }}>
                           <div className="opd-donut-center">
                             <b>{formatNumber(summary.taskStatus.total)}</b>
-                            <small>TAREAS</small>
+                            <small>{'TAREAS'}</small>
                           </div>
                         </div>
                         <div className="opd-status-list">
@@ -306,7 +308,7 @@ export function OperationsDashboardPage() {
                           ))}
                         </div>
                       </div>
-                      <div className="opd-status-note">Distribución actual de tareas · categorías mutuamente excluyentes.</div>
+                      <div className="opd-status-note">{tx('Distribución actual de tareas · categorías mutuamente excluyentes.')}</div>
                     </>
                   )}
                 </div>
@@ -317,14 +319,14 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Órdenes por tipo de intervención</h2>
-                    <p>Identifica qué trabajos concentran mayor carga operativa.</p>
+                    <h2>{tx('Órdenes por tipo de intervención')}</h2>
+                    <p>{tx('Identifica qué trabajos concentran mayor carga operativa.')}</p>
                   </div>
-                  <span className="opd-tag">TIPO DE SERVICIO</span>
+                  <span className="opd-tag">{tx('TIPO DE SERVICIO')}</span>
                 </div>
                 <div className="opd-card-body">
                   {summary.ordersByType.total === 0 ? (
-                    <div className="opd-empty"><strong>Sin órdenes en el periodo</strong>Este panel se completa con órdenes registradas.</div>
+                    <div className="opd-empty"><strong>{tx('Sin órdenes en el periodo')}</strong>{tx('Este panel se completa con órdenes registradas.')}</div>
                   ) : (
                     <>
                       <div className="opd-hbar-list">
@@ -341,8 +343,8 @@ export function OperationsDashboardPage() {
                         ))}
                       </div>
                       <div className="opd-caption">
-                        <span>{summary.ordersByType.total} órdenes registradas</span>
-                        <span>Distribución por categoría</span>
+                        <span>{summary.ordersByType.total} {tx('órdenes registradas')}</span>
+                        <span>{tx('Distribución por categoría')}</span>
                       </div>
                     </>
                   )}
@@ -352,26 +354,26 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Carga de trabajo por técnico</h2>
-                    <p>Comparación entre tareas asignadas y completadas.</p>
+                    <h2>{tx('Carga de trabajo por técnico')}</h2>
+                    <p>{tx('Comparación entre tareas asignadas y completadas.')}</p>
                   </div>
-                  <span className="opd-tag">EQUIPO TÉCNICO</span>
+                  <span className="opd-tag">{tx('EQUIPO TÉCNICO')}</span>
                 </div>
                 <div className="opd-card-body">
                   {summary.technicianWorkload.items.length === 0 ? (
-                    <div className="opd-empty"><strong>Sin asignaciones activas</strong>La carga aparece cuando haya técnicos con tareas.</div>
+                    <div className="opd-empty"><strong>{tx('Sin asignaciones activas')}</strong>{tx('La carga aparece cuando haya técnicos con tareas.')}</div>
                   ) : (
                     <>
                       <div className="opd-team-legend">
-                        <span><i className="assigned" />Asignadas</span>
-                        <span><i className="finished" />Completadas</span>
+                        <span><i className="assigned" />{tx('Asignadas')}</span>
+                        <span><i className="finished" />{tx('Completadas')}</span>
                       </div>
                       <div className="opd-team-bars">
                         {summary.technicianWorkload.items.map((item) => (
                           <div className="opd-team-row" key={item.employeeId}>
                             <div className="opd-team-label">
                               <b>{item.name}</b>
-                              <small>{item.compliancePercent}% de cumplimiento</small>
+                              <small>{item.compliancePercent}{'% de cumplimiento'}</small>
                             </div>
                             <div className="opd-team-pair">
                               <i className="assigned" style={{ width: `${(item.assigned / maxAssigned) * 100}%` }} />
@@ -382,8 +384,8 @@ export function OperationsDashboardPage() {
                         ))}
                       </div>
                       <div className="opd-caption">
-                        <span>Asignadas / completadas</span>
-                        <span>Ordenado por mayor carga asignada</span>
+                        <span>{tx('Asignadas / completadas')}</span>
+                        <span>{tx('Ordenado por mayor carga asignada')}</span>
                       </div>
                     </>
                   )}
@@ -395,28 +397,28 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Cumplimiento de plazos</h2>
-                    <p>Proporción de tareas finalizadas dentro del tiempo establecido.</p>
+                    <h2>{tx('Cumplimiento de plazos')}</h2>
+                    <p>{tx('Proporción de tareas finalizadas dentro del tiempo establecido.')}</p>
                   </div>
-                  <span className="opd-tag">EFICIENCIA</span>
+                  <span className="opd-tag">{'EFICIENCIA'}</span>
                 </div>
                 <div className="opd-card-body">
                   <div className="opd-compliance-top">
                     <div>
                       <b>{summary.deadlineCompliance.percent.toFixed(1)}%</b>
-                      <small>de tareas dentro del plazo</small>
+                      <small>{'de tareas dentro del plazo'}</small>
                     </div>
                     <DeltaPoints value={summary.deadlineCompliance.deltaPoints} />
                   </div>
                   <div className="opd-meter"><i style={{ width: `${Math.min(100, summary.deadlineCompliance.percent)}%` }} /></div>
                   <div className="opd-breakdown">
-                    <div><i style={{ background: '#20977f' }} /><span>En plazo</span><b>{summary.deadlineCompliance.onTime}</b></div>
-                    <div><i style={{ background: '#d5a04b' }} /><span>Vencen hoy</span><b>{summary.deadlineCompliance.dueToday}</b></div>
-                    <div><i style={{ background: '#ce7770' }} /><span>Fuera de plazo</span><b>{summary.deadlineCompliance.overdueCompleted}</b></div>
+                    <div><i style={{ background: '#20977f' }} /><span>{tx('En plazo')}</span><b>{summary.deadlineCompliance.onTime}</b></div>
+                    <div><i style={{ background: '#d5a04b' }} /><span>{tx('Vencen hoy')}</span><b>{summary.deadlineCompliance.dueToday}</b></div>
+                    <div><i style={{ background: '#ce7770' }} /><span>{tx('Fuera de plazo')}</span><b>{summary.deadlineCompliance.overdueCompleted}</b></div>
                   </div>
                   <div className="opd-caption">
-                    <span>{summary.deadlineCompliance.withDueDate} tareas con fecha definida</span>
-                    <span>Sin fecha: {summary.deadlineCompliance.withoutDueDate}</span>
+                    <span>{summary.deadlineCompliance.withDueDate} {'tareas con fecha definida'}</span>
+                    <span>{tx('Sin fecha:')} {summary.deadlineCompliance.withoutDueDate}</span>
                   </div>
                 </div>
               </section>
@@ -424,20 +426,20 @@ export function OperationsDashboardPage() {
               <section className="opd-card">
                 <div className="opd-card-head">
                   <div>
-                    <h2>Distribución por prioridad</h2>
-                    <p>Volumen de trabajo según nivel de atención requerido.</p>
+                    <h2>{tx('Distribución por prioridad')}</h2>
+                    <p>{tx('Volumen de trabajo según nivel de atención requerido.')}</p>
                   </div>
-                  <span className="opd-tag">PRIORIZACIÓN</span>
+                  <span className="opd-tag">{tx('PRIORIZACIÓN')}</span>
                 </div>
                 <div className="opd-card-body">
                   {summary.ordersByPriority.total === 0 ? (
-                    <div className="opd-empty"><strong>Sin órdenes en el periodo</strong>La prioridad se muestra al registrar órdenes.</div>
+                    <div className="opd-empty"><strong>{tx('Sin órdenes en el periodo')}</strong>{tx('La prioridad se muestra al registrar órdenes.')}</div>
                   ) : (
                     <>
                       <div className="opd-priority">
                         <div className="opd-priority-total">
                           <b>{formatNumber(summary.ordersByPriority.total)}</b>
-                          <small>ÓRDENES</small>
+                          <small>{tx('ÓRDENES')}</small>
                         </div>
                         <div className="opd-priority-rows">
                           {summary.ordersByPriority.items.map((item) => (
@@ -452,8 +454,8 @@ export function OperationsDashboardPage() {
                         </div>
                       </div>
                       <div className="opd-caption">
-                        <span>Prioridad definida al registrar la orden</span>
-                        <span>Periodo de KPI seleccionado</span>
+                        <span>{tx('Prioridad definida al registrar la orden')}</span>
+                        <span>{tx('Periodo de KPI seleccionado')}</span>
                       </div>
                     </>
                   )}
@@ -493,32 +495,35 @@ function KpiCard({
 }
 
 function Variation({ value }: { value: number | null }) {
-  if (value == null) return <span className="opd-trend flat">Sin base de comparación</span>
+  if (value == null)
+  return <span className="opd-trend flat">{tx('Sin base de comparación')}</span>
   const up = value >= 0
   return (
     <>
       <span className={`opd-trend ${up ? '' : 'down'}`}>{up ? '↑' : '↓'} {Math.abs(value).toFixed(1)}%</span>
-      vs. periodo anterior
+      {'vs. periodo anterior'}
     </>
   )
 }
 
 function VariationBadge({ value }: { value: number | null }) {
-  if (value == null) return <span className="opd-positive flat">Sin base de comparación</span>
+  if (value == null)
+  return <span className="opd-positive flat">{tx('Sin base de comparación')}</span>
   const up = value >= 0
   return (
     <span className={`opd-positive ${up ? '' : 'down'}`}>
-      {up ? '↑' : '↓'} {Math.abs(value).toFixed(1)}% frente al periodo anterior
+      {up ? '↑' : '↓'} {Math.abs(value).toFixed(1)}{'% frente al periodo anterior'}
     </span>
   )
 }
 
 function DeltaPoints({ value }: { value: number | null }) {
-  if (value == null) return <span className="opd-positive flat">Sin base de comparación</span>
+  if (value == null)
+  return <span className="opd-positive flat">{tx('Sin base de comparación')}</span>
   const up = value >= 0
   return (
     <span className={`opd-positive ${up ? '' : 'down'}`}>
-      {up ? '+' : '−'} {Math.abs(value).toFixed(1)} pts vs. periodo anterior
+      {up ? '+' : '−'} {Math.abs(value).toFixed(1)} {'pts vs. periodo anterior'}
     </span>
   )
 }
@@ -543,7 +548,7 @@ function TrendChart({ points }: { points: Array<{ label: string; value: number }
   const area = `${left},${top + innerH} ${poly} ${pts[pts.length - 1]?.x ?? left},${top + innerH}`
   return (
     <div className="opd-line-wrap">
-      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Gráfico de tendencia de tareas">
+      <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={tx('Gráfico de tendencia de tareas')}>
         {[0, 1, 2, 3].map((index) => {
           const y = top + (innerH / 3) * index
           const val = Math.round(max - (max / 3) * index)
@@ -572,15 +577,16 @@ function TrendChart({ points }: { points: Array<{ label: string; value: number }
 
 function donutGradient(items: NamedCount[]) {
   const total = items.reduce((sum, item) => sum + item.count, 0)
-  if (total === 0) return '#edf3f4'
+  if (total === 0)
+  return "#edf3f4"
   let cursor = 0
   const parts = items.map((item) => {
     const start = (cursor / total) * 100
     cursor += item.count
     const end = (cursor / total) * 100
-    return `${item.color ?? '#91a5b1'} ${start}% ${end}%`
+    return `${item.color ?? "#91a5b1"} ${start}% ${end}%`
   })
-  return `conic-gradient(${parts.join(',')})`
+  return tx('conic-gradient({v0})', { v0: parts.join(',') })
 }
 
 function formatNumber(value: number) {

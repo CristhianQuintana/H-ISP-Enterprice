@@ -47,6 +47,9 @@ export class SessionGuard implements CanActivate {
       new Date(),
       changesState,
     );
+    if (actor === 'inactive') {
+      throw new AppError('ACCOUNT_INACTIVE', 'Su cuenta se encuentra inactiva.', 403);
+    }
     if (actor === 'missing' || actor === 'expired') {
       throw new AppError('UNAUTHENTICATED', 'La sesión no es válida.', 401);
     }

@@ -1,0 +1,33 @@
+.hisp-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--hisp-scale) / var(--hisp-scale));
+  padding: calc(3px * var(--hisp-scale) / var(--hisp-scale));
+  border: 1px solid #dce5eb;
+  border-radius: calc(9px * var(--hisp-scale) / var(--hisp-scale));
+  background: #f7fafb;
+}
+.hisp-view-toggle button {
+  width: calc(32px * var(--hisp-scale) / var(--hisp-scale));
+  height: calc(32px * var(--hisp-scale) / var(--hisp-scale));
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: calc(9px * var(--hisp-scale) / var(--hisp-scale));
+  background: #fff;
+  color: #6d8290;
+  border-color: #e1eaf0;
+  font-size: calc(16px * var(--hisp-scale) / var(--hisp-scale));
+  line-height: 1;
+  cursor: pointer;
+}
+.hisp-view-toggle button.active {
+  background: #e7f3fb;
+  color: #126b91;
+  border-color: #8ec4d4;
+}
+.hisp-view-toggle button:focus-visible {
+  outline: 2px solid #126b91;
+  outline-offset: 2px;
+}

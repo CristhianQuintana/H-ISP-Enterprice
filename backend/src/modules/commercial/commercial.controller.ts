@@ -5,7 +5,7 @@ import { normalizeIp, normalizeUserAgent } from '../identity/infrastructure/iden
 import { RequirePermission } from '../identity/presentation/access.decorator';
 import type { AuthenticatedRequest } from '../identity/presentation/session.guard';
 import { AppError } from '../../shared/errors/app-error';
-import { BankAccountDto, CompanyServiceExportDto, CompanyServiceRecordDto, CompanyServiceRecordLookupDto, CompanyServiceRecordUpdateDto, ContactDto, CreateCustomerDto, CustomerBulkDto, CustomerDto, CustomerExportDto, DocumentLookupDto, NodeRentalDto, SaveCustomerEditDto, ServiceDto, SupplierContactDto, SupplierDto, SupplierRegisterDto, SupplierServiceDto } from './commercial.dto';
+import { BankAccountDto, CompanyServiceExportDto, CompanyServiceRecordDto, CompanyServiceRecordLookupDto, CompanyServiceRecordUpdateDto, ContactDto, CreateCustomerDto, CustomerBulkDto, CustomerDto, CustomerExportDto, CustomerNotifyDto, DocumentLookupDto, NodeRentalDto, SaveCustomerEditDto, ServiceDto, SupplierContactDto, SupplierDto, SupplierRegisterDto, SupplierServiceDto } from './commercial.dto';
 import { CommercialService } from './commercial.service';
 
 @Controller()
@@ -31,6 +31,24 @@ export class CommercialController {
   @RequirePermission('customers.manage')
   bulkCustomers(@Body() body: CustomerBulkDto, @Req() request: AuthenticatedRequest) {
     return this.commercial.bulkCustomers(actor(request), body, meta(request));
+  }
+
+  @Post('customers/notify')
+  @RequirePermission('customers.manage')
+  notifyCustomers(@Body() body: CustomerNotifyDto, @Req() request: AuthenticatedRequest) {
+    return this.commercial.notifyCustomers(actor(request), body, meta(request));
+  }
+
+  @Get('customers/notifications')
+  @RequirePermission('customers.view')
+  notificationHistory(@Req() request: AuthenticatedRequest, @Query('companyId') companyId?: string) {
+    return this.commercial.notificationHistory(actor(request), companyId);
+  }
+
+  @Get('customers/:id/status-history')
+  @RequirePermission('customers.view')
+  statusHistory(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.commercial.statusHistory(actor(request), id);
   }
 
   @Post('customers')
@@ -110,7 +128,7 @@ export class CommercialController {
   }
 
   @Delete('customers/:id')
-  @RequirePermission('customers.manage')
+  @RequirePermission('customers.delete')
   deactivateCustomer(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.commercial.deactivateCustomer(actor(request), id, meta(request));
   }
@@ -307,6 +325,12 @@ export class CommercialController {
   @RequirePermission('suppliers.manage')
   updateSupplier(@Param('id', ParseUUIDPipe) id: string, @Body() body: SupplierDto, @Req() request: AuthenticatedRequest) {
     return this.commercial.updateSupplier(actor(request), id, body, meta(request));
+  }
+
+  @Delete('suppliers/:id')
+  @RequirePermission('suppliers.delete')
+  deleteSupplier(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.commercial.deleteSupplier(actor(request), id, meta(request));
   }
 
   @Post('suppliers/:id/contacts')

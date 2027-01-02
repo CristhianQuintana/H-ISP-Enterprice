@@ -1,14 +1,20 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import '@fastify/multipart';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { normalizeIp, normalizeUserAgent } from '../identity/infrastructure/identity.repository';
 import { RequirePermission } from '../identity/presentation/access.decorator';
 import type { AuthenticatedRequest } from '../identity/presentation/session.guard';
 import { AppError } from '../../shared/errors/app-error';
 import { RecipientCountDto, ReminderDto, ReminderPreviewDto, ReminderStatusDto } from './reminders.dto';
+import { RemindersDispatcher } from './reminders.dispatcher';
 import { RemindersService } from './reminders.service';
 
 @Controller()
 export class RemindersController {
-  constructor(private readonly reminders: RemindersService) {}
+  constructor(
+    private readonly reminders: RemindersService,
+    private readonly dispatcher: RemindersDispatcher,
+  ) {}
 
   @Get('reminders/metrics')
   @RequirePermission('reminders.view', 'customers.view')
@@ -56,14 +62,17 @@ export class RemindersController {
     @Query('q') q?: string,
     @Query('status') status?: string,
     @Query('companyId') companyId?: string,
+    @Query('kind') kind?: string,
   ) {
-    return this.reminders.list(actor(request), { q, status, companyId });
+    return this.reminders.list(actor(request), { q, status, companyId, kind });
   }
 
   @Post('reminders')
   @RequirePermission('reminders.manage', 'customers.manage')
-  create(@Body() body: ReminderDto, @Req() request: AuthenticatedRequest) {
-    return this.reminders.create(actor(request), body, meta(request));
+  async create(@Body() body: ReminderDto, @Req() request: AuthenticatedRequest) {
+    const created = await this.reminders.create(actor(request), body, meta(request));
+    if (created.status === 'PENDING_SEND') void this.dispatcher.runNow();
+    return this.reminders.get(actor(request), created.id);
   }
 
   @Post('reminders/preview')
@@ -72,22 +81,62 @@ export class RemindersController {
     return this.reminders.preview(actor(request), body);
   }
 
+  @Get('reminders/:id/history')
+  @RequirePermission('reminders.view', 'customers.view')
+  history(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.reminders.history(actor(request), id);
+  }
+
+  @Get('reminders/:id/progress')
+  @RequirePermission('reminders.view', 'customers.view')
+  progress(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.reminders.progress(actor(request), id);
+  }
+
   @Get('reminders/:id')
   @RequirePermission('reminders.view', 'customers.view')
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.reminders.get(actor(request), id);
   }
 
+  @Post('reminders/:id/image')
+  @RequirePermission('reminders.manage', 'customers.manage')
+  async uploadImage(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest & FastifyRequest) {
+    const file = await request.file();
+    if (!file) throw new AppError('INVALID_FILE', 'Seleccione una imagen.', 400);
+    return this.reminders.saveImage(actor(request), id, { buffer: await file.toBuffer(), mimeType: file.mimetype, originalName: file.filename }, meta(request));
+  }
+
+  @Get('reminders/:id/image')
+  @RequirePermission('reminders.view', 'customers.view')
+  async readImage(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest, @Res() reply: FastifyReply) {
+    const file = await this.reminders.readImage(actor(request), id);
+    reply.header('Content-Type', file.mimeType);
+    reply.header('Cache-Control', 'private, no-store');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    return reply.send(file.buffer);
+  }
+
+  @Delete('reminders/:id/image')
+  @RequirePermission('reminders.manage', 'customers.manage')
+  removeImage(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+    return this.reminders.removeImage(actor(request), id, meta(request));
+  }
+
   @Patch('reminders/:id')
   @RequirePermission('reminders.manage', 'customers.manage')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReminderDto, @Req() request: AuthenticatedRequest) {
-    return this.reminders.update(actor(request), id, body, meta(request));
+  async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReminderDto, @Req() request: AuthenticatedRequest) {
+    const updated = await this.reminders.update(actor(request), id, body, meta(request));
+    if (updated.status === 'PENDING_SEND') void this.dispatcher.runNow();
+    return this.reminders.get(actor(request), id);
   }
 
   @Patch('reminders/:id/status')
   @RequirePermission('reminders.manage', 'customers.manage')
-  status(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReminderStatusDto, @Req() request: AuthenticatedRequest) {
-    return this.reminders.setStatus(actor(request), id, body.status, meta(request));
+  async status(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReminderStatusDto, @Req() request: AuthenticatedRequest) {
+    const updated = await this.reminders.setStatus(actor(request), id, body.status, meta(request));
+    if (updated.status === 'PENDING_SEND') void this.dispatcher.runNow();
+    return this.reminders.get(actor(request), id);
   }
 
   @Delete('reminders/:id')

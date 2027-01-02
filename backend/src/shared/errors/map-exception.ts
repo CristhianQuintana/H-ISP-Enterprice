@@ -1,3 +1,7 @@
+import { HttpException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AppError } from './app-error';
+
 export interface MappedError {
   statusCode: number;
   code: string;
@@ -9,6 +13,38 @@ export type ExceptionView =
   | { type: 'prisma'; code: string }
   | { type: 'http'; statusCode: number; response: unknown }
   | { type: 'unknown' };
+
+export function toExceptionView(exception: unknown): ExceptionView {
+  if (isAppError(exception)) {
+    return {
+      type: 'app',
+      statusCode: exception.statusCode,
+      code: exception.code,
+      message: exception.message,
+    };
+  }
+  if (isPrismaKnownError(exception)) {
+    return { type: 'prisma', code: exception.code };
+  }
+  if (isHttpException(exception)) {
+    return {
+      type: 'http',
+      statusCode: exception.getStatus(),
+      response: exception.getResponse(),
+    };
+  }
+  if (isHttpStatusError(exception)) {
+    return {
+      type: 'http',
+      statusCode: exception.statusCode,
+      response:
+        exception.statusCode === 429
+          ? 'Demasiadas solicitudes. Espere un momento e intente de nuevo.'
+          : exception.message,
+    };
+  }
+  return { type: 'unknown' };
+}
 
 const INTERNAL_MESSAGE = 'No se pudo completar la operación.';
 
@@ -102,4 +138,26 @@ function httpStatusCode(statusCode: number): string {
     default:
       return 'REQUEST_REJECTED';
   }
+}
+
+function isAppError(exception: unknown): exception is AppError {
+  return exception instanceof AppError;
+}
+
+function isPrismaKnownError(exception: unknown): exception is Prisma.PrismaClientKnownRequestError {
+  return exception instanceof Prisma.PrismaClientKnownRequestError;
+}
+
+function isHttpException(exception: unknown): exception is HttpException {
+  return exception instanceof HttpException;
+}
+
+function isHttpStatusError(exception: unknown): exception is Error & { statusCode: number } {
+  return (
+    exception instanceof Error &&
+    'statusCode' in exception &&
+    typeof exception.statusCode === 'number' &&
+    exception.statusCode >= 400 &&
+    exception.statusCode <= 599
+  );
 }

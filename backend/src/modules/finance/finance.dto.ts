@@ -19,10 +19,10 @@ import {
 export class BoletaLineDto {
   @IsOptional() @IsUUID() conceptId?: string;
   @IsOptional() @IsString() @MaxLength(40) code?: string;
-  @IsString() @Length(1, 240) description!: string;
+  @IsOptional() @IsString() @MaxLength(240) description?: string;
   @IsOptional() @IsString() @MaxLength(40) unitCode?: string;
-  @IsString() @Length(1, 16) quantity!: string;
-  @IsString() @Length(1, 16) unitPrice!: string;
+  @IsOptional() @IsString() @MaxLength(16) quantity?: string;
+  @IsOptional() @IsString() @MaxLength(16) unitPrice?: string;
   @IsOptional() @IsIn(['GRAVADO', 'EXONERADO', 'INAFECTO']) taxAffectation?: string;
 }
 
@@ -52,21 +52,21 @@ export class SaveIssuedBoletaDto {
   @IsOptional() @IsString() @MaxLength(4000) observations?: string;
   @IsOptional() @IsBoolean() asDraft?: boolean;
   @IsOptional() @IsUUID() idempotencyKey?: string;
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => BoletaLineDto)
-  lines!: BoletaLineDto[];
+  lines?: BoletaLineDto[];
 }
 
 export class SaveReceivedBoletaDto {
   @IsUUID() companyId!: string;
-  @IsUUID() supplierId!: string;
-  @IsString() @Length(1, 20) series!: string;
-  @IsString() @Length(1, 20) number!: string;
+  @IsOptional() @IsUUID() supplierId?: string;
+  @IsOptional() @IsString() @MaxLength(20) series?: string;
+  @IsOptional() @IsString() @MaxLength(20) number?: string;
   @IsIn(['PEN', 'USD']) currency!: string;
-  @IsString() @MaxLength(10) receivedOn!: string;
+  @IsOptional() @IsString() @MaxLength(10) receivedOn?: string;
   @IsOptional() @IsString() @MaxLength(10) issuedOn?: string;
   @IsOptional() @IsString() @MaxLength(10) dueOn?: string;
   @IsOptional() @IsString() @MaxLength(40) operationType?: string;
@@ -82,12 +82,12 @@ export class SaveReceivedBoletaDto {
   @IsOptional() @IsString() @MaxLength(500) partyAddress?: string;
   @IsOptional() @IsString() @MaxLength(4000) observations?: string;
   @IsOptional() @IsBoolean() asDraft?: boolean;
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => BoletaLineDto)
-  lines!: BoletaLineDto[];
+  lines?: BoletaLineDto[];
 }
 
 export class DocumentSeriesDto {

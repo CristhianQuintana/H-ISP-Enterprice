@@ -12,6 +12,8 @@ import {
   type ContractSummary,
   type DocumentType,
 } from './types.ts'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 type ColumnKey =
   | 'company'
@@ -93,6 +95,7 @@ interface Props {
 
 export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
   const navigate = useNavigate()
+  const { ask, dialog } = useConfirmDialog()
   const [companyFilter, setCompanyFilter] = useState('')
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
@@ -115,6 +118,7 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([])
   const [removedFileIds, setRemovedFileIds] = useState<string[]>([])
   const fileInput = useRef<HTMLInputElement | null>(null)
+  const columnPickerRef = useRef<HTMLDivElement | null>(null)
   const [selected, setSelected] = useState<ContractRow | null>(null)
 
   const queryString = useMemo(() => {
@@ -127,6 +131,17 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
     params.set('pageSize', '20')
     return params.toString()
   }, [companyFilter, q, status, documentType, page])
+
+  async function removeContract(row: ContractRow) {
+    if (!(await ask({ title: tx('Eliminar contrato'), body: tx('El contrato dejará de mostrarse en el registro. El historial se conservará.'), record: `${row.contractNumber} — ${row.counterpartyName || row.objectDescription || tx('Contrato')}`, confirmLabel: tx('Eliminar'), tone: 'danger' }))) return
+    try {
+      await apiClient.deleteJson(`/api/v1/commercial-contracts/${row.id}`)
+      setSelected(null)
+      await reload()
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo eliminar el contrato.'))
+    }
+  }
 
   async function reload() {
     setLoading(true)
@@ -146,15 +161,26 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
         setSummary(summaryBody as ContractSummary)
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudieron cargar los contratos.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudieron cargar los contratos.'))
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    void reload()
+    void
+  reload()
   }, [queryString])
+
+  useEffect(() => {
+    if (!columnMenu) return
+    function close(event: Event) {
+      const target = event.target
+      if (!(target instanceof Node) || !columnPickerRef.current?.contains(target)) setColumnMenu(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [columnMenu])
 
   function clearFilters() {
     setQ('')
@@ -228,7 +254,7 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
     if (!form.companyId) next.companyId = 'Obligatorio.'
     const remaining = storedFiles.filter((file) => !removedFileIds.includes(file.id)).length + pendingFiles.length
     if (remaining > MAX_CONTRACT_FILES) next.files = 'Puede adjuntar como máximo 3 archivos.'
-    if (form.effectiveStartDate && form.expirationDate && form.expirationDate < form.effectiveStartDate) {
+  if (form.effectiveStartDate && form.expirationDate && form.expirationDate < form.effectiveStartDate) {
       next.expirationDate = 'No puede ser anterior al inicio de vigencia.'
     }
     if (form.amount.trim()) {
@@ -262,7 +288,8 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
         ? await apiClient.patchJson(`/api/v1/commercial-contracts/${editingId}`, payload)
         : await apiClient.postJson('/api/v1/commercial-contracts', payload)
       const contractId = editingId ?? (saved && typeof saved === 'object' && 'id' in saved ? String((saved as { id: string }).id) : '')
-      if (!contractId) throw new Error('No se pudo identificar el contrato guardado.')
+      if (!contractId)
+  throw new Error(tx('No se pudo identificar el contrato guardado.'))
       for (const fileId of removedFileIds) {
         await apiClient.deleteJson(`/api/v1/commercial-contracts/${contractId}/files/${fileId}`)
       }
@@ -274,28 +301,9 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
       setFormOpen(false)
       await reload()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo guardar el contrato.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo guardar el contrato.'))
     } finally {
       setSaving(false)
-    }
-  }
-
-  async function exportCsv() {
-    const params = new URLSearchParams()
-    if (companyFilter) params.set('companyId', companyFilter)
-    if (q.trim()) params.set('q', q.trim())
-    if (status) params.set('status', status)
-    if (documentType) params.set('documentType', documentType)
-    try {
-      const blob = await apiClient.getBlob(`/api/v1/commercial-contracts/export?${params.toString()}`)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `contratos_${new Date().toISOString().slice(0, 10)}.csv`
-      anchor.click()
-      URL.revokeObjectURL(url)
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo exportar.')
     }
   }
 
@@ -312,15 +320,14 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
     <div>
       <div className="ctr-heading">
         <div className="ctr-heading-main">
-          <div className="ctr-eyebrow">GESTIÓN CONTRACTUAL</div>
-          <h1>Contratos</h1>
-          <p>Consulta, registro y control de vigencia de contratos, adendas y órdenes de servicio.</p>
+          <div className="ctr-eyebrow">{tx('GESTIÓN CONTRACTUAL')}</div>
+          <h1>{tx('Contratos')}</h1>
+          <p>{tx('Consulta, registro y control de vigencia de contratos, adendas y órdenes de servicio.')}</p>
           {tabs}
         </div>
         <div className="ctr-actions">
-          <button type="button" className="ctr-btn" onClick={() => void exportCsv()}>⇩ Exportar datos</button>
           {canManage ? (
-            <button type="button" className="ctr-btn primary" onClick={openCreate}>＋ Registrar contrato</button>
+            <button type="button" className="ctr-btn primary" onClick={openCreate}>{tx('＋ Registrar contrato')}</button>
           ) : null}
         </div>
       </div>
@@ -330,38 +337,38 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
       <div className="ctr-stats">
         <article className="ctr-stat">
           <div className="ctr-stat-top">
-            <span className="ctr-stat-label">CONTRATOS REGISTRADOS</span>
+            <span className="ctr-stat-label">{tx('CONTRATOS REGISTRADOS')}</span>
             <span className="ctr-stat-icon">▤</span>
           </div>
           <div className="ctr-stat-value">{loading && !summary ? 0 : kpis.total}</div>
-          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> Total de registros del sistema</div>
+          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> {tx('Total de registros del sistema')}</div>
           <div className="ctr-stat-spark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
         </article>
         <article className="ctr-stat good">
           <div className="ctr-stat-top">
-            <span className="ctr-stat-label">ACTIVOS</span>
+            <span className="ctr-stat-label">{'ACTIVOS'}</span>
             <span className="ctr-stat-icon">✓</span>
           </div>
           <div className="ctr-stat-value">{kpis.active}</div>
-          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> Contratos vigentes y habilitados</div>
+          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> {tx('Contratos vigentes y habilitados')}</div>
           <div className="ctr-stat-spark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
         </article>
         <article className="ctr-stat warn">
           <div className="ctr-stat-top">
-            <span className="ctr-stat-label">PRÓXIMOS A VENCER</span>
+            <span className="ctr-stat-label">{tx('PRÓXIMOS A VENCER')}</span>
             <span className="ctr-stat-icon">◷</span>
           </div>
           <div className="ctr-stat-value">{kpis.expiring}</div>
-          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> Requieren seguimiento preventivo</div>
+          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> {tx('Requieren seguimiento preventivo')}</div>
           <div className="ctr-stat-spark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
         </article>
         <article className="ctr-stat bad">
           <div className="ctr-stat-top">
-            <span className="ctr-stat-label">DESACTIVADOS / BAJA</span>
+            <span className="ctr-stat-label">{tx('DESACTIVADOS / BAJA')}</span>
             <span className="ctr-stat-icon">−</span>
           </div>
           <div className="ctr-stat-value">{kpis.inactive}</div>
-          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> Registros fuera de operación</div>
+          <div className="ctr-stat-foot"><span className="ctr-stat-trend">●</span> {tx('Registros fuera de operación')}</div>
           <div className="ctr-stat-spark" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
         </article>
       </div>
@@ -370,31 +377,31 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
         <section className="ctr-panel">
           <div className="ctr-panel-head">
             <div>
-              <h2>Panorama de vigencias</h2>
-              <p>Distribución referencial de los contratos según su vencimiento</p>
+              <h2>{tx('Panorama de vigencias')}</h2>
+              <p>{tx('Distribución referencial de los contratos según su vencimiento')}</p>
             </div>
-            <span className="ctr-tag">VIGENCIA</span>
+            <span className="ctr-tag">{'VIGENCIA'}</span>
           </div>
           <div className="ctr-maturity">
             <div className="ctr-maturity-summary">
               <div>
                 <span className="ctr-maturity-number">{activeTotal}</span>
-                <span className="ctr-maturity-label">contratos activos</span>
+                <span className="ctr-maturity-label">{'contratos activos'}</span>
               </div>
               <div className="ctr-legend">
-                <span><i className="ctr-dot green" /> Vigentes</span>
-                <span><i className="ctr-dot amber" /> Por vencer</span>
-                <span><i className="ctr-dot red" /> Vencidos</span>
+                <span><i className="ctr-dot green" /> {tx('Vigentes')}</span>
+                <span><i className="ctr-dot amber" /> {tx('Por vencer')}</span>
+                <span><i className="ctr-dot red" /> {tx('Vencidos')}</span>
               </div>
             </div>
             {[
-              ['Más de 90 días', summary?.maturity.over90 ?? 0, '#218c78'],
-              ['Entre 46 y 90 días', summary?.maturity.between46And90 ?? 0, '#65b5a0'],
-              [`En los próximos ${summary?.expiringThresholdDays ?? 45} días`, summary?.maturity.expiring ?? 0, '#d69b42'],
+              [tx('Más de 90 días'), summary?.maturity.over90 ?? 0, '#218c78'],
+              [tx('Entre 46 y 90 días'), summary?.maturity.between46And90 ?? 0, '#65b5a0'],
+              [tx('En los próximos {v0} días', { v0: summary?.expiringThresholdDays ?? 45 }), summary?.maturity.expiring ?? 0, '#d69b42'],
             ].map(([label, count, color]) => {
               const value = Number(count)
               const width = activeTotal > 0 ? (value / activeTotal) * 100 : 0
-              return (
+  return (
                 <div className="ctr-bar-row" key={String(label)}>
                   <div className="ctr-bar-head"><span>{label}</span><b>{value}</b></div>
                   <div className="ctr-bar-track">
@@ -404,11 +411,11 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
               )
             })}
             <div className="ctr-panel-foot">
-              <span>Seguimiento recomendado</span>
+              <span>{tx('Seguimiento recomendado')}</span>
               <strong>
                 {(summary?.maturity.attentionRequired ?? 0) === 0
-                  ? 'Sin contratos que requieran atención'
-                  : `${summary?.maturity.attentionRequired} contratos requieren atención`}
+                  ? tx('Sin contratos que requieran atención')
+                  : tx('{v0} contratos requieren atención', { v0: summary?.maturity.attentionRequired })}
               </strong>
             </div>
           </div>
@@ -417,14 +424,14 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
         <section className="ctr-panel">
           <div className="ctr-panel-head">
             <div>
-              <h2>Contratos por empresa</h2>
-              <p>Distribución de registros por empresa prestadora</p>
+              <h2>{tx('Contratos por empresa')}</h2>
+              <p>{tx('Distribución de registros por empresa prestadora')}</p>
             </div>
-            <span className="ctr-tag">EMPRESAS</span>
+            <span className="ctr-tag">{'EMPRESAS'}</span>
           </div>
           <div className="ctr-company">
             {(summary?.byCompany ?? []).length === 0 ? (
-              <p className="ctr-panel-empty">No hay datos registrados por empresa.</p>
+              <p className="ctr-panel-empty">{tx('No hay datos registrados por empresa.')}</p>
             ) : (
               summary?.byCompany.map((item) => (
                 <div className="ctr-company-item" key={item.companyId}>
@@ -439,7 +446,7 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
               ))
             )}
             <div className="ctr-panel-foot">
-              <span>Consolidado de empresas</span>
+              <span>{tx('Consolidado de empresas')}</span>
               <strong>{companyTotal} registros</strong>
             </div>
           </div>
@@ -449,8 +456,8 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
       <section className="ctr-panel">
         <div className="ctr-panel-head">
           <div>
-            <h2>Registro de contratos</h2>
-            <p>Listado general, información contractual y control de vigencia</p>
+            <h2>{tx('Registro de contratos')}</h2>
+            <p>{tx('Listado general, información contractual y control de vigencia')}</p>
           </div>
           <span className="ctr-count">{total} registros</span>
         </div>
@@ -459,12 +466,12 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
             <input
               value={q}
               onChange={(event) => { setQ(event.target.value); setPage(1) }}
-              placeholder="Buscar por número, orden de servicio o empresa..."
+              placeholder={tx('Buscar por número, orden de servicio o empresa...')}
             />
           </div>
           <div className="ctr-select">
             <select value={companyFilter} onChange={(event) => { setCompanyFilter(event.target.value); setPage(1) }}>
-              <option value="">Todas las empresas</option>
+              <option value="">{tx('Todas las empresas')}</option>
               {companies.map((company) => (
                 <option key={company.companyId} value={company.companyId}>
                   {company.tradeName || company.legalName}
@@ -474,22 +481,22 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
           </div>
           <div className="ctr-select">
             <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
-              <option value="">Todas las situaciones</option>
-              {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              <option value="">{tx('Todas las situaciones')}</option>
+              {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tx(option.label)}</option>)}
             </select>
           </div>
           <div className="ctr-select">
             <select value={documentType} onChange={(event) => { setDocumentType(event.target.value); setPage(1) }}>
-              <option value="">Todos los tipos</option>
-              {DOCUMENT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              <option value="">{tx('Todos los tipos')}</option>
+              {DOCUMENT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tx(option.label)}</option>)}
             </select>
           </div>
-          <button type="button" className="ctr-btn" onClick={clearFilters}>Limpiar</button>
-          <div className="ctr-column-picker">
-            <button type="button" className="ctr-btn soft" onClick={() => setColumnMenu((open) => !open)}>Columnas</button>
+          <button type="button" className="ctr-btn" onClick={clearFilters}>{tx('Limpiar')}</button>
+          <div className="ctr-column-picker" ref={columnPickerRef}>
+            <button type="button" className="ctr-btn soft" aria-expanded={columnMenu} onClick={() => setColumnMenu((open) => !open)}>{tx('Columnas')}</button>
             {columnMenu ? (
               <div className="ctr-column-menu">
-                <div className="text-[9px] font-black text-[#38566b] pb-2 mb-1 border-b border-[#edf1f4]">Columnas visibles</div>
+                <div className="text-[9px] font-black text-[#38566b] pb-2 mb-1 border-b border-[#edf1f4]">{tx('Columnas visibles')}</div>
                 {COLUMN_LABELS.map(([key, label]) => (
                   <label key={key}>
                     <input
@@ -501,7 +508,7 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                   </label>
                 ))}
                 <button type="button" className="ctr-btn soft w-full mt-2 justify-center" onClick={() => setColumns(DEFAULT_COLUMNS)}>
-                  Restablecer columnas
+                  {tx('Restablecer columnas')}
                 </button>
               </div>
             ) : null}
@@ -512,18 +519,18 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
           <table className="ctr-table">
             <thead>
               <tr>
-                <th>Número / registro</th>
-                {columns.company ? <th>Empresa prestadora</th> : null}
-                {columns.documentType ? <th>Tipo documental</th> : null}
-                {columns.counterparty ? <th>Cliente / contraparte</th> : null}
-                {columns.object ? <th>Objeto / servicio</th> : null}
-                {columns.serviceOrder ? <th>Orden de servicio</th> : null}
-                {columns.start ? <th>Inicio de vigencia</th> : null}
-                {columns.expiration ? <th>Vencimiento</th> : null}
-                {columns.owner ? <th>Responsable interno</th> : null}
-                {columns.amount ? <th>Importe referencial</th> : null}
-                {columns.status ? <th>Situación</th> : null}
-                <th>Acciones</th>
+                <th>{tx('Número / registro')}</th>
+                {columns.company ? <th>{tx('Empresa prestadora')}</th> : null}
+                {columns.documentType ? <th>{tx('Tipo documental')}</th> : null}
+                {columns.counterparty ? <th>{tx('Cliente / contraparte')}</th> : null}
+                {columns.object ? <th>{tx('Objeto / servicio')}</th> : null}
+                {columns.serviceOrder ? <th>{tx('Orden de servicio')}</th> : null}
+                {columns.start ? <th>{tx('Inicio de vigencia')}</th> : null}
+                {columns.expiration ? <th>{tx('Vencimiento')}</th> : null}
+                {columns.owner ? <th>{tx('Responsable interno')}</th> : null}
+                {columns.amount ? <th>{tx('Importe referencial')}</th> : null}
+                {columns.status ? <th>{tx('Situación')}</th> : null}
+                <th>{tx('Acciones')}</th>
               </tr>
             </thead>
             <tbody>
@@ -531,10 +538,10 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                 <tr>
                   <td colSpan={12}>
                     <div className="ctr-empty">
-                      <strong>{!q && !status && !documentType && !companyFilter ? 'No hay datos registrados' : 'No se encontraron contratos'}</strong>
+                      <strong>{!q && !status && !documentType && !companyFilter ? tx('No hay datos registrados') : tx('No se encontraron contratos')}</strong>
                       {!q && !status && !documentType && !companyFilter
-                        ? 'Aún no se han registrado contratos en el sistema.'
-                        : 'Modifica los filtros o registra un nuevo contrato.'}
+                        ? tx('Aún no se han registrado contratos en el sistema.')
+                        : tx('Modifica los filtros o registra un nuevo contrato.')}
                     </div>
                   </td>
                 </tr>
@@ -554,7 +561,7 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                     {columns.expiration ? (
                       <td>
                         <span className={`ctr-exp ${row.maturity.state === 'OVERDUE' ? 'overdue' : row.maturity.state === 'EXPIRING' ? 'expiring' : 'ok'}`}>
-                          {row.maturity.state === 'OVERDUE' ? 'Vencido' : formatDate(row.expirationDate)}
+                          {row.maturity.state === 'OVERDUE' ? tx('Vencido') : formatDate(row.expirationDate)}
                         </span>
                       </td>
                     ) : null}
@@ -569,9 +576,9 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                     ) : null}
                     <td>
                       <div className="ctr-row-actions">
-                        <button type="button" className="ctr-btn soft" onClick={() => setSelected(row)}>Ver resumen</button>
+                        <button type="button" className="ctr-icon-btn" title={tx('Ver resumen')} aria-label={tx('Ver resumen')} onClick={() => setSelected(row)}><EyeIcon /></button>
                         {canManage ? (
-                          <button type="button" className="ctr-btn" onClick={() => openEdit(row)}>Modificar</button>
+                          <button type="button" className="ctr-icon-btn" title={tx('Modificar')} aria-label={tx('Modificar')} onClick={() => openEdit(row)}><PencilIcon /></button>
                         ) : null}
                       </div>
                     </td>
@@ -582,42 +589,43 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
           </table>
         </div>
         <div className="ctr-pagination">
-          <span>Página {page} de {totalPages}</span>
+          <span>{tx('Página')} {page} de {totalPages}</span>
           <div className="flex gap-2">
-            <button type="button" className="ctr-btn" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</button>
-            <button type="button" className="ctr-btn" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Siguiente</button>
+            <button type="button" className="ctr-btn" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>{tx('Anterior')}</button>
+            <button type="button" className="ctr-btn" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>{tx('Siguiente')}</button>
           </div>
         </div>
       </section>
 
       <div className="ctr-note">
-        Cada contrato puede adjuntar hasta 3 archivos en PDF, Word o Excel.
-        La información documental de este módulo se administra como datos estructurados y referencias. Esta vista no incorpora almacenamiento de archivos contractuales.
+        {tx('Cada contrato puede adjuntar hasta 3 archivos en PDF, Word o Excel. La información documental de este módulo se administra como datos estructurados y referencias. Esta vista no incorpora almacenamiento de archivos contractuales.')}
       </div>
 
       {formOpen ? (
         <div className="ctr-backdrop" onClick={() => !saving && setFormOpen(false)}>
-          <form className="ctr-modal" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void save(event)}>
+          <form className="ctr-modal" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void
+  save(event)}>
             <div className="ctr-modal-head">
-              <h3>{editingId ? 'Modificar contrato' : 'Registrar contrato'}</h3>
+              <h3>{editingId ? tx('Modificar contrato') : tx('Registrar contrato')}</h3>
               <button type="button" className="ctr-btn" onClick={() => setFormOpen(false)}>×</button>
             </div>
             <div className="ctr-modal-body">
+              {error ? <p className="mb-3 text-sm text-red-600" role="alert">{error}</p> : null}
               <div className="ctr-form-grid">
                 <div className="ctr-field">
-                  <label>Número de contrato / registro *</label>
+                  <label>{tx('Número de contrato / registro *')}</label>
                   <input value={form.contractNumber} onChange={(event) => setForm({ ...form, contractNumber: event.target.value })} />
                   {fieldErrors.contractNumber ? <span className="error">{fieldErrors.contractNumber}</span> : null}
                 </div>
                 <div className="ctr-field">
-                  <label>Fecha de registro *</label>
+                  <label>{tx('Fecha de registro *')}</label>
                   <input type="date" value={form.registrationDate} onChange={(event) => setForm({ ...form, registrationDate: event.target.value })} />
                   {fieldErrors.registrationDate ? <span className="error">{fieldErrors.registrationDate}</span> : null}
                 </div>
                 <div className="ctr-field">
-                  <label>Empresa prestadora *</label>
+                  <label>{tx('Empresa prestadora *')}</label>
                   <select value={form.companyId} onChange={(event) => setForm({ ...form, companyId: event.target.value })} disabled={Boolean(editingId)}>
-                    <option value="">Seleccione</option>
+                    <option value="">{tx('Seleccione')}</option>
                     {companies.map((company) => (
                       <option key={company.companyId} value={company.companyId}>{company.tradeName || company.legalName}</option>
                     ))}
@@ -625,64 +633,64 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                   {fieldErrors.companyId ? <span className="error">{fieldErrors.companyId}</span> : null}
                 </div>
                 <div className="ctr-field">
-                  <label>Tipo documental *</label>
+                  <label>{tx('Tipo documental *')}</label>
                   <select value={form.documentType} onChange={(event) => setForm({ ...form, documentType: event.target.value as typeof form.documentType })}>
-                    {DOCUMENT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    {DOCUMENT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tx(option.label)}</option>)}
                   </select>
                 </div>
                 <div className="ctr-field">
-                  <label>Número de orden de servicio</label>
+                  <label>{tx('Número de orden de servicio')}</label>
                   <input value={form.serviceOrderNumber} onChange={(event) => setForm({ ...form, serviceOrderNumber: event.target.value })} />
                 </div>
                 <div className="ctr-field">
-                  <label>Situación *</label>
+                  <label>{tx('Situación *')}</label>
                   <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as typeof form.status })}>
-                    {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tx(option.label)}</option>)}
                   </select>
                 </div>
                 <div className="ctr-field">
-                  <label>Cliente / contraparte</label>
+                  <label>{tx('Cliente / contraparte')}</label>
                   <input value={form.counterpartyName} onChange={(event) => setForm({ ...form, counterpartyName: event.target.value })} />
                 </div>
                 <div className="ctr-field">
-                  <label>Responsable interno</label>
+                  <label>{tx('Responsable interno')}</label>
                   <input value={form.internalOwnerLabel} onChange={(event) => setForm({ ...form, internalOwnerLabel: event.target.value })} />
                 </div>
                 <div className="ctr-field full">
-                  <label>Objeto / servicio contratado</label>
+                  <label>{tx('Objeto / servicio contratado')}</label>
                   <input value={form.objectDescription} onChange={(event) => setForm({ ...form, objectDescription: event.target.value })} />
                 </div>
                 <div className="ctr-field">
-                  <label>Importe referencial</label>
+                  <label>{tx('Importe referencial')}</label>
                   <input value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} />
                   {fieldErrors.amount ? <span className="error">{fieldErrors.amount}</span> : null}
                 </div>
                 <div className="ctr-field">
-                  <label>Moneda</label>
+                  <label>{tx('Moneda')}</label>
                   <select value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })}>
                     <option value="PEN">PEN</option>
                     <option value="USD">USD</option>
                   </select>
                 </div>
                 <div className="ctr-field">
-                  <label>Inicio de vigencia</label>
+                  <label>{tx('Inicio de vigencia')}</label>
                   <input type="date" value={form.effectiveStartDate} onChange={(event) => setForm({ ...form, effectiveStartDate: event.target.value })} />
                 </div>
                 <div className="ctr-field">
-                  <label>Vencimiento</label>
+                  <label>{tx('Vencimiento')}</label>
                   <input type="date" value={form.expirationDate} onChange={(event) => setForm({ ...form, expirationDate: event.target.value })} />
                   {fieldErrors.expirationDate ? <span className="error">{fieldErrors.expirationDate}</span> : null}
                 </div>
                 <div className="ctr-field full">
-                  <label>Documentos asociados</label>
+                  <label>{tx('Documentos asociados')}</label>
                   <textarea rows={2} value={form.documentReferences} onChange={(event) => setForm({ ...form, documentReferences: event.target.value })} />
                 </div>
                 <div className="ctr-field full">
-                  <label>Observaciones internas</label>
+                  <label>{tx('Observaciones internas')}</label>
                   <textarea rows={2} value={form.internalNotes} onChange={(event) => setForm({ ...form, internalNotes: event.target.value })} />
                 </div>
                 <div className="ctr-field full">
-                  <label>Archivos del contrato</label>
+                  <label>{tx('Archivos del contrato')}</label>
                   <div className="ctr-file-drop">
                     <input
                       ref={fileInput}
@@ -693,21 +701,21 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                       onChange={(event) => addFiles(event.target.files)}
                     />
                     <button type="button" className="ctr-btn" onClick={() => fileInput.current?.click()}>
-                      Seleccionar archivos
+                      {tx('Seleccionar archivos')}
                     </button>
-                    <span>Máximo 3 archivos. Solo PDF, Word o Excel.</span>
+                    <span>{tx('Máximo 3 archivos. Solo PDF, Word o Excel.')}</span>
                   </div>
                   <div className="ctr-file-list">
                     {storedFiles.filter((file) => !removedFileIds.includes(file.id)).map((file) => (
                       <div className="ctr-file-item" key={file.id}>
                         <span>{file.originalName}</span>
-                        <button type="button" className="ctr-btn" onClick={() => setRemovedFileIds((current) => [...current, file.id])}>Quitar</button>
+                        <button type="button" className="ctr-btn" onClick={() => setRemovedFileIds((current) => [...current, file.id])}>{tx('Quitar')}</button>
                       </div>
                     ))}
                     {pendingFiles.map((item) => (
                       <div className="ctr-file-item" key={item.key}>
                         <span>{item.file.name}</span>
-                        <button type="button" className="ctr-btn" onClick={() => setPendingFiles((current) => current.filter((file) => file.key !== item.key))}>Quitar</button>
+                        <button type="button" className="ctr-btn" onClick={() => setPendingFiles((current) => current.filter((file) => file.key !== item.key))}>{tx('Quitar')}</button>
                       </div>
                     ))}
                   </div>
@@ -716,8 +724,8 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
               </div>
             </div>
             <div className="ctr-modal-foot">
-              <button type="button" className="ctr-btn" disabled={saving} onClick={() => setFormOpen(false)}>Cancelar</button>
-              <button type="submit" className="ctr-btn primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar contrato'}</button>
+              <button type="button" className="ctr-btn" disabled={saving} onClick={() => setFormOpen(false)}>{tx('Cancelar')}</button>
+              <button type="submit" className="ctr-btn primary" disabled={saving}>{saving ? tx('Guardando…') : tx('Guardar contrato')}</button>
             </div>
           </form>
         </div>
@@ -729,46 +737,61 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
           <aside className="ctr-drawer">
             <div className="ctr-drawer-head">
               <div>
-                <h3>Resumen del contrato</h3>
-                <p>{selected.contractNumber} · {selected.company?.name}</p>
+                <h3>{tx('Resumen del contrato')}</h3>
+                <p>{selected.contractNumber}{selected.company?.name ? ` · ${selected.company.name}` : ''}{selected.statusLabel ? ` · ${selected.statusLabel}` : ''}</p>
               </div>
-              <button type="button" className="ctr-btn" onClick={() => setSelected(null)}>Cerrar</button>
+              <button type="button" className="ctr-btn" onClick={() => setSelected(null)}>{tx('Cerrar')}</button>
             </div>
             <div className="ctr-drawer-body">
               <div className="ctr-hero">
                 <div className="ctr-hero-top">
                   <div>
                     <div className="ref">{selected.contractNumber}</div>
-                    <div className="sub">{selected.documentTypeLabel} · {selected.company?.name}</div>
+                    {selected.company?.name ? <div className="sub">{selected.company.name}</div> : null}
                   </div>
-                  <span className="text-[8px] font-black px-2.5 py-1.5 rounded-full bg-white/20">{selected.statusLabel}</span>
-                </div>
-                <div className="ctr-hero-bottom">
-                  <div><small>Inicio</small><strong>{formatDate(selected.effectiveStartDate)}</strong></div>
-                  <div><small>Vencimiento</small><strong>{formatDate(selected.expirationDate)}</strong></div>
-                  <div><small>Vigencia</small><strong>{selected.maturity.label}</strong></div>
+                  {selected.statusLabel ? <span className="text-[8px] font-black px-2.5 py-1.5 rounded-full bg-white/20">{selected.statusLabel}</span> : null}
                 </div>
               </div>
 
-              <div className="ctr-summary-kpis">
-                <div className="ctr-summary-kpi"><small>Importe referencial</small><strong>{selected.amount ? `${selected.currency ?? ''} ${selected.amount}` : '—'}</strong></div>
-                <div className="ctr-summary-kpi"><small>Orden de servicio</small><strong>{selected.serviceOrderNumber || '—'}</strong></div>
-                <div className="ctr-summary-kpi"><small>Responsable interno</small><strong>{selected.internalOwnerLabel || '—'}</strong></div>
-              </div>
-
-              <div className="ctr-section-title">Identificación y partes</div>
+              <div className="ctr-section-title">{tx('Identificación y partes')}</div>
               <div className="ctr-detail-grid">
-                <div className="ctr-detail"><small>Número de registro</small><strong>{selected.contractNumber}</strong></div>
-                <div className="ctr-detail"><small>Fecha de registro</small><strong>{formatDate(selected.registrationDate)}</strong></div>
-                <div className="ctr-detail"><small>Empresa prestadora</small><strong>{selected.company?.name ?? '—'}</strong></div>
-                <div className="ctr-detail"><small>Cliente / contraparte</small><strong>{selected.counterpartyName || '—'}</strong></div>
-                <div className="ctr-detail"><small>Tipo documental</small><strong>{selected.documentTypeLabel}</strong></div>
-                <div className="ctr-detail"><small>Orden de servicio</small><strong>{selected.serviceOrderNumber || '—'}</strong></div>
-                <div className="ctr-detail full"><small>Objeto / servicio contratado</small><strong>{selected.objectDescription || '—'}</strong></div>
+                <SummaryField label={tx('Número de registro')} value={selected.contractNumber} />
+                <SummaryField label={tx('Fecha de registro')} value={selected.registrationDate ? formatDate(selected.registrationDate) : null} />
+                <SummaryField label={tx('Empresa prestadora')} value={selected.company?.name} />
+                <SummaryField label={tx('Cliente / contraparte')} value={selected.counterpartyName} />
+                <SummaryField label={tx('Tipo documental')} value={selected.documentTypeLabel} />
+                <SummaryField label={tx('Orden de servicio')} value={selected.serviceOrderNumber} />
+                <SummaryField label={tx('Objeto / servicio contratado')} value={selected.objectDescription} full />
               </div>
-              <div className="ctr-section-title">Archivos adjuntos</div>
+              {selected.amount || selected.currency ? (
+                <>
+                  <div className="ctr-section-title">{tx('Información económica')}</div>
+                  <div className="ctr-detail-grid">
+                    <SummaryField label={tx('Importe referencial')} value={selected.amount} />
+                    <SummaryField label={tx('Moneda')} value={selected.currency} />
+                  </div>
+                </>
+              ) : null}
+              {selected.effectiveStartDate || selected.expirationDate ? (
+                <>
+                  <div className="ctr-section-title">{tx('Vigencia')}</div>
+                  <div className="ctr-detail-grid">
+                    <SummaryField label={tx('Fecha de inicio')} value={selected.effectiveStartDate ? formatDate(selected.effectiveStartDate) : null} />
+                    <SummaryField label={tx('Fecha de vencimiento')} value={selected.expirationDate ? formatDate(selected.expirationDate) : null} />
+                  </div>
+                </>
+              ) : null}
+              {selected.internalOwnerLabel?.trim() ? (
+                <>
+                  <div className="ctr-section-title">{tx('Responsable')}</div>
+                  <div className="ctr-detail-grid">
+                    <SummaryField label={tx('Responsable interno')} value={selected.internalOwnerLabel} />
+                  </div>
+                </>
+              ) : null}
+              <div className="ctr-section-title">{tx('Documentos asociados')}</div>
               {(selected.files ?? []).length === 0 ? (
-                <p className="ctr-panel-empty">No hay archivos adjuntos.</p>
+                <p className="ctr-panel-empty">{tx('No hay archivos adjuntos.')}</p>
               ) : (
                 <div className="ctr-file-list">
                   {(selected.files ?? []).map((file) => (
@@ -778,7 +801,8 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                         type="button"
                         className="ctr-btn"
                         onClick={() => {
-                          void apiClient.getBlob(`/api/v1/commercial-contracts/${selected.id}/files/${file.id}`).then((blob) => {
+                          void
+  apiClient.getBlob(`/api/v1/commercial-contracts/${selected.id}/files/${file.id}`).then((blob) => {
                             const url = URL.createObjectURL(blob)
                             const anchor = document.createElement('a')
                             anchor.href = url
@@ -788,62 +812,67 @@ export function ContractsRegistryView({ companies, canManage, tabs }: Props) {
                           })
                         }}
                       >
-                        Descargar
+                        {tx('Descargar')}
                       </button>
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className="ctr-section-title">Vigencia y seguimiento administrativo</div>
-              <div className="ctr-timeline">
-                {[
-                  ['Registro del contrato', formatDate(selected.registrationDate), true],
-                  ['Inicio de vigencia', formatDate(selected.effectiveStartDate), Boolean(selected.effectiveStartDate)],
-                  ['Seguimiento / vencimiento', selected.maturity.label, true],
-                  ['Cierre o baja', selected.status === 'TERMINATED' ? selected.statusLabel : 'Pendiente', selected.status === 'TERMINATED'],
-                ].map(([title, detail, done], index, list) => (
-                  <div className={`ctr-tl-item ${done ? 'done' : ''}`} key={String(title)}>
-                    <div className="ctr-tl-rail">
-                      <span className="ctr-tl-dot" />
-                      {index < list.length - 1 ? <span className="ctr-tl-line" /> : null}
-                    </div>
-                    <div className="ctr-tl-copy"><b>{title}</b><small>{detail}</small></div>
+              {selected.documentReferences?.trim() || selected.internalNotes?.trim() ? (
+                <>
+                  <div className="ctr-section-title">{tx('Referencias y observaciones')}</div>
+                  <div className="ctr-detail-grid">
+                    <SummaryField label={tx('Documentos asociados')} value={selected.documentReferences} full />
+                    <SummaryField label={tx('Observaciones internas')} value={selected.internalNotes} full />
                   </div>
-                ))}
-              </div>
-              <p className="text-[9px] text-[#8b9aa5] mt-2">Hitos administrativos derivados de fechas y situación. No representan aún las etapas ejecutadas del workflow.</p>
-
-              <div className="ctr-section-title">Referencias y observaciones</div>
-              <div className="ctr-detail-grid">
-                <div className="ctr-detail full"><small>Documentos asociados</small><strong>{selected.documentReferences || '—'}</strong></div>
-                <div className="ctr-detail full"><small>Observaciones internas</small><strong>{selected.internalNotes || '—'}</strong></div>
-              </div>
+                </>
+              ) : null}
               {selected.flowTemplate ? (
                 <div className="ctr-analysis">
                   <div>
-                    <b>Analizar contrato</b>
-                    <small>Consulta el seguimiento del flujo vinculado a este contrato.</small>
+                    <b>{tx('Analizar contrato')}</b>
+                    <small>{tx('Consulta el seguimiento del flujo vinculado a este contrato.')}</small>
                   </div>
                   <button
                     type="button"
                     className="ctr-btn soft"
                     onClick={() => navigate(`/modulos/contratos/${selected.id}/seguimiento`)}
                   >
-                    Analizar contrato
+                    {tx('Analizar contrato')}
                   </button>
                 </div>
               ) : null}
             </div>
             <div className="ctr-drawer-foot">
               {canManage ? (
-                <button type="button" className="ctr-btn primary" onClick={() => openEdit(selected)}>Modificar información</button>
+                <button type="button" className="ctr-btn" onClick={() => void
+  removeContract(selected)}>{tx('Eliminar')}</button>
               ) : null}
-              <button type="button" className="ctr-btn" onClick={() => setSelected(null)}>Cerrar</button>
+              {canManage ? (
+                <button type="button" className="ctr-btn primary" onClick={() => openEdit(selected)}>{tx('Modificar información')}</button>
+              ) : null}
+              <button type="button" className="ctr-btn" onClick={() => setSelected(null)}>{tx('Cerrar')}</button>
             </div>
           </aside>
         </>
       ) : null}
+      {dialog}
     </div>
   )
+}
+
+function SummaryField({ label, value, full = false }: { label: string; value?: string | null; full?: boolean }) {
+  const text = value?.trim()
+  if (!text || text === '—')
+  return null
+  return <div className={`ctr-detail${full ? ' full' : ''}`}><small>{label}</small><strong>{text}</strong></div>
+}
+
+function EyeIcon() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+}
+
+function PencilIcon() {
+  return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4z" /></svg>
 }

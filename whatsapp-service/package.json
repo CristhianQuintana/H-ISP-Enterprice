@@ -1,0 +1,20 @@
+{
+  "name": "@hisp/whatsapp-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servicio interno de sesiones WhatsApp para H-ISP Enterprise.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/main.js",
+    "dev": "node --watch --env-file=.env src/main.js",
+    "test": "node --test tests/unit/session-manager.test.js tests/unit/mapper.test.js tests/integration/http.test.js tests/contract/internal-api.test.js",
+    "lint": "node scripts/check-syntax.js",
+    "check": "npm run lint && npm test"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.3.1"
+  }
+}

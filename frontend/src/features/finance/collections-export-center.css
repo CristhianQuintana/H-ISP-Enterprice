@@ -1,0 +1,61 @@
+.cobranza-export-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:#051522b5;backdrop-filter:blur(8px)}
+.cobranza-export-modal{width:min(1280px,100%);height:min(95vh,980px);overflow:auto;background:#f7fafb;border-radius:17px;box-shadow:0 25px 80px #00111f77;color:#17364b}
+.cobranza-export-head{position:sticky;top:0;z-index:4;background:linear-gradient(110deg,#0b2d49,#145b8b);color:#fff;padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cobranza-export-head small{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#a8d4ee}
+.cobranza-export-head h2{margin:5px 0;font-size:21px}
+.cobranza-export-head p{margin:0;color:#c8e3ed;font-size:12px}
+.cobranza-export-close{border:1px solid #ffffff55;background:#ffffff20;color:#fff;border-radius:8px;width:35px;height:35px;font-size:20px;cursor:pointer}
+.cobranza-export-body{padding:18px 22px}
+.cobranza-export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cobranza-export-choice{position:relative;min-height:132px;display:flex;align-items:flex-start;gap:15px;padding:19px 42px 18px 17px;border:1px solid #d8e4ee;border-radius:15px;background:linear-gradient(145deg,#fff 0%,#f7faff 100%);box-shadow:0 5px 16px rgba(15,45,75,.045);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;cursor:pointer;overflow:hidden;text-align:left;color:#12334e;font:inherit}
+.cobranza-export-choice:before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:0 4px 4px 0;background:#9bb4c9;transition:background .2s ease}
+.cobranza-export-choice:hover{transform:translateY(-2px);border-color:#8db2d0;box-shadow:0 10px 24px rgba(15,55,95,.10)}
+.cobranza-export-choice.is-selected{border-color:#1675a8;background:linear-gradient(145deg,#f2f8ff 0%,#eaf4fc 100%);box-shadow:0 0 0 2px rgba(22,117,168,.10),0 10px 24px rgba(13,67,110,.09)}
+.cobranza-export-choice.is-selected:before{background:linear-gradient(180deg,#0c4c7c,#159ac0)}
+.cobranza-export-choice:focus-visible{outline:2px solid #1675a8;outline-offset:2px}
+.cobranza-export-choice__icon{width:50px;height:50px;min-width:50px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f1fb,#d7e8f7);color:#145b8b;box-shadow:inset 0 0 0 1px rgba(31,94,139,.08)}
+.cobranza-export-choice__icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cobranza-export-choice__icon.is-receipt,.cobranza-export-choice__icon.is-batch{background:linear-gradient(145deg,#e3f4fb,#d6eafa);color:#087ca5}
+.cobranza-export-choice__icon.is-single{background:linear-gradient(145deg,#e9effb,#dce7f7);color:#315f9a}
+.cobranza-export-choice__copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.cobranza-export-choice__eyebrow{font-style:normal;font-size:9px;font-weight:850;letter-spacing:1.15px;color:#34769b;margin:0 0 7px;text-transform:uppercase}
+.cobranza-export-choice__title{font-size:15px;line-height:1.25;margin:0 0 7px;color:#12334e;font-weight:700}
+.cobranza-export-choice__description{font-size:11px;line-height:1.55;color:#64798a;max-width:390px}
+.cobranza-export-choice__formats{font-size:9px;letter-spacing:.65px;color:#176b9b;margin-top:12px;padding:5px 8px;border-radius:6px;background:#e8f2fa;font-weight:700}
+.cobranza-export-choice__arrow{position:absolute;right:15px;top:15px;width:25px;height:25px;display:grid;place-items:center;border-radius:8px;color:#7792a7;background:#edf3f8;font-size:15px;transition:all .2s ease}
+.cobranza-export-choice.is-selected .cobranza-export-choice__arrow{background:#145f91;color:#fff;transform:translate(1px,-1px)}
+.cobranza-export-step{display:flex;gap:10px;align-items:center;padding:11px 13px;border:1px solid #dce7f1;border-radius:11px;background:linear-gradient(90deg,#f1f6fc,#fff);margin:14px 0}
+.cobranza-export-step__num{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#0c4b7b,#168eb5);color:#fff;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 10px rgba(12,75,123,.18)}
+.cobranza-export-step b{color:#173b59;font-size:12px}
+.cobranza-export-step small{display:block;font-size:10px;color:#718598;margin-top:3px}
+.cobranza-export-panel{background:#fff;border:1px solid #d8e4ee;border-radius:12px;padding:14px;margin-top:14px}
+.cobranza-export-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cobranza-export-toolbar label{font-size:11px;color:#64798a;display:flex;align-items:center;gap:8px}
+.cobranza-export-toolbar select,.cobranza-export-search{border:1px solid #d8e4ee;border-radius:8px;padding:8px 10px;font:inherit;color:#12334e;background:#fff}
+.cobranza-export-search{min-width:220px}
+.cobranza-export-table{width:100%;border-collapse:collapse}
+.cobranza-export-table th,.cobranza-export-table td{text-align:left;padding:10px 8px;border-bottom:1px solid #edf1f3;font-size:12px}
+.cobranza-export-table th{font-size:10px;color:#738492;background:#f8fafb}
+.cobranza-export-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cobranza-export-btn{border:1px solid #d8e4ee;border-radius:9px;padding:10px 14px;background:#fff;color:#12334e;font-weight:650;cursor:pointer}
+.cobranza-export-btn.primary{background:linear-gradient(110deg,#0a4567,#145b8b);color:#fff;border:0}
+.cobranza-export-btn:disabled{opacity:.5;cursor:not-allowed}
+.cobranza-export-preview{display:grid;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);gap:14px;margin-top:14px}
+.cobranza-export-paper{background:#fff;border:1px solid #d8e4ee;border-radius:12px;padding:18px;min-height:280px}
+.cobranza-export-paper h3{margin:0 0 8px;color:#12334e;font-size:18px}
+.cobranza-export-paper p{margin:4px 0;font-size:12px;color:#334e62}
+.cobranza-export-side{background:#fff;border:1px solid #d8e4ee;border-radius:12px;padding:14px}
+.cobranza-export-list{max-height:240px;overflow:auto;border:1px solid #d8e4ee;border-radius:9px}
+.cobranza-export-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eef2f4;font-size:12px;width:100%;background:#fff;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer}
+.cobranza-export-row.is-active{background:#f2f8ff}
+.cobranza-export-empty{padding:18px;text-align:center;color:#64798a}
+.cobranza-export-foot{position:sticky;bottom:0;background:#fff;border-top:1px solid #d8e4ee;padding:12px 22px;display:flex;justify-content:flex-end}
+@media (max-width:760px){
+  .cobranza-export-options{grid-template-columns:1fr}
+  .cobranza-export-choice{min-height:116px}
+  .cobranza-export-preview{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .cobranza-export-choice,.cobranza-export-choice__arrow{transition:none}
+  .cobranza-export-choice:hover{transform:none}
+}

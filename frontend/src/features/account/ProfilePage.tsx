@@ -5,6 +5,7 @@ import { accountName, activeRoleName } from '../session/account-label.ts'
 import { useSession, type SessionState } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
 import './profile-page.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const PHOTO_LIMIT = 5 * 1024 * 1024
 
@@ -53,7 +54,8 @@ export function ProfilePage() {
 
   useEffect(() => {
     let active = true
-    void apiClient.getJson('/api/v1/account/profile').then((body) => {
+    void
+  apiClient.getJson('/api/v1/account/profile').then((body) => {
       if (!active) return
       if (isProfile(body)) {
         setProfile(body)
@@ -62,7 +64,7 @@ export function ProfilePage() {
         setProfileError('No se pudo consultar el perfil.')
       }
     }).catch((caught: unknown) => {
-      if (active) setProfileError(messageOf(caught, 'No se pudo consultar el perfil.'))
+      if (active) setProfileError(messageOf(caught, tx('No se pudo consultar el perfil.')))
     })
     return () => { active = false }
   }, [])
@@ -74,7 +76,8 @@ export function ProfilePage() {
     }
     let active = true
     let objectUrl = ''
-    void apiClient.getBlob('/api/v1/account/photo').then((blob) => {
+    void
+  apiClient.getBlob('/api/v1/account/photo').then((blob) => {
       objectUrl = URL.createObjectURL(blob)
       if (active) {
         setPhotoUrl(objectUrl)
@@ -102,7 +105,8 @@ export function ProfilePage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [previewUrl, saving])
 
-  if (load.phase !== 'ready') return null
+  if (load.phase !== 'ready')
+  return null
   const session = load.session
   const roles = (profile?.roles ?? session.roles).filter((role) => role.code !== 'direct_grant')
   const principal = principalRole(roles, session.activeCompanyId)
@@ -156,19 +160,19 @@ export function ProfilePage() {
       setPhotoMessage('La fotografía se actualizó.')
       editRef.current?.focus()
     } catch (caught) {
-      setPhotoMessage(messageOf(caught, 'No se pudo guardar la fotografía. La imagen anterior se conserva.'))
+      setPhotoMessage(messageOf(caught, tx('No se pudo guardar la fotografía. La imagen anterior se conserva.')))
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Workspace title="Perfil">
+    <Workspace title={tx('Perfil')}>
       <div className="hisp-profile">
         <div className="pagehead">
-          <div className="eyebrow">Cuenta personal</div>
-          <h1>Mi perfil</h1>
-          <p>Consulta tu información de cuenta y cambia únicamente tu fotografía de perfil.</p>
+          <div className="eyebrow">{tx('Cuenta personal')}</div>
+          <h1>{tx('Mi perfil')}</h1>
+          <p>{tx('Consulta tu información de cuenta y cambia únicamente tu fotografía de perfil.')}</p>
         </div>
 
         <section className="hero">
@@ -177,10 +181,11 @@ export function ProfilePage() {
               <div className="avatar">
                 {photoUrl ? <img src={photoUrl} alt="" /> : initials(session)}
               </div>
-              <button ref={editRef} type="button" className="avatar-edit" aria-label="Cambiar fotografía" disabled={saving} onClick={() => fileRef.current?.click()}>
+              <button ref={editRef} type="button" className="avatar-edit" aria-label={tx('Cambiar fotografía')} disabled={saving} onClick={() => fileRef.current?.click()}>
                 <PencilIcon />
               </button>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void choosePhoto(event.target.files?.[0])} />
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void
+  choosePhoto(event.target.files?.[0])} />
             </div>
             <div>
               <h2>{accountName(session)}</h2>
@@ -188,9 +193,9 @@ export function ProfilePage() {
               <div className="hero-meta">
                 <span className="pill">{status ? `● ${status}` : '● …'}</span>
                 <span className="pill">{workCompany(session)}</span>
-                <span className="pill">{profile?.user.accessType ?? 'Plataforma web'}</span>
+                <span className="pill">{profile?.user.accessType ?? tx('Plataforma web')}</span>
               </div>
-              <p className="photo-hint">Puedes actualizar tu fotografía desde el icono de edición.</p>
+              <p className="photo-hint">{tx('Puedes actualizar tu fotografía desde el icono de edición.')}</p>
               {photoError ? <p className="photo-status error" role="alert">{photoError}</p> : null}
               {photoMessage && !previewUrl ? <p className={photoMessage.startsWith('La fotografía se actualizó') ? 'photo-status' : 'photo-status error'} role="status">{photoMessage}</p> : null}
             </div>
@@ -201,76 +206,72 @@ export function ProfilePage() {
           <section className="card">
             <div className="card-head">
               <div>
-                <h3>Información de la cuenta</h3>
-                <p>Datos asociados a tu usuario de acceso.</p>
+                <h3>{tx('Información de la cuenta')}</h3>
+                <p>{tx('Datos asociados a tu usuario de acceso.')}</p>
               </div>
               <span className={`status ${statusTone}`}><i className="dot" /> {status ?? '…'}</span>
             </div>
             <div className="card-body">
               <div className="fields">
-                <Field label="Nombre de usuario" value={accountName(session)} />
-                <Field label="Correo electrónico" value={session.user.email} />
-                <Field label="Empresa de trabajo" value={workCompany(session)} />
-                <Field label="Tipo de acceso" value={profile?.user.accessType ?? 'Plataforma web'} />
-              </div>
-              <div className="info-note">
-                <strong>Datos administrados por el administrador general</strong>
-                Tu nombre de usuario, correo electrónico, empresa y tipo de acceso son datos de solo consulta. Si necesitas corregir alguno, debes solicitarlo al administrador general desde los canales internos de la organización.
+                <Field label={tx('Nombre de usuario')} value={accountName(session)} />
+                <Field label={tx('Correo electrónico')} value={session.user.email} />
+                <Field label={tx('Empresa de trabajo')} value={workCompany(session)} />
+                <Field label={tx('Tipo de acceso')} value={profile?.user.accessType ?? tx('Plataforma web')} />
               </div>
               <div className="identity-access">
                 <div className="identity-heading">
                   <div>
-                    <span className="identity-kicker">Gestión centralizada</span>
-                    <h4>Identidad y acceso administrados por H-ISP</h4>
+                    <span className="identity-kicker">{tx('Gestión centralizada')}</span>
+                    <h4>{tx('Identidad y acceso administrados por la plataforma')}</h4>
                   </div>
-                  <span className="central-badge">H-ISP</span>
+                  <span className="central-badge">{tx('Plataforma')}</span>
                 </div>
                 <div className="identity-grid">
-                  <IdentityTile title="Identidad de cuenta" text="El correo electrónico identifica la cuenta y se utiliza para el acceso y las comunicaciones." icon={<AtIcon />} />
-                  <IdentityTile title="Contexto empresarial" text="La empresa asociada determina el entorno empresarial al que puede acceder el usuario." icon={<BuildingIcon />} />
-                  <IdentityTile title="Roles y permisos" text="Los roles definen las operaciones disponibles según los permisos asignados por administradores autorizados." icon={<ShieldIcon />} />
-                  <IdentityTile title="Vinculación laboral" text="La ficha de personal es independiente de la cuenta; un usuario puede tener acceso sin estar vinculado a un empleado." icon={<PersonIcon />} />
+                  <IdentityTile title={tx('Identidad de cuenta')} text="El correo electrónico identifica la cuenta y se utiliza para el acceso y las comunicaciones." icon={<AtIcon />} />
+                  <IdentityTile title={tx('Contexto empresarial')} text="La empresa asociada determina el entorno empresarial al que puede acceder el usuario." icon={<BuildingIcon />} />
+                  <IdentityTile title={tx('Roles y permisos')} text="Los roles definen las operaciones disponibles según los permisos asignados por administradores autorizados." icon={<ShieldIcon />} />
+                  <IdentityTile title={tx('Vinculación laboral')} text="La ficha de personal es independiente de la cuenta; un usuario puede tener acceso sin estar vinculado a un empleado." icon={<PersonIcon />} />
                 </div>
                 <div className="identity-footer">
                   <span className="sync-mark" aria-hidden="true">✓</span>
-                  <span>La información de esta sección se gestiona desde <b>Usuarios y permisos</b> y se sincroniza con la cuenta autenticada.</span>
+                  <span>{tx('La información de esta sección se gestiona desde')} <b>{tx('Usuarios y permisos')}</b> {'y se sincroniza con la cuenta autenticada.'}</span>
                 </div>
               </div>
-              <div className="account-foot"><span>Información centralizada de identidad y acceso</span><span>H-ISP</span></div>
+              <div className="account-foot"><span>{tx('Información centralizada de identidad y acceso')}</span><span>{tx('Plataforma')}</span></div>
             </div>
           </section>
 
           <aside className="card">
             <div className="card-head">
               <div>
-                <h3>Información laboral</h3>
-                <p>Vinculación con el directorio de personal.</p>
+                <h3>{tx('Información laboral')}</h3>
+                <p>{tx('Vinculación con el directorio de personal.')}</p>
               </div>
             </div>
             <div className="card-body">
               {profileError ? (
-                <div className="rolebox" role="alert"><span className="roleicon"><PersonIcon /></span><div><strong>No se pudo consultar la vinculación</strong><small>{profileError}</small></div></div>
+                <div className="rolebox" role="alert"><span className="roleicon"><PersonIcon /></span><div><strong>{tx('No se pudo consultar la vinculación')}</strong><small>{profileError}</small></div></div>
               ) : !profile ? (
-                <div className="rolebox"><span className="roleicon"><PersonIcon /></span><div><strong>Consultando vinculación</strong><small>Se está consultando el directorio de personal.</small></div></div>
+                <div className="rolebox"><span className="roleicon"><PersonIcon /></span><div><strong>{tx('Consultando vinculación')}</strong><small>{tx('Se está consultando el directorio de personal.')}</small></div></div>
               ) : profile.employee ? (
                 <LinkedEmployee employee={profile.employee} />
               ) : (
-                <div className="rolebox"><span className="roleicon"><PersonIcon /></span><div><strong>Sin ficha de personal vinculada</strong><small>Esta cuenta no está asociada a un registro de empleado.</small></div></div>
+                <div className="rolebox"><span className="roleicon"><PersonIcon /></span><div><strong>{tx('Sin ficha de personal vinculada')}</strong><small>{tx('Esta cuenta no está asociada a un registro de empleado.')}</small></div></div>
               )}
-              <div className="side-label">Empresa y rol asignado</div>
+              <div className="side-label">{tx('Empresa y rol asignado')}</div>
               {session.companies.length === 0 ? (
-                <div className="rolebox"><span className="roleicon"><BuildingIcon /></span><div><strong>No registrada</strong><small>Empresa de trabajo</small></div></div>
+                <div className="rolebox"><span className="roleicon"><BuildingIcon /></span><div><strong>{tx('No registrada')}</strong><small>{tx('Empresa de trabajo')}</small></div></div>
               ) : session.companies.map((company) => (
                 <div className="rolebox" key={company.companyId}>
                   <span className="roleicon"><BuildingIcon /></span>
                   <div>
                     <strong>{company.legalName}</strong>
-                    <small>{company.companyId === session.activeCompanyId ? 'Empresa de trabajo actual' : 'Empresa autorizada'}</small>
+                    <small>{company.companyId === session.activeCompanyId ? tx('Empresa de trabajo actual') : tx('Empresa autorizada')}</small>
                   </div>
                 </div>
               ))}
               {roles.length === 0 ? (
-                <div className="rolebox"><span className="roleicon"><ShieldIcon /></span><div><strong>No registrado</strong><small>Rol de acceso actual</small></div></div>
+                <div className="rolebox"><span className="roleicon"><ShieldIcon /></span><div><strong>{tx('No registrado')}</strong><small>{tx('Rol de acceso actual')}</small></div></div>
               ) : roles.map((role) => (
                 <div className="rolebox" key={`${role.code}-${role.companyId ?? 'global'}`}>
                   <span className="roleicon"><ShieldIcon /></span>
@@ -287,13 +288,14 @@ export function ProfilePage() {
         {previewUrl ? (
           <div className="preview-layer" onClick={() => { if (!saving) cancelPreview() }}>
             <div role="dialog" aria-modal="true" aria-labelledby="photo-preview-title" className="preview-card" onClick={(event) => event.stopPropagation()}>
-              <h2 id="photo-preview-title">Vista previa</h2>
-              <img src={previewUrl} alt="Vista previa de la fotografía seleccionada" />
-              <p>La fotografía actual se conserva hasta que confirme el cambio.</p>
+              <h2 id="photo-preview-title">{tx('Vista previa')}</h2>
+              <img src={previewUrl} alt={tx('Vista previa de la fotografía seleccionada')} />
+              <p>{tx('La fotografía actual se conserva hasta que confirme el cambio.')}</p>
               {photoMessage ? <p className="preview-error" role="alert">{photoMessage}</p> : null}
               <div className="preview-actions">
-                <button type="button" className="btn" disabled={saving} onClick={cancelPreview}>Cancelar</button>
-                <button ref={confirmRef} type="button" className="btn primary" disabled={saving} onClick={() => void confirmPhoto()}>{saving ? 'Guardando fotografía…' : 'Guardar fotografía'}</button>
+                <button type="button" className="btn" disabled={saving} onClick={cancelPreview}>{tx('Cancelar')}</button>
+                <button ref={confirmRef} type="button" className="btn primary" disabled={saving} onClick={() => void
+  confirmPhoto()}>{saving ? tx('Guardando fotografía…') : tx('Guardar fotografía')}</button>
               </div>
             </div>
           </div>
@@ -321,23 +323,23 @@ function LinkedEmployee({ employee }: { employee: LaborLink }) {
     <>
       <div className="rolebox">
         <span className="roleicon"><PersonIcon /></span>
-        <div><strong>{employee.jobTitle}</strong><small>Ficha de personal vinculada</small></div>
+        <div><strong>{employee.jobTitle}</strong><small>{tx('Ficha de personal vinculada')}</small></div>
       </div>
       <div className="labor-fields">
-        <Field label="Cargo" value={shown(employee.jobTitle)} />
-        <Field label="Área" value={shown(employee.areaName)} />
-        <Field label="Departamento" value={shown(employee.department)} />
-        <Field label="Estado laboral" value={employmentLabel(employee.employmentStatus)} />
-        <Field label="Empresa de la ficha" value={shown(employee.companyName)} />
-        <Field label="Tipo de vínculo" value={shown(employee.employmentType)} />
-        <Field label="Modalidad" value={shown(employee.workModality)} />
+        <Field label={tx('Cargo')} value={shown(employee.jobTitle)} />
+        <Field label={tx('Área')} value={shown(employee.areaName)} />
+        <Field label={tx('Departamento')} value={shown(employee.department)} />
+        <Field label={tx('Estado laboral')} value={employmentLabel(employee.employmentStatus)} />
+        <Field label={tx('Empresa de la ficha')} value={shown(employee.companyName)} />
+        <Field label={tx('Tipo de vínculo')} value={shown(employee.employmentType)} />
+        <Field label={tx('Modalidad')} value={shown(employee.workModality)} />
       </div>
     </>
   )
 }
 
 function workCompany(session: SessionState): string {
-  return session.companies.find((company) => company.companyId === session.activeCompanyId)?.legalName ?? 'No registrada'
+  return session.companies.find((company) => company.companyId === session.activeCompanyId)?.legalName ?? tx('No registrada')
 }
 
 function principalRole(roles: AccountRole[], activeCompanyId: string | null): AccountRole | undefined {
@@ -349,35 +351,45 @@ function principalRole(roles: AccountRole[], activeCompanyId: string | null): Ac
 function roleDetail(role: AccountRole, principal: AccountRole | undefined, session: SessionState): string {
   const current = principal?.code === role.code && principal.companyId === role.companyId
   const company = session.companies.find((item) => item.companyId === role.companyId)?.legalName
-  const kind = current ? 'Rol de acceso actual' : 'Rol asignado'
+  const kind = current ? tx('Rol de acceso actual') : tx('Rol asignado')
   return company ? `${kind} · ${company}` : kind
 }
 
 function accountStatusName(status: string, active: boolean): string {
-  if (status === 'PENDING_ACTIVATION') return 'Pendiente de activación'
-  if (status === 'INACTIVE' || !active) return 'Inactiva'
-  if (status === 'ACTIVE') return 'Activa'
-  return 'No disponible'
+  if (status === 'PENDING_ACTIVATION')
+  return tx('Pendiente de activación')
+  if (status === 'INACTIVE' || !active)
+  return tx('Inactiva')
+  if (status === 'ACTIVE')
+  return tx('Activa')
+  return tx('No disponible')
 }
 
 function accountTone(status: string, active: boolean): string {
-  if (status === 'PENDING_ACTIVATION') return 'pending'
-  if (status === 'INACTIVE' || !active) return 'inactive'
-  if (status === 'ACTIVE') return ''
+  if (status === 'PENDING_ACTIVATION')
+  return 'pending'
+  if (status === 'INACTIVE' || !active)
+  return 'inactive'
+  if (status === 'ACTIVE')
+  return ''
   return 'inactive'
 }
 
 function employmentLabel(status: string): string {
-  if (status === 'ACTIVE') return 'Activo'
-  if (status === 'INACTIVE') return 'Inactivo'
-  if (status === 'SUSPENDED') return 'Suspendido'
-  if (status === 'TERMINATED') return 'Cesado'
-  return status || 'No registrado'
+  if (status === 'ACTIVE')
+  return tx('Activo')
+  if (status === 'INACTIVE')
+  return tx('Inactivo')
+  if (status === 'SUSPENDED')
+  return tx('Suspendido')
+  if (status === 'TERMINATED')
+  return tx('Cesado')
+  return status || tx('No registrado')
 }
 
 function shown(value: string | null | undefined): string {
   const text = value?.trim() ?? ''
-  return text || 'No registrado'
+  return text || tx('No registrado')
 }
 
 function initials(session: SessionState): string {
@@ -390,15 +402,18 @@ function messageOf(caught: unknown, fallback: string): string {
 }
 
 function isAllowedImage(bytes: Uint8Array): boolean {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return true
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return true
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+  return true
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)
+  return true
   return bytes.length >= 12
     && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
     && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
 }
 
 function isProfile(value: unknown): value is Profile {
-  if (!isRecord(value) || !isRecord(value.user) || !Array.isArray(value.roles)) return false
+  if (!isRecord(value) || !isRecord(value.user) || !Array.isArray(value.roles))
+  return false
   const user = value.user
   const employeeOk = value.employee === null || isLabor(value.employee)
   return employeeOk

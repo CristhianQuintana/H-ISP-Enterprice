@@ -28,7 +28,28 @@ export class InfrastructureController {
     'tasks.manage',
   )
   geocode(@Body() body: GeocodeAddressDto, @Req() request: AuthenticatedRequest) {
-    return this.infrastructure.geocode(actor(request), body.address);
+    return this.infrastructure.geocode(actor(request), body.address, {
+      district: body.district,
+      province: body.province,
+      department: body.department,
+    });
+  }
+
+  @Post('maps/suggest')
+  @RequirePermission(
+    'network_nodes.view',
+    'network_nodes.manage',
+    'customers.view',
+    'customers.manage',
+    'tasks.view',
+    'tasks.manage',
+  )
+  suggest(@Body() body: GeocodeAddressDto, @Req() request: AuthenticatedRequest) {
+    return this.infrastructure.suggest(actor(request), body.address, {
+      district: body.district,
+      province: body.province,
+      department: body.department,
+    });
   }
 
   @Post('maps/reverse-geocode')
@@ -45,13 +66,37 @@ export class InfrastructureController {
   }
 
   @Get('network-nodes/summary')
-  @RequirePermission('network_nodes.view')
+  @RequirePermission('network.summary.view')
   summary(@Req() request: AuthenticatedRequest, @Query('companyId') companyId?: string) {
     return this.infrastructure.summary(actor(request), companyId);
   }
 
+  @Get('network-nodes/export')
+  @RequirePermission('network_nodes.records.view')
+  async exportNodes(
+    @Req() request: AuthenticatedRequest,
+    @Res() reply: FastifyReply,
+    @Query('companyId') companyId?: string,
+    @Query('q') q?: string,
+    @Query('status') status?: string,
+    @Query('type') type?: string,
+  ) {
+    const file = await this.infrastructure.exportNetworkNodes(actor(request), {
+      companyId,
+      q,
+      status: status || undefined,
+      type: type || undefined,
+    });
+    return reply
+      .header('Content-Type', file.mimeType)
+      .header('Content-Disposition', `attachment; filename="${file.fileName.replace(/"/g, '')}"`)
+      .header('Content-Length', String(file.buffer.length))
+      .header('Cache-Control', 'private, no-store')
+      .send(file.buffer);
+  }
+
   @Get('network-nodes')
-  @RequirePermission('network_nodes.view')
+  @RequirePermission('network_nodes.records.view')
   list(
     @Req() request: AuthenticatedRequest,
     @Query('companyId') companyId?: string,
@@ -76,7 +121,7 @@ export class InfrastructureController {
   }
 
   @Get('network-nodes/:id')
-  @RequirePermission('network_nodes.view')
+  @RequirePermission('network_nodes.records.view')
   detail(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.infrastructure.getNetworkNode(actor(request), id);
   }
@@ -108,7 +153,7 @@ export class InfrastructureController {
   }
 
   @Delete('network-nodes/:id')
-  @RequirePermission('network_nodes.manage')
+  @RequirePermission('network_nodes.delete')
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.infrastructure.deleteNetworkNode(actor(request), id, meta(request));
   }
@@ -130,7 +175,7 @@ export class InfrastructureController {
   }
 
   @Get('network-nodes/:id/photo')
-  @RequirePermission('network_nodes.view')
+  @RequirePermission('network_nodes.records.view')
   async readPrimaryPhoto(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -160,7 +205,7 @@ export class InfrastructureController {
   }
 
   @Get('network-nodes/:id/media/:mediaId')
-  @RequirePermission('network_nodes.view')
+  @RequirePermission('network_nodes.records.view')
   async readMedia(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mediaId', ParseUUIDPipe) mediaId: string,

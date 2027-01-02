@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 export interface RegistrationCompany {
   id: string
   code: string
@@ -26,10 +27,17 @@ export interface RegistrationPermission {
   mandatory: boolean
 }
 
+export interface RegistrationSection {
+  code: string
+  name: string
+  permissions: string[]
+}
+
 export interface RegistrationModule {
   code: string
   name: string
   permissions: string[]
+  sections?: RegistrationSection[]
 }
 
 export interface RegistrationOptions {
@@ -55,7 +63,8 @@ export function companyLabel(company: Pick<RegistrationCompany, 'legalName' | 't
 }
 
 export function companyCount(count: number, suffix: 'seleccionadas' | 'asignadas'): string {
-  if (count === 1) return `1 empresa ${suffix === 'seleccionadas' ? 'seleccionada' : 'asignada'}`
+  if (count === 1)
+  return tx('1 empresa {v0}', { v0: suffix === 'seleccionadas' ? 'seleccionada' : 'asignada' })
   return `${count} empresas ${suffix}`
 }
 
@@ -66,7 +75,8 @@ export function samePermissions(a: readonly string[], b: readonly string[]): boo
 }
 
 export function commonDelegable(companies: readonly RegistrationCompany[]): string[] {
-  if (companies.length === 0) return []
+  if (companies.length === 0)
+  return []
   return companies[0]!.delegablePermissions.filter((code) =>
     companies.every((company) => company.delegablePermissions.includes(code)),
   )
@@ -135,9 +145,11 @@ export function changePermissions(
 
   if (enable) {
     function closure(code: string, result: Set<string>): boolean {
-      if (result.has(code)) return true
+      if (result.has(code))
+  return true
       const permission = byCode.get(code)
-      if (!permission || !allowed.has(code)) return false
+      if (!permission || !allowed.has(code))
+  return false
       result.add(code)
       return permission.dependsOn.every((dependency) => closure(dependency, result))
     }

@@ -11,7 +11,7 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get('summary')
-  @RequirePermission('services.view')
+  @RequirePermission('services.view', 'services.records.view')
   summary(@Req() request: AuthenticatedRequest) {
     return this.catalog.summary(actor(request));
   }
@@ -27,18 +27,20 @@ export class CatalogController {
   }
 
   @Get()
-  @RequirePermission('services.view')
+  @RequirePermission('services.records.view', 'services.view')
   list(
     @Req() request: AuthenticatedRequest,
     @Query('q') q?: string,
     @Query('status') status?: string,
     @Query('category') category?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
   ) {
-    return this.catalog.list(actor(request), { q, status, category });
+    return this.catalog.list(actor(request), { q, status, category, page, pageSize });
   }
 
   @Get(':id')
-  @RequirePermission('services.view')
+  @RequirePermission('services.records.view', 'services.view')
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.catalog.get(actor(request), id);
   }
@@ -68,7 +70,7 @@ export class CatalogController {
   }
 
   @Delete(':id')
-  @RequirePermission('services.manage')
+  @RequirePermission('services.delete')
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.catalog.remove(actor(request), id, meta(request));
   }

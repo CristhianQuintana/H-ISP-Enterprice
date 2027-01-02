@@ -3,9 +3,10 @@ import {
   ACCESS_PERMISSIONS,
   GENERAL_ADMINISTRATOR_ROLE,
   MANDATORY_REGISTRATION_PERMISSIONS,
-  PERMISSION_GROUPS,
-  isKnownPermission,
+  REGISTRATION_GROUPS,
+  isRegistrationPermission,
   permissionDependencies,
+  permissionDelegable,
   permissionLabel,
 } from './access-catalog';
 import {
@@ -13,6 +14,7 @@ import {
   hasGeneralAdministratorRole,
   hasPermission,
   isGeneralAdministrator,
+  permissionsFor,
   type ActorContext,
 } from './authorization';
 
@@ -64,11 +66,11 @@ export function delegablePermissions(actor: ActorContext, companyId: string, cat
   if (!canManageUsersIn(actor, companyId)) return [];
   const allowed = new Set<string>();
   for (const code of catalog) {
-    if (!isKnownPermission(code)) continue;
+    if (!isRegistrationPermission(code)) continue;
     if (isGeneralAdministrator(actor)) {
       // El administrador general corporativo ya puede delegar cualquier permiso del catálogo.
       allowed.add(code);
-    } else if (hasPermission(actor, code, companyId)) {
+    } else if (permissionDelegable(permissionsFor(actor, companyId), code)) {
       allowed.add(code);
     }
   }
@@ -121,7 +123,7 @@ export function validateRegistrationPermissions(
   }
   const available = new Set(catalog);
   for (const code of selected) {
-    if (!available.has(code) || !isKnownPermission(code)) {
+    if (!available.has(code) || !isRegistrationPermission(code)) {
       throw new AppError('UNKNOWN_PERMISSION', 'Uno de los permisos seleccionados no existe o no está disponible.', 400);
     }
   }
@@ -179,7 +181,7 @@ export function resolveRegistrationCompanies(input: {
 export function registrationCatalog(rows: readonly RegistrationPermission[]) {
   const order = new Map(ACCESS_PERMISSIONS.map((permission, index) => [permission.code, index]));
   const available = rows
-    .filter((row) => row.module.isActive && isKnownPermission(row.code))
+    .filter((row) => row.module.isActive && isRegistrationPermission(row.code))
     .sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
   const permissions = available.map((row) => {
     const name = permissionLabel(row.code, row.name);
@@ -192,14 +194,22 @@ export function registrationCatalog(rows: readonly RegistrationPermission[]) {
       mandatory: MANDATORY_REGISTRATION_PERMISSIONS.includes(row.code),
     };
   });
-  const used = new Set<string>();
-  const modules = PERMISSION_GROUPS.map((group) => {
-    const codes = permissions.filter((permission) => group.match(permission.code)).map((permission) => permission.code);
-    codes.forEach((code) => used.add(code));
-    return { code: group.code, name: group.name, permissions: codes };
+  const present = new Set(permissions.map((permission) => permission.code));
+  const modules = REGISTRATION_GROUPS.map((group) => {
+    const sections = group.sections
+      .map((section) => ({
+        code: section.code,
+        name: section.name,
+        permissions: section.permissions.filter((code) => present.has(code)),
+      }))
+      .filter((section) => section.permissions.length > 0);
+    return {
+      code: group.code,
+      name: group.name,
+      permissions: sections.flatMap((section) => section.permissions),
+      sections,
+    };
   }).filter((group) => group.permissions.length > 0);
-  const rest = permissions.filter((permission) => !used.has(permission.code)).map((permission) => permission.code);
-  if (rest.length > 0) modules.push({ code: 'other', name: 'Otros permisos', permissions: rest });
   return { permissions, modules };
 }
 

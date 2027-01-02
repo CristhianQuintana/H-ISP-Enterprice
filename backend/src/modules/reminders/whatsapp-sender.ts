@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { WhatsAppRuntime } from '../integrations/whatsapp-runtime';
 
 export interface WhatsAppSendInput {
   sessionId: string;
@@ -6,6 +7,7 @@ export interface WhatsAppSendInput {
   toPhone: string;
   body: string;
   idempotencyKey: string;
+  image?: { mimeType: string; buffer: Buffer } | null;
 }
 
 export interface WhatsAppSendResult {
@@ -15,18 +17,14 @@ export interface WhatsAppSendResult {
   errorMessage?: string;
 }
 
-/**
- * Puerto de envío. Baileys permanece en backend; esta implementación no almacena
- * credenciales y deja la ejecución registrada cuando el cliente aún no está vinculado.
- */
 @Injectable()
 export class WhatsAppSender {
+  constructor(private readonly whatsapp: WhatsAppRuntime) {}
+
   async send(input: WhatsAppSendInput): Promise<WhatsAppSendResult> {
-    void input;
-    return {
-      ok: false,
-      retryable: true,
-      errorMessage: 'La sesión de WhatsApp está registrada, pero el cliente Baileys aún no está vinculado para envío.',
-    };
+    if (input.image) {
+      return this.whatsapp.sendImage(input.sessionId, input.toPhone, input.body, input.image, input.idempotencyKey);
+    }
+    return this.whatsapp.sendText(input.sessionId, input.toPhone, input.body, input.idempotencyKey);
   }
 }

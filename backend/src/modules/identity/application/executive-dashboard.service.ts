@@ -48,10 +48,16 @@ export class ExecutiveDashboardService {
     const supplierIds = this.scoped(actor, 'suppliers.view', companyIds);
     const serviceIds = this.scoped(actor, 'services.view', companyIds);
     const warehouseIds = this.scoped(actor, 'warehouse.view', companyIds);
+    const billingIds = this.scopedAny(actor, ['billing.view', 'dashboard.view'], companyIds);
+    const collectionIds = this.scopedAny(actor, ['collections.view', 'dashboard.view'], companyIds);
+    const workOrderIds = this.scopedAny(actor, ['work_orders.view', 'dashboard.view'], companyIds);
     const canCustomers = customerIds.length > 0;
     const canSuppliers = supplierIds.length > 0;
     const canServices = serviceIds.length > 0;
     const canWarehouse = warehouseIds.length > 0;
+    const canBilling = billingIds.length > 0;
+    const canCollections = collectionIds.length > 0;
+    const canWorkOrders = workOrderIds.length > 0;
     const customerWhere: Prisma.CustomerWhereInput = {
       deletedAt: null,
       companyId: { in: customerIds },
@@ -59,14 +65,15 @@ export class ExecutiveDashboardService {
       ...(district ? { district } : {}),
       ...(serviceType ? { services: { some: { serviceType } } } : {}),
     };
-    const [customerBlock, supplierCount, serviceBlock, options, inventory] = await Promise.all([
+    const [customerBlock, supplierCount, serviceBlock, options, inventory, finance, operations] = await Promise.all([
       canCustomers ? this.customers(customerWhere, period.from, period.to) : Promise.resolve(null),
       canSuppliers ? this.prisma.supplier.count({ where: { deletedAt: null, companyId: { in: supplierIds } } }) : Promise.resolve(null),
       canServices ? this.services(serviceIds, canCustomers ? customerWhere : { deletedAt: null, companyId: { in: serviceIds } }, period.from, period.to) : Promise.resolve(null),
       this.options(customerIds, serviceIds),
       canWarehouse ? this.inventory(warehouseIds, period.from, period.to) : Promise.resolve(null),
+      canBilling || canCollections ? this.finance(billingIds, collectionIds, canCustomers ? customerWhere : undefined, period.from, period.to) : Promise.resolve(null),
+      canWorkOrders ? this.operations(workOrderIds, canCustomers ? customerWhere : undefined, period.from, period.to) : Promise.resolve(null),
     ]);
-    const unavailable = { status: 'unavailable' as const };
     return {
       generatedAt: new Date().toISOString(),
       timezone: 'America/Lima',
@@ -86,32 +93,32 @@ export class ExecutiveDashboardService {
         corporate: customerBlock ? { status: 'ok' as const, value: customerBlock.corporate } : this.hidden(canCustomers),
         activeCustomers: customerBlock ? { status: 'ok' as const, value: customerBlock.active } : this.hidden(canCustomers),
         inactiveCustomers: customerBlock ? { status: 'ok' as const, value: customerBlock.inactive } : this.hidden(canCustomers),
-        suspendedCustomers: canCustomers ? unavailable : this.hidden(false),
-        pendingInstallation: canCustomers ? unavailable : this.hidden(false),
+        suspendedCustomers: customerBlock ? { status: 'ok' as const, value: customerBlock.suspended } : this.hidden(canCustomers),
+        pendingInstallation: customerBlock ? { status: 'ok' as const, value: customerBlock.pendingInstallation } : this.hidden(canCustomers),
         suppliers: supplierCount === null ? this.hidden(false) : { status: 'ok' as const, value: supplierCount },
         activeServices: serviceBlock ? { status: 'ok' as const, value: serviceBlock.active } : this.hidden(canServices),
-        billing: unavailable,
-        collections: unavailable,
-        receivable: unavailable,
+        billing: finance ? { status: 'ok' as const, value: finance.billedCount, amount: finance.billedAmount, currency: 'PEN' } : this.hidden(canBilling),
+        collections: finance ? { status: 'ok' as const, value: finance.collectedCount, amount: finance.collectedAmount, currency: 'PEN' } : this.hidden(canCollections),
+        receivable: finance ? { status: 'ok' as const, value: finance.receivableCount, amount: finance.receivableAmount, currency: 'PEN' } : this.hidden(canCollections),
       },
       growth: customerBlock ? { status: 'ok' as const, points: customerBlock.growth } : this.hidden(canCustomers),
       portfolio: customerBlock
-        ? { status: 'ok' as const, active: customerBlock.active, inactive: customerBlock.inactive, suspended: null, pending: null }
+        ? { status: 'ok' as const, active: customerBlock.active, inactive: customerBlock.inactive, suspended: customerBlock.suspended, pending: customerBlock.pendingInstallation }
         : this.hidden(canCustomers),
       plans: serviceBlock ? { status: 'ok' as const, rows: serviceBlock.plans } : this.hidden(canServices),
       composition: customerBlock
         ? { status: 'ok' as const, domestic: customerBlock.domestic, corporate: customerBlock.corporate, total: customerBlock.total }
         : this.hidden(canCustomers),
-      activity: unavailable,
-      heatmap: unavailable,
-      quality: unavailable,
-      finance: unavailable,
-      aging: unavailable,
+      activity: operations ? { status: 'ok' as const, pending: operations.pending, assigned: operations.assigned, running: operations.running } : this.hidden(canWorkOrders),
+      heatmap: operations ? { status: 'ok' as const, cells: operations.heatmap } : this.hidden(canWorkOrders),
+      quality: operations ? { status: 'ok' as const, incidents: operations.incidents, completed: operations.completedIncidents, open: operations.openIncidents } : this.hidden(canWorkOrders),
+      finance: finance ? { status: 'ok' as const, billed: finance.billedAmount, collected: finance.collectedAmount, balance: finance.receivableAmount } : this.hidden(canBilling || canCollections),
+      aging: finance ? { status: 'ok' as const, rows: finance.aging } : this.hidden(canCollections),
       geo: customerBlock ? { status: 'ok' as const, located: customerBlock.located, missing: customerBlock.missing, points: customerBlock.points } : this.hidden(canCustomers),
       districts: customerBlock ? { status: 'ok' as const, rows: customerBlock.districts } : this.hidden(canCustomers),
       serviceTypes: serviceBlock ? { status: 'ok' as const, rows: serviceBlock.types, unit: 'servicios' as const } : this.hidden(canServices),
-      churn: customerBlock ? { status: 'ok' as const, signups: customerBlock.signups, cancellations: null } : this.hidden(canCustomers),
-      workOrders: unavailable,
+      churn: customerBlock ? { status: 'ok' as const, signups: customerBlock.signups, cancellations: customerBlock.cancellations } : this.hidden(canCustomers),
+      workOrders: operations ? { status: 'ok' as const, pending: operations.orderPending, assigned: operations.orderAssigned, running: operations.orderRunning } : this.hidden(canWorkOrders),
       inventory: inventory ?? this.hidden(canWarehouse),
     };
   }
@@ -121,25 +128,37 @@ export class ExecutiveDashboardService {
     return companyIds.filter((companyId) => hasPermission(actor, permission, companyId));
   }
 
+  private scopedAny(actor: ActorContext, permissions: string[], companyIds: string[]): string[] {
+    if (isGeneralAdministrator(actor)) return permissions.some((permission) => hasPermission(actor, permission, null)) ? companyIds : [];
+    return companyIds.filter((companyId) => permissions.some((permission) => hasPermission(actor, permission, companyId)));
+  }
+
   private hidden(known: boolean) {
     return { status: known ? ('forbidden' as const) : ('forbidden' as const) };
   }
 
   private async customers(where: Prisma.CustomerWhereInput, from: Date, to: Date) {
-    const [total, domestic, corporate, active, inactive, created, located, missing, districtRows, points] = await Promise.all([
+    const [total, domestic, corporate, active, suspended, inactive, created, cancelled, pendingInstallation, located, missing, districtRows, points] = await Promise.all([
       this.prisma.customer.count({ where }),
       this.prisma.customer.count({ where: { ...where, customerType: 'DOMESTIC' } }),
       this.prisma.customer.count({ where: { ...where, customerType: 'CORPORATE' } }),
-      this.prisma.customer.count({ where: { ...where, isActive: true } }),
-      this.prisma.customer.count({ where: { ...where, isActive: false } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'ACTIVE' } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'SUSPENDED' } }),
+      this.prisma.customer.count({ where: { ...where, commercialStatus: 'INACTIVE' } }),
       this.prisma.customer.findMany({ where: { ...where, createdAt: { gte: from, lt: to } }, select: { createdAt: true } }),
+      this.prisma.customerStatusChange.count({
+        where: { toStatus: 'INACTIVE', createdAt: { gte: from, lt: to }, customer: where },
+      }),
+      this.prisma.customer.count({
+        where: { ...where, services: { some: { deactivatedOn: null, activatedOn: null } } },
+      }),
       this.prisma.customer.count({ where: { ...where, latitude: { not: null }, longitude: { not: null } } }),
       this.prisma.customer.count({ where: { ...where, OR: [{ latitude: null }, { longitude: null }] } }),
       this.prisma.customer.groupBy({ by: ['district'], where, _count: { _all: true } }),
       this.prisma.customer.findMany({
         where: { ...where, latitude: { not: null }, longitude: { not: null } },
-        select: { latitude: true, longitude: true, customerType: true, district: true },
-        take: 300,
+        select: { id: true, code: true, displayName: true, latitude: true, longitude: true, customerType: true, district: true, commercialStatus: true, installationAddress: true },
+        take: 500,
       }),
     ]);
     const growthMap = new Map<string, number>();
@@ -152,8 +171,11 @@ export class ExecutiveDashboardService {
       domestic,
       corporate,
       active,
+      suspended,
       inactive,
+      pendingInstallation,
       signups: created.length,
+      cancellations: cancelled,
       located,
       missing,
       growth: [...growthMap.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([day, count]) => ({ day, signups: count })),
@@ -161,11 +183,154 @@ export class ExecutiveDashboardService {
         .map((row) => ({ district: row.district?.trim() || 'Sin distrito registrado', count: row._count._all }))
         .sort((left, right) => right.count - left.count),
       points: points.map((point) => ({
+        id: point.id,
+        code: point.code,
+        name: point.displayName,
         latitude: Number(point.latitude),
         longitude: Number(point.longitude),
         customerType: point.customerType,
         district: point.district,
+        status: point.commercialStatus,
+        address: point.installationAddress,
       })),
+    };
+  }
+
+  private async finance(
+    billingIds: string[],
+    collectionIds: string[],
+    customerWhere: Prisma.CustomerWhereInput | undefined,
+    from: Date,
+    to: Date,
+  ) {
+    const customerFilter = customerWhere ? { customer: customerWhere } : {};
+    const dates = dateBounds(from, to);
+    const [billed, collected, receivable] = await Promise.all([
+      billingIds.length
+        ? this.prisma.billingDocument.findMany({
+            where: {
+              companyId: { in: billingIds },
+              status: { in: ['COMPLETE', 'PENDING_ATTACHMENT', 'ISSUED'] },
+              ...customerFilter,
+              OR: [
+                { issuedOn: { gte: dates.fromDate, lt: dates.toExclusive } },
+                { issuedOn: null, createdAt: { gte: from, lt: to } },
+              ],
+            },
+            select: { totalPen: true, total: true, currency: true },
+          })
+        : Promise.resolve([]),
+      collectionIds.length
+        ? this.prisma.collectionPayment.findMany({
+            where: {
+              companyId: { in: collectionIds },
+              status: 'CONFIRMED',
+              paidOn: { gte: dates.fromDate, lt: dates.toExclusive },
+              ...(customerWhere ? { customer: customerWhere } : {}),
+            },
+            select: { amount: true },
+          })
+        : Promise.resolve([]),
+      collectionIds.length
+        ? this.prisma.collectionObligation.findMany({
+            where: {
+              companyId: { in: collectionIds },
+              status: { in: ['PENDING', 'PARTIAL'] },
+              balanceAmount: { gt: 0 },
+              ...customerFilter,
+            },
+            select: { balanceAmount: true, dueOn: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const billedAmount = billed.reduce((sum, row) => sum + Number(row.totalPen ?? (row.currency === 'PEN' ? row.total : 0)), 0);
+    const collectedAmount = collected.reduce((sum, row) => sum + Number(row.amount), 0);
+    const receivableAmount = receivable.reduce((sum, row) => sum + Number(row.balanceAmount), 0);
+    const todayKey = limaDayKey(new Date());
+    const aging = [
+      { label: 'Por vencer', amount: 0 },
+      { label: '1–30 días', amount: 0 },
+      { label: '31–60 días', amount: 0 },
+      { label: '61–90 días', amount: 0 },
+      { label: 'Más de 90 días', amount: 0 },
+    ];
+    for (const row of receivable) {
+      const amount = Number(row.balanceAmount);
+      const dueKey = row.dueOn ? limaDayKey(row.dueOn) : todayKey;
+      if (!row.dueOn || dueKey >= todayKey) aging[0]!.amount += amount;
+      else {
+        const days = Math.round((Date.parse(`${todayKey}T00:00:00.000Z`) - Date.parse(`${dueKey}T00:00:00.000Z`)) / 86_400_000);
+        if (days <= 30) aging[1]!.amount += amount;
+        else if (days <= 60) aging[2]!.amount += amount;
+        else if (days <= 90) aging[3]!.amount += amount;
+        else aging[4]!.amount += amount;
+      }
+    }
+    return {
+      billedCount: billed.length,
+      billedAmount: billedAmount.toFixed(2),
+      collectedCount: collected.length,
+      collectedAmount: collectedAmount.toFixed(2),
+      receivableCount: receivable.length,
+      receivableAmount: receivableAmount.toFixed(2),
+      aging: aging.map((row) => ({ label: row.label, amount: row.amount.toFixed(2) })),
+    };
+  }
+
+  private async operations(companyIds: string[], customerWhere: Prisma.CustomerWhereInput | undefined, from: Date, to: Date) {
+    const taskWhere: Prisma.WorkTaskWhereInput = {
+      deletedAt: null,
+      companyId: { in: companyIds },
+      ...(customerWhere ? { customer: customerWhere } : {}),
+    };
+    const orderWhere: Prisma.WorkOrderWhereInput = {
+      companyId: { in: companyIds },
+      ...(customerWhere ? { customer: customerWhere } : {}),
+    };
+    const [pending, assigned, running, orderPending, orderAssigned, orderRunning, incidents, heatmapRows] = await Promise.all([
+      this.prisma.workTask.count({ where: { ...taskWhere, status: { in: ['PENDING'] } } }),
+      this.prisma.workTask.count({ where: { ...taskWhere, status: { in: ['ASSIGNED'] } } }),
+      this.prisma.workTask.count({ where: { ...taskWhere, status: { in: ['IN_PROGRESS'] } } }),
+      this.prisma.workOrder.count({ where: { ...orderWhere, status: { in: ['PLANNED', 'PENDING'] } } }),
+      this.prisma.workOrder.count({ where: { ...orderWhere, status: { in: ['ASSIGNED', 'SCHEDULED'] } } }),
+      this.prisma.workOrder.count({ where: { ...orderWhere, status: { in: ['IN_PROGRESS', 'RUNNING', 'EXECUTING'] } } }),
+      this.prisma.workTask.findMany({
+        where: { ...taskWhere, taskType: 'INCIDENT', createdAt: { gte: from, lt: to } },
+        select: { status: true },
+      }),
+      this.prisma.workTask.findMany({
+        where: {
+          ...taskWhere,
+          OR: [
+            { scheduledAt: { gte: from, lt: to } },
+            { scheduledAt: null, createdAt: { gte: from, lt: to } },
+          ],
+        },
+        select: { scheduledAt: true, createdAt: true },
+      }),
+    ]);
+    const heatmap = Array.from({ length: 7 }, (_, weekday) => Array.from({ length: 8 }, (_, band) => ({ weekday, band, count: 0 })));
+    for (const row of heatmapRows) {
+      const stamp = row.scheduledAt ?? row.createdAt;
+      const weekday = limaWeekday(stamp);
+      const hour = limaHour(stamp);
+      if (weekday < 0 || !Number.isFinite(hour)) continue;
+      const band = Math.min(7, Math.floor(hour / 3));
+      const cell = heatmap[weekday]?.[band];
+      if (cell) cell.count += 1;
+    }
+    const completedIncidents = incidents.filter((row) => row.status === 'COMPLETED' || row.status === 'DONE').length;
+    return {
+      pending,
+      assigned,
+      running,
+      orderPending,
+      orderAssigned,
+      orderRunning,
+      incidents: incidents.length,
+      completedIncidents,
+      openIncidents: incidents.length - completedIncidents,
+      heatmap: heatmap.flat(),
     };
   }
 
@@ -312,4 +477,23 @@ export class ExecutiveDashboardService {
       movements: confirmed,
     };
   }
+}
+
+function dateBounds(from: Date, to: Date) {
+  const fromDate = utcDate(limaDayKey(from));
+  const lastInclusive = utcDate(limaDayKey(new Date(to.getTime() - 1)));
+  return { fromDate, toExclusive: new Date(lastInclusive.getTime() + 86_400_000) };
+}
+
+function utcDate(day: string) {
+  return new Date(`${day}T00:00:00.000Z`);
+}
+
+function limaWeekday(value: Date) {
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Lima', weekday: 'short' }).format(value);
+  return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday);
+}
+
+function limaHour(value: Date) {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Lima', hour: 'numeric', hourCycle: 'h23' }).format(value));
 }

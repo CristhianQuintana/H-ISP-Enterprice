@@ -35,6 +35,20 @@ describe('API client', () => {
     })
   })
 
+  it('omits a JSON content type when DELETE has no body', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    )
+    const client = new ApiClient('http://127.0.0.1:3000', fetchImpl)
+
+    await expect(client.deleteJson('/api/v1/tasks/6ce02bf3-7a9d-49bb-90d1-7f7705cb2f7b')).resolves.toEqual({ ok: true })
+    const init = fetchImpl.mock.calls[0]?.[1]
+    expect(init).toEqual(expect.objectContaining({ method: 'DELETE' }))
+    expect(init?.headers).toEqual(expect.objectContaining({ Accept: 'application/json' }))
+    expect(init?.headers).not.toEqual(expect.objectContaining({ 'Content-Type': 'application/json' }))
+    expect(init?.body).toBeUndefined()
+  })
+
   it('rejects an API path that is not rooted', async () => {
     const client = new ApiClient('')
     await expect(client.getJson('health')).rejects.toThrow(/must start with/)

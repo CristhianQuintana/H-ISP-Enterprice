@@ -27,10 +27,10 @@ export function documentError(kind: string | null | undefined, number: string | 
 }
 
 export function amountError(value: string | null | undefined): string | null {
-  const text = value?.trim() ?? '';
+  const text = (value ?? '').trim().replace(',', '.');
   if (!text) return 'Este campo es obligatorio.';
-  if (/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(text)) return 'Ingresa únicamente números.';
-  if (text.startsWith('-')) return 'No se permiten valores negativos.';
+  if (/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(value ?? '')) return 'Ingresa únicamente números.';
+  if ((value ?? '').trim().startsWith('-')) return 'No se permiten valores negativos.';
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return 'Ingresa un importe válido.';
   return null;
 }

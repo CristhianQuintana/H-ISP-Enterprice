@@ -29,7 +29,7 @@ type AccessStatus = MobileAccessStatus;
 
 export const MOBILE_ACCESS_PERMISSION = {
   code: 'mobile.access',
-  name: 'Permitir acceso a H-ISP App',
+  name: 'Permitir acceso a SIGO',
   description: 'Si se desactiva, el empleado no podrá iniciar sesión en la aplicación.',
 } as const;
 
@@ -50,7 +50,7 @@ const RETIRED_TECHNICIAN_CODES = [
 ] as const;
 
 export const ADMINISTRATOR_PERMISSION_CATALOG = [
-  { code: 'mobile.admin.staff.view', name: 'Consultar personal autorizado', description: 'Consulta el personal con acceso a H-ISP App.', group: 'Personal autorizado' },
+  { code: 'mobile.admin.staff.view', name: 'Consultar personal autorizado', description: 'Consulta el personal con acceso a SIGO.', group: 'Personal autorizado' },
   { code: 'mobile.admin.staff.manage', name: 'Administrar personal autorizado', description: 'Gestiona las autorizaciones de la aplicación.', group: 'Personal autorizado' },
   { code: 'mobile.admin.tasks.view', name: 'Consultar tareas e instalaciones', description: 'Consulta tareas e instalaciones de la empresa.', group: 'Tareas e instalaciones' },
   { code: 'mobile.admin.tasks.manage', name: 'Gestionar tareas e instalaciones', description: 'Administra tareas e instalaciones desde la aplicación.', group: 'Tareas e instalaciones' },
@@ -447,7 +447,7 @@ export class MobileAccessService {
         ],
       },
     });
-    if (existing) throw new AppError('DUPLICATE_ACCESS', 'Este empleado ya tiene una autorización para H-ISP App en esta empresa.', 409);
+    if (existing) throw new AppError('DUPLICATE_ACCESS', 'Este empleado ya tiene una autorización para SIGO en esta empresa.', 409);
     const mac = normalizeMac(input.referenceMac);
     const created = await this.prisma.$transaction(async (tx) => {
       const userId = await this.ensureAppAccount(tx, employee, passwordHash!);
@@ -651,18 +651,18 @@ export class MobileAccessService {
   async assertAppLoginAllowed(userId: string, meta: RequestMeta): Promise<void> {
     const access = await this.prisma.mobileAppAccess.findUnique({ where: { userId } });
     if (!access) {
-      throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para H-ISP App.', 403);
+      throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para SIGO.', 403);
     }
     if (access.status === 'DISABLED') {
       await this.auditLogin(meta, userId, access.companyId, 'mobile.access.login_disabled', { status: access.status });
-      throw new AppError('ACCESS_DISABLED', 'El acceso a H-ISP App está deshabilitado.', 403);
+      throw new AppError('ACCESS_DISABLED', 'El acceso a SIGO está deshabilitado.', 403);
     }
     if (access.status === 'BLOCKED') {
       await this.auditLogin(meta, userId, access.companyId, 'mobile.access.login_blocked', { status: access.status });
-      throw new AppError('ACCESS_BLOCKED', 'El acceso a H-ISP App está bloqueado.', 403);
+      throw new AppError('ACCESS_BLOCKED', 'El acceso a SIGO está bloqueado.', 403);
     }
     if (!isUsableMobileStatus(access.status)) {
-      throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para H-ISP App.', 403);
+      throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para SIGO.', 403);
     }
   }
 
@@ -686,21 +686,21 @@ export class MobileAccessService {
       bound = await this.prisma.$transaction(async (tx) => {
       const access = await tx.mobileAppAccess.findUnique({ where: { userId: actor.userId } });
       if (!access) {
-        throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para H-ISP App.', 403);
+        throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para SIGO.', 403);
       }
       await tx.$queryRaw`SELECT id FROM mobile_app_accesses WHERE id = ${access.id}::uuid FOR UPDATE`;
       const locked = await tx.mobileAppAccess.findUniqueOrThrow({ where: { id: access.id } });
       if (locked.status === 'DISABLED') {
-        throw new AppError('ACCESS_DISABLED', 'El acceso a H-ISP App está deshabilitado.', 403);
+        throw new AppError('ACCESS_DISABLED', 'El acceso a SIGO está deshabilitado.', 403);
       }
       if (locked.status === 'BLOCKED') {
-        throw new AppError('ACCESS_BLOCKED', 'El acceso a H-ISP App está bloqueado.', 403);
+        throw new AppError('ACCESS_BLOCKED', 'El acceso a SIGO está bloqueado.', 403);
       }
       if (!isUsableMobileStatus(locked.status)) {
-        throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para H-ISP App.', 403);
+        throw new AppError('MOBILE_ACCESS_DENIED', 'La cuenta no tiene autorización para SIGO.', 403);
       }
       if (actor.activeCompanyId && locked.companyId !== actor.activeCompanyId) {
-        throw new AppError('FORBIDDEN', 'La empresa activa no coincide con la empresa autorizada en H-ISP App.', 403);
+        throw new AppError('FORBIDDEN', 'La empresa activa no coincide con la empresa autorizada en SIGO.', 403);
       }
       const grants = await tx.userPermissionGrant.findMany({
         where: { userId: actor.userId, permissionCode: 'mobile.access', companyId: locked.companyId },
@@ -783,6 +783,29 @@ export class MobileAccessService {
       });
     }
     return presentDevice(bound.device);
+  }
+
+  async deleteAccess(actor: ActorContext, accessId: string, meta: RequestMeta) {
+    this.assertMobileAdmin(actor);
+    const current = await this.prisma.mobileAppAccess.findUnique({ where: { id: accessId } });
+    if (!current || !this.canSeeCompany(actor, current.companyId)) {
+      throw new AppError('NOT_FOUND', 'El acceso móvil no existe.', 404);
+    }
+    this.assertCanManageCompany(actor, current.companyId);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.enrolledDevice.updateMany({
+        where: { mobileAccessId: accessId, status: 'ACTIVE' },
+        data: { status: 'REVOKED', revokedAt: now, revokedByUserId: actor.userId },
+      });
+      await tx.userSession.updateMany({
+        where: { userId: current.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await tx.mobileAppAccess.delete({ where: { id: accessId } });
+    });
+    await this.audit(meta, actor, 'mobile.access.deleted', accessId, current.companyId, { employeeId: current.employeeId });
+    return { status: 'deleted' as const };
   }
 
   async unlinkDevice(actor: ActorContext, accessId: string, meta: RequestMeta) {
@@ -958,14 +981,14 @@ export class MobileAccessService {
 
     const rawEmail = employee.corporateEmail || employee.personalEmail;
     if (!rawEmail) {
-      throw new AppError('EMAIL_REQUIRED', 'Registre un correo corporativo o personal en la ficha del trabajador para que pueda ingresar a H-ISP App.', 400);
+      throw new AppError('EMAIL_REQUIRED', 'Registre un correo corporativo o personal en la ficha del trabajador para que pueda ingresar a SIGO.', 400);
     }
     let email: string;
     try {
       email = normalizeEmail(rawEmail);
     } catch (error) {
       if (error instanceof InvalidEmailError) {
-        throw new AppError('EMAIL_REQUIRED', 'El correo del trabajador no es válido para iniciar sesión en H-ISP App.', 400);
+        throw new AppError('EMAIL_REQUIRED', 'El correo del trabajador no es válido para iniciar sesión en SIGO.', 400);
       }
       throw error;
     }
@@ -996,7 +1019,7 @@ export class MobileAccessService {
     const value = password ?? '';
     const confirmation = confirm ?? '';
     if (!value && !confirmation) {
-      if (required) throw new AppError('PASSWORD_REQUIRED', 'Establezca la contraseña inicial de H-ISP App.', 400);
+      if (required) throw new AppError('PASSWORD_REQUIRED', 'Establezca la contraseña inicial de SIGO.', 400);
       return null;
     }
     if (value !== value.trim() || confirmation !== confirmation.trim()) {
@@ -1031,7 +1054,7 @@ export class MobileAccessService {
 
   private normalizeRole(role: string): MobileAppRole {
     if (!isMobileAppRole(role)) {
-      throw new AppError('INVALID_ROLE', 'El rol dentro de H-ISP App no es válido.', 400);
+      throw new AppError('INVALID_ROLE', 'El rol dentro de SIGO no es válido.', 400);
     }
     return role;
   }
@@ -1105,6 +1128,7 @@ export class MobileAccessService {
       address: formatAddress(row.employee),
       permissionCount,
       deviceStatus,
+      passwordConfigured: Boolean(row.user.passwordHash),
       lastAccessAt: row.lastAccessAt?.toISOString() ?? row.user.lastLoginAt?.toISOString() ?? null,
       firstAccessAt: row.firstAccessAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
@@ -1139,7 +1163,7 @@ export class MobileAccessService {
   private async assertMobileGrantAllowed(actor: ActorContext, userId: string, permissionCode: string): Promise<void> {
     if (!permissionCode.startsWith('mobile.')) return;
     if (userId === actor.userId && permissionCode.startsWith('mobile.admin.')) {
-      throw new AppError('FORBIDDEN', 'No puede otorgarse permisos administrativos de H-ISP App.', 403);
+      throw new AppError('FORBIDDEN', 'No puede otorgarse permisos administrativos de SIGO.', 403);
     }
     if (!permissionCode.startsWith('mobile.admin.') && !TECHNICIAN_CODES.has(permissionCode) && permissionCode !== 'mobile.access') {
       return;
@@ -1151,7 +1175,7 @@ export class MobileAccessService {
     if (!access) return;
     const role = this.normalizeRole(access.appRole);
     if (permissionCode.startsWith('mobile.admin.') && role !== 'ADMINISTRATOR') {
-      throw new AppError('FORBIDDEN', 'Un usuario técnico no puede recibir permisos administrativos de H-ISP App.', 403);
+      throw new AppError('FORBIDDEN', 'Un usuario técnico no puede recibir permisos administrativos de SIGO.', 403);
     }
     if (TECHNICIAN_CODES.has(permissionCode) && role !== 'TECHNICIAN') {
       throw new AppError('FORBIDDEN', 'Los permisos operativos de técnico no corresponden al rol Administrador.', 403);
@@ -1219,6 +1243,7 @@ const accessInclude = {
       email: true,
       phone: true,
       lastLoginAt: true,
+      passwordHash: true,
       permissionGrants: {
         where: { permissionCode: { in: [...MANAGEABLE_MOBILE_CODES] } },
         select: { permissionCode: true },

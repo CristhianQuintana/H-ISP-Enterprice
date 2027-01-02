@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 export interface ProcessFlow {
   id: string
@@ -41,11 +42,12 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
     setItems([])
     setActive(-1)
     const timer = window.setTimeout(() => {
-      void apiClient.getJson(`/api/v1/contractual-processes/flows?companyId=${encodeURIComponent(companyId)}&q=${encodeURIComponent(query.trim())}`)
+      void
+  apiClient.getJson(`/api/v1/contractual-processes/flows?companyId=${encodeURIComponent(companyId)}&q=${encodeURIComponent(query.trim())}`)
         .then((body) => {
           if (cancelled) return
           if (!body || typeof body !== 'object' || !Array.isArray((body as { items?: unknown }).items)) {
-            throw new Error('La respuesta de flujos contractuales no es válida.')
+            throw new Error(tx('La respuesta de flujos contractuales no es válida.'))
           }
           const data = body as { items: ProcessFlow[]; draftCount?: number }
           const unique = new Map<string, ProcessFlow>()
@@ -58,7 +60,7 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
         })
         .catch((caught: unknown) => {
           if (cancelled) return
-          setFailure(caught instanceof ApiError || caught instanceof Error ? caught.message : 'No se pudieron consultar los flujos contractuales.')
+          setFailure(caught instanceof ApiError || caught instanceof Error ? caught.message : tx('No se pudieron consultar los flujos contractuales.'))
           setState('error')
         })
     }, 200)
@@ -79,7 +81,7 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
     <div className="trk-form-field full trk-flow-picker" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false)
     }}>
-      <label htmlFor={id}>Flujo contractual *</label>
+      <label htmlFor={id}>{tx('Flujo contractual *')}</label>
       <input
         id={id}
         className="trk-control"
@@ -91,7 +93,7 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
         aria-activedescendant={open && active >= 0 && items[active] ? `${id}-option-${active}` : undefined}
         aria-invalid={Boolean(error)}
         value={selected ? selected.name : query}
-        placeholder="Buscar flujo por nombre o código..."
+        placeholder={tx('Buscar flujo por nombre o código...')}
         onFocus={() => { if (!selected) setOpen(true) }}
         onClick={() => { if (!selected) setOpen(true) }}
         onChange={(event) => {
@@ -122,7 +124,7 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
       />
       {open && !selected ? (
         <div className="trk-flow-dropdown">
-          <div id={`${id}-list`} role="listbox" aria-label="Flujos contractuales">
+          <div id={`${id}-list`} role="listbox" aria-label={tx('Flujos contractuales')}>
             {state === 'ready' ? items.map((flow, index) => (
               <button
                 type="button"
@@ -134,30 +136,30 @@ export function ProcessFlowPicker({ companyId, selected, onSelect, error }: {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(flow)}
               >
-                <span><strong>{flow.name}</strong><small>{flow.code} · {flow.flowTypeLabel} · v{flow.versionNumber}</small></span>
+                <span><strong>{flow.name}</strong><small>{flow.code} · {flow.flowTypeLabel} {tx('· v')}{flow.versionNumber}</small></span>
                 <span className="trk-flow-status">{flow.statusLabel}</span>
               </button>
             )) : null}
           </div>
-          {!companyId ? <div className="trk-flow-message">Seleccione la empresa responsable.</div>
-            : state === 'loading' ? <div className="trk-flow-message" role="status">Cargando flujos contractuales…</div>
+          {!companyId ? <div className="trk-flow-message">{tx('Seleccione la empresa responsable.')}</div>
+            : state === 'loading' ? <div className="trk-flow-message" role="status">{tx('Cargando flujos contractuales…')}</div>
             : state === 'error' ? (
               <div className="trk-flow-message trk-flow-error" role="alert">
-                <span>{failure || 'No se pudieron consultar los flujos contractuales.'}</span>
-                <button type="button" className="ctr-btn" onClick={() => setRetry((value) => value + 1)}>Reintentar</button>
+                <span>{failure || tx('No se pudieron consultar los flujos contractuales.')}</span>
+                <button type="button" className="ctr-btn" onClick={() => setRetry((value) => value + 1)}>{tx('Reintentar')}</button>
               </div>
             ) : items.length === 0 ? (
               <div className="trk-flow-message" role="status">
-                {query.trim() ? 'No se encontraron flujos publicados que coincidan con la búsqueda.' : 'No hay flujos contractuales publicados disponibles para esta empresa.'}
-                {draftCount > 0 ? <div>{draftCount === 1 ? 'Hay 1 flujo en borrador.' : `Hay ${draftCount} flujos en borrador.`} Publíquelo en Configuración de flujos para poder utilizarlo.</div> : null}
+                {query.trim() ? tx('No se encontraron flujos publicados que coincidan con la búsqueda.') : tx('No hay flujos contractuales publicados disponibles para esta empresa.')}
+                {draftCount > 0 ? <div>{draftCount === 1 ? tx('Hay 1 flujo en borrador.') : tx('Hay {v0} flujos en borrador.', { v0: draftCount })} {tx('Publíquelo en Configuración de flujos para poder utilizarlo.')}</div> : null}
               </div>
             ) : null}
         </div>
       ) : null}
       {selected ? (
         <div className="trk-selected trk-flow-selected">
-          <span><b>{selected.name}</b><div className="trk-hint">{selected.code} · {selected.flowTypeLabel} · v{selected.versionNumber} · {selected.statusLabel}</div></span>
-          <button type="button" className="ctr-btn" onClick={() => { onSelect(null); setQuery(''); setOpen(true) }}>Cambiar</button>
+          <span><b>{selected.name}</b><div className="trk-hint">{selected.code} · {selected.flowTypeLabel} {tx('· v')}{selected.versionNumber} · {selected.statusLabel}</div></span>
+          <button type="button" className="ctr-btn" onClick={() => { onSelect(null); setQuery(''); setOpen(true) }}>{tx('Cambiar')}</button>
         </div>
       ) : null}
       {error ? <span className="error">{error}</span> : null}

@@ -5,13 +5,15 @@ import { useSession } from '../session/session.tsx'
 import { categoryLabel, navigationCards } from '../shell/navigation.ts'
 import { NavIcon } from '../shell/nav-icons.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
+import { useI18n } from '../../shared/i18n/i18n.tsx'
 
 export function HomePage() {
   const { load } = useSession()
+  const { t, locale } = useI18n()
   const session = load.phase === 'ready' ? load.session : null
   const [query, setQuery] = useState('')
-  const cards = useMemo(() => (session ? navigationCards(session.permissions) : []), [session])
-  const normalized = query.trim().toLocaleLowerCase('es')
+  const cards = useMemo(() => (session ? navigationCards(session.permissions) : []), [session, locale])
+  const normalized = query.trim().toLocaleLowerCase(locale === 'en' ? 'en' : 'es')
   const visible = normalized
     ? cards.filter((card) => `${card.label} ${card.group} ${card.description}`.toLocaleLowerCase('es').includes(normalized))
     : cards
@@ -23,7 +25,7 @@ export function HomePage() {
   }
 
   return (
-    <Workspace title="Inicio">
+    <Workspace title={t('home.title')}>
       <HomeMotion />
       <div className="flex w-full min-w-0 flex-col items-center">
         <section className="relative w-full overflow-hidden rounded-2xl border border-[#D5DEE8] bg-[#F8FBFE] shadow-[0_10px_28px_rgba(16,36,58,0.06)]">
@@ -37,21 +39,21 @@ export function HomePage() {
           <div className="relative px-6 py-8 text-center sm:px-8 md:px-12 md:py-10">
             <WelcomeTitle name={session ? accountName(session) : 'usuario'} />
             <p className="mx-auto mt-3 max-w-2xl text-[15px] leading-7 font-normal text-[#5C7086]">
-              Centro de gestión empresarial de Corporación ISONET. Accede a las herramientas y áreas de trabajo habilitadas para tu cuenta.
+              {t('home.lead')}
             </p>
             <form className="mx-auto mt-7 w-[min(100%,72%)] min-w-0" onSubmit={search}>
-              <label className="sr-only" htmlFor="module-search">Buscar módulos</label>
+              <label className="sr-only" htmlFor="module-search">{t('home.search')}</label>
               <div className="flex h-[52px] items-center rounded-full border border-[#D5DEE8] bg-white pr-1.5 pl-4 shadow-sm">
                 <SearchIcon />
                 <input
                   id="module-search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="¿Qué deseas gestionar?"
+                  placeholder={t('home.searchPlaceholder')}
                   className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] text-navy outline-none"
                 />
                 <button type="submit" className="h-10 shrink-0 rounded-full bg-tech px-5 text-[14px] font-semibold text-white">
-                  Buscar
+                  {t('common.search')}
                 </button>
               </div>
             </form>
@@ -73,16 +75,16 @@ export function HomePage() {
         </section>
         <div className="mt-10 flex w-full flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">¿Qué deseas gestionar?</h3>
-            <p className="mt-1 text-[15px] leading-6 font-normal text-[#5C7086]">Selecciona un módulo autorizado para acceder a sus opciones.</p>
+            <h3 className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">{t('home.heading')}</h3>
+            <p className="mt-1 text-[15px] leading-6 font-normal text-[#5C7086]">{t('home.headingLead')}</p>
           </div>
           <p className="text-[13px] font-medium text-[#6A7E93]">
-            {normalized ? `${visible.length} coincidencias` : `${cards.length} módulos disponibles`}
+            {normalized ? t('home.matches', { count: visible.length }) : t('home.available', { count: cards.length })}
           </p>
         </div>
         {visible.length === 0 ? (
           <p className="mt-8 w-full rounded-2xl border border-dashed border-[#D5DEE8] bg-white px-6 py-10 text-center text-sm text-muted">
-            No hay coincidencias entre los módulos habilitados.
+            {t('home.empty')}
           </p>
         ) : (
           <div className="mt-6 grid w-full auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -102,7 +104,7 @@ export function HomePage() {
                 <span className="mt-4 line-clamp-2 text-[1.375rem] leading-7 font-extrabold tracking-[-0.03em] text-navy">{card.label}</span>
                 <span className="mt-2 line-clamp-3 text-[14px] leading-6 font-normal text-[#5C7086]">{card.description}</span>
                 <span className="mt-auto flex items-center justify-between border-t border-[#E6EDF3] pt-3 text-[13px] leading-5 font-semibold text-tech transition-colors duration-200 group-hover:text-[#0874B5] motion-reduce:transition-none">
-                  Abrir módulo
+                  {t('home.open')}
                   <ArrowIcon />
                 </span>
               </Link>
@@ -116,9 +118,10 @@ export function HomePage() {
 
 function WelcomeTitle({ name }: { name: string }) {
   const typed = useTypedName(name)
+  const { t } = useI18n()
   return (
     <h2 className="mx-auto max-w-4xl text-[clamp(1.85rem,4.2vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.045em] break-words text-navy">
-      Bienvenido, <span className="sr-only">{name}</span>
+      {t('home.welcome')}, <span className="sr-only">{name}</span>
       <span aria-hidden="true" className="text-tech">{typed}<span className="home-caret" /></span>
     </h2>
   )

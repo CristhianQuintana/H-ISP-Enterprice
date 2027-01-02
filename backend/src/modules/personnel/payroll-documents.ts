@@ -21,6 +21,7 @@ export interface CashBoxDocument {
   logoPath: string | null;
   logoMimeType: string | null;
   requestNumber: string;
+  requestType: 'OPENING' | 'REPLENISHMENT' | 'CLOSING';
   administrativeUnit: string;
   fundResponsible: string;
   requestDate: string;
@@ -36,6 +37,12 @@ export interface CashBoxDocument {
     amount: string;
   }>;
 }
+
+const REQUEST_TYPE_LABEL: Record<CashBoxDocument['requestType'], string> = {
+  OPENING: 'APERTURA',
+  REPLENISHMENT: 'REPOSICIÓN',
+  CLOSING: 'CIERRE',
+};
 
 export interface SettlementPdf {
   code: string;
@@ -62,7 +69,7 @@ export interface SettlementPdf {
 export async function renderPersonnelXlsx(rows: PersonnelExportRow[], generatedAt: Date): Promise<Buffer> {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'H-ISP';
+  workbook.creator = 'COTAS PERÚ S.A.C.';
   workbook.created = generatedAt;
   const sheet = workbook.addWorksheet('Directorio de personal');
   const headers = [
@@ -89,7 +96,7 @@ export async function renderPersonnelXlsx(rows: PersonnelExportRow[], generatedA
 export async function renderCashBoxXlsx(document: CashBoxDocument): Promise<Buffer> {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'H-ISP';
+  workbook.creator = 'COTAS PERÚ S.A.C.';
   const sheet = workbook.addWorksheet('Caja chica');
   sheet.columns = [
     { width: 8 }, { width: 28 }, { width: 16 }, { width: 52 }, { width: 16 }, { width: 16 },
@@ -113,20 +120,20 @@ export async function renderCashBoxXlsx(document: CashBoxDocument): Promise<Buff
   sheet.mergeCells('A1:F1');
   sheet.getRow(1).height = 28;
   sheet.getCell('A1').value = document.companyName;
-  sheet.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FF1A3A4F' } };
+  sheet.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FF123B68' } };
   sheet.getCell('A1').alignment = { vertical: 'middle', horizontal: 'right' };
 
   sheet.mergeCells('A2:F2');
   sheet.getRow(2).height = 26;
   sheet.getCell('A2').value = 'REQUERIMIENTO DE CAJA CHICA';
-  sheet.getCell('A2').font = { bold: true, size: 16 };
+  sheet.getCell('A2').font = { bold: true, size: 18, color: { argb: 'FF123B68' } };
   sheet.getCell('A2').alignment = center;
 
   sheet.mergeCells('A3:F3');
   sheet.getRow(3).height = 22;
-  sheet.getCell('A3').value = `SOLICITUD DE APERTURA, REPOSICIÓN Y CIERRE DE CAJA CHICA NRO. ${document.requestNumber}`;
+  sheet.getCell('A3').value = `SOLICITUD DE ${REQUEST_TYPE_LABEL[document.requestType]} DE CAJA CHICA NRO. ${document.requestNumber}`;
   sheet.getCell('A3').font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-  sheet.getCell('A3').fill = fill('FF31558A');
+  sheet.getCell('A3').fill = fill('FF123B68');
   sheet.getCell('A3').alignment = center;
 
   sheet.mergeCells('A4:D4');
@@ -204,12 +211,14 @@ export async function renderCashBoxXlsx(document: CashBoxDocument): Promise<Buff
     row.getCell(3).value = item.periodLabel;
     row.getCell(4).value = item.detail;
     row.getCell(5).value = item.documentNumber;
+    row.getCell(5).numFmt = '@';
     row.getCell(6).value = Number(item.amount);
     row.getCell(6).numFmt = moneyFmt;
     row.getCell(6).fill = fill('FFF7D0F5');
+    row.getCell(6).alignment = { vertical: 'middle', horizontal: 'right' };
     for (let col = 1; col <= 6; col += 1) {
       row.getCell(col).border = border;
-      row.getCell(col).alignment = { vertical: 'middle', wrapText: true };
+      if (col !== 6) row.getCell(col).alignment = { vertical: 'middle', horizontal: col === 4 ? 'left' : 'center', wrapText: true };
     }
   });
 
@@ -224,6 +233,136 @@ export async function renderCashBoxXlsx(document: CashBoxDocument): Promise<Buff
   sheet.getCell(`F${totalRow}`).fill = fill('FFFFF200');
   for (let col = 1; col <= 6; col += 1) sheet.getRow(totalRow).getCell(col).border = border;
 
+  sheet.pageSetup = {
+    orientation: 'landscape',
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    paperSize: 9,
+    horizontalCentered: true,
+    printTitlesRow: '10:10',
+    margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+  };
+  sheet.views = [{ state: 'frozen', ySplit: 10 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+export interface SettlementWorkbook {
+  sheets: Array<{
+    sheetName: string;
+    code: string;
+    status: string;
+    employeeName: string;
+    document: string;
+    companyName: string;
+    jobTitle: string;
+    areaName: string;
+    admissionDate: string;
+    paymentDate: string;
+    periodLabel: string;
+    periodType: string;
+    schedule: string;
+    dailyRate: string | null;
+    hourlyRate: string | null;
+    currency: string;
+    earnings: Array<{ description: string; quantity: string | null; unit: string | null; unitAmount: string | null; amount: string }>;
+    deductions: Array<{ description: string; quantity: string | null; unit: string | null; unitAmount: string | null; amount: string }>;
+    totalEarnings: string;
+    totalDeductions: string;
+    netAmount: string;
+    observations: string;
+  }>;
+}
+
+export async function renderSettlementsXlsx(workbookData: SettlementWorkbook): Promise<Buffer> {
+  const ExcelJS = (await import('exceljs')).default;
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'COTAS PERÚ S.A.C.';
+  const used = new Set<string>();
+  for (const item of workbookData.sheets) {
+    let name = item.sheetName;
+    let suffix = 1;
+    while (used.has(name)) {
+      const extra = ` ${suffix}`;
+      name = `${item.sheetName.slice(0, 31 - extra.length)}${extra}`;
+      suffix += 1;
+    }
+    used.add(name);
+    const sheet = workbook.addWorksheet(name);
+    sheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }, { width: 16 }, { width: 16 }];
+    const moneyFmt = item.currency === 'USD' ? '"US$" #,##0.00' : '"S/" #,##0.00';
+    sheet.mergeCells('A1:E1');
+    sheet.getCell('A1').value = 'LIQUIDACIÓN DE SUELDO';
+    sheet.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FF123B68' } };
+    sheet.getCell('A2').value = item.companyName;
+    sheet.getCell('E2').value = item.code;
+    const pairs: Array<[string, string]> = [
+      ['Trabajador', item.employeeName],
+      ['Documento', item.document],
+      ['Cargo', item.jobTitle],
+      ['Área', item.areaName],
+      ['Fecha de ingreso', item.admissionDate],
+      ['Fecha de pago', item.paymentDate],
+      ['Periodo', item.periodLabel],
+      ['Modalidad', item.periodType],
+      ['Jornada', item.schedule],
+      ['Tarifa por día', item.dailyRate ?? 'No disponible'],
+      ['Tarifa por hora', item.hourlyRate ?? 'No disponible'],
+      ['Estado', item.status],
+    ];
+    pairs.forEach((pair, index) => {
+      const row = 4 + index;
+      sheet.getCell(`A${row}`).value = pair[0];
+      sheet.getCell(`A${row}`).font = { bold: true };
+      sheet.mergeCells(`B${row}:E${row}`);
+      sheet.getCell(`B${row}`).value = pair[1];
+    });
+    let cursor = 17;
+    const writeBlock = (title: string, rows: SettlementWorkbook['sheets'][number]['earnings'], totalLabel: string, total: string) => {
+      sheet.mergeCells(`A${cursor}:E${cursor}`);
+      sheet.getCell(`A${cursor}`).value = title;
+      sheet.getCell(`A${cursor}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      sheet.getCell(`A${cursor}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF123B68' } };
+      cursor += 1;
+      ['Concepto', 'Cantidad', 'Unidad', 'Tarifa', 'Importe'].forEach((label, index) => {
+        const cell = sheet.getRow(cursor).getCell(index + 1);
+        cell.value = label;
+        cell.font = { bold: true };
+      });
+      cursor += 1;
+      for (const row of rows) {
+        sheet.getCell(`A${cursor}`).value = row.description;
+        sheet.getCell(`B${cursor}`).value = row.quantity ? Number(row.quantity) : '';
+        sheet.getCell(`C${cursor}`).value = row.unit ?? '';
+        sheet.getCell(`D${cursor}`).value = row.unitAmount ? Number(row.unitAmount) : '';
+        sheet.getCell(`E${cursor}`).value = Number(row.amount);
+        sheet.getCell(`E${cursor}`).numFmt = moneyFmt;
+        cursor += 1;
+      }
+      sheet.getCell(`A${cursor}`).value = totalLabel;
+      sheet.getCell(`A${cursor}`).font = { bold: true };
+      sheet.getCell(`E${cursor}`).value = Number(total);
+      sheet.getCell(`E${cursor}`).numFmt = moneyFmt;
+      sheet.getCell(`E${cursor}`).font = { bold: true };
+      cursor += 2;
+    };
+    writeBlock('HABERES', item.earnings, 'TOTAL HABERES', item.totalEarnings);
+    writeBlock('DESCUENTOS', item.deductions, 'TOTAL DESCUENTOS', item.totalDeductions);
+    sheet.getCell(`A${cursor}`).value = 'NETO A PAGAR';
+    sheet.getCell(`A${cursor}`).font = { bold: true };
+    sheet.getCell(`E${cursor}`).value = Number(item.netAmount);
+    sheet.getCell(`E${cursor}`).numFmt = moneyFmt;
+    sheet.getCell(`E${cursor}`).font = { bold: true };
+    sheet.getCell(`E${cursor}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF200' } };
+    cursor += 2;
+    sheet.getCell(`A${cursor}`).value = 'Observaciones';
+    sheet.getCell(`A${cursor}`).font = { bold: true };
+    sheet.mergeCells(`B${cursor}:E${cursor}`);
+    sheet.getCell(`B${cursor}`).value = item.observations || 'No registrado';
+    sheet.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9 };
+  }
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }
@@ -247,7 +386,7 @@ export async function renderSettlementPdf(data: SettlementPdf): Promise<Buffer> 
     return false;
   };
 
-  doc.fillColor('#14749c').font('Helvetica-Bold').fontSize(9).text('H-ISP · GESTIÓN DE PERSONAL', left, 42);
+  doc.fillColor('#14749c').font('Helvetica-Bold').fontSize(9).text('GESTIÓN DE PERSONAL', left, 42);
   doc.fillColor('#18364d').fontSize(18).text('LIQUIDACIÓN DE SUELDO', left, 58);
   doc.fillColor('#557084').font('Helvetica').fontSize(10).text(data.code, left, 62, { width, align: 'right' });
   doc.moveTo(left, 84).lineTo(left + width, 84).strokeColor('#193b56').lineWidth(1.5).stroke();

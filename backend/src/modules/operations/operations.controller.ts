@@ -13,6 +13,7 @@ import {
   ServiceTypeDto,
   TaskApprovalDto,
   TaskStatusDto,
+  UpdateTaskDto,
   WorkOrderDto,
   WorkTaskDto,
 } from './operations.dto';
@@ -124,7 +125,7 @@ export class OperationsController {
   }
 
   @Get('work-orders/dashboard')
-  @RequirePermission('work_orders.view')
+  @RequirePermission('work_orders.summary.view')
   workOrdersDashboard(
     @Req() request: AuthenticatedRequest,
     @Query('companyId') companyId?: string,
@@ -134,7 +135,7 @@ export class OperationsController {
   }
 
   @Get('work-orders/dashboard/trend')
-  @RequirePermission('work_orders.view')
+  @RequirePermission('work_orders.summary.view')
   workOrdersDashboardTrend(
     @Req() request: AuthenticatedRequest,
     @Query('companyId') companyId?: string,
@@ -209,8 +210,14 @@ export class OperationsController {
     return this.workTasks.register(actor(request), body, meta(request));
   }
 
-  @Delete('tasks/:id')
+  @Patch('tasks/:id')
   @RequirePermission('work_orders.manage')
+  updateTask(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateTaskDto, @Req() request: AuthenticatedRequest) {
+    return this.workTasks.update(actor(request), id, body, meta(request));
+  }
+
+  @Delete('tasks/:id')
+  @RequirePermission('work_orders.delete')
   deleteTask(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
     return this.workTasks.softDelete(actor(request), id, meta(request));
   }
@@ -222,7 +229,7 @@ export class OperationsController {
   }
 
   @Get('technical-follow-up')
-  @RequirePermission('work_orders.view')
+  @RequirePermission('work_orders.followup.records.view')
   technicalFollowUpOverview(
     @Req() request: AuthenticatedRequest,
     @Query('companyId') companyId?: string,
@@ -233,7 +240,7 @@ export class OperationsController {
   }
 
   @Get('technical-follow-up/technicians/:employeeId')
-  @RequirePermission('work_orders.view')
+  @RequirePermission('work_orders.followup.records.view')
   technicalFollowUpTechnician(
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @Req() request: AuthenticatedRequest,
@@ -243,7 +250,7 @@ export class OperationsController {
   }
 
   @Get('technical-follow-up/tasks/:taskId')
-  @RequirePermission('work_orders.view')
+  @RequirePermission('work_orders.followup.records.view')
   technicalFollowUpTask(
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @Req() request: AuthenticatedRequest,
@@ -253,13 +260,13 @@ export class OperationsController {
   }
 
   @Post('tasks/:id/approve')
-  @RequirePermission('work_orders.manage')
+  @RequirePermission('work_orders.followup.manage')
   approveTask(@Param('id', ParseUUIDPipe) id: string, @Body() body: TaskApprovalDto, @Req() request: AuthenticatedRequest) {
     return this.technicalFollowUp.approve(actor(request), id, body, meta(request));
   }
 
   @Post('tasks/:id/return')
-  @RequirePermission('work_orders.manage')
+  @RequirePermission('work_orders.followup.manage')
   returnTask(@Param('id', ParseUUIDPipe) id: string, @Body() body: TaskApprovalDto, @Req() request: AuthenticatedRequest) {
     return this.technicalFollowUp.returnTask(actor(request), id, body, meta(request));
   }

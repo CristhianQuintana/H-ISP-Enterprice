@@ -15,6 +15,7 @@ import {
   type RegistrationOptions,
 } from './user-registration.ts'
 import './user-register-modal.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 interface CompanyOption { id: string; legalName: string; isActive: boolean }
 interface FoundEmployee {
@@ -72,6 +73,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false)
   const [discarding, setDiscarding] = useState(false)
+  const [collapsedModules, setCollapsedModules] = useState<string[]>([])
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const activeCompanies = options
@@ -90,7 +92,8 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
 
   useEffect(() => {
     let active = true
-    void apiClient.getJson('/api/v1/users/registration-options').then((body) => {
+    void
+  apiClient.getJson('/api/v1/users/registration-options').then((body) => {
       if (!active) return
       if (!isRegistrationOptions(body)) {
         setOptionsError('No se pudo consultar los roles, las empresas y los permisos.')
@@ -99,7 +102,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
       setOptions(body)
       setOptionsError(null)
     }).catch((caught: unknown) => {
-      if (active) setOptionsError(messageOf(caught, 'No se pudo consultar los roles, las empresas y los permisos.'))
+      if (active) setOptionsError(messageOf(caught, tx('No se pudo consultar los roles, las empresas y los permisos.')))
     })
     return () => { active = false }
   }, [reload])
@@ -140,7 +143,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
       const items = isRecord(body) && Array.isArray(body.items) ? body.items.filter(isEmployee) : []
       setResults(items)
     } catch (caught) {
-      setSearchError(messageOf(caught, 'No se pudo consultar el directorio de personal.'))
+      setSearchError(messageOf(caught, tx('No se pudo consultar el directorio de personal.')))
     } finally {
       setSearching(false)
     }
@@ -186,8 +189,9 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
 
   function removedNotice(before: string[], after: string[]): string | null {
     const removed = before.filter((code) => !after.includes(code))
-    if (removed.length === 0) return null
-    return `Se retiraron permisos que no puedes conceder en todas las empresas seleccionadas: ${removed.map(label).join(', ')}.`
+    if (removed.length === 0)
+  return null
+    return tx('Se retiraron permisos que no puedes conceder en todas las empresas seleccionadas: {v0}.', { v0: removed.map(label).join(', ') })
   }
 
   function changeInitialCompany(id: string) {
@@ -223,32 +227,44 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
   }
 
   function togglePermissions(codes: string[], enable: boolean) {
-    setPermissions((current) => changePermissions(current, codes, enable, catalog, delegable))
+    setPermissions((current) => {
+      const next = changePermissions(current, codes, enable, catalog, delegable)
+      const removed = current.filter((code) => !next.includes(code) && !codes.includes(code))
+      if (!enable && removed.length > 0) {
+        setAccessNotice(tx('Se retiraron permisos dependientes: {v0}.', { v0: removed.map(label).join(', ') }))
+      } else if (!enable && codes.includes('flow_templates.view')) {
+        setAccessNotice('Los permisos de Seguimientos requieren Consultar flujos.')
+      }
+      return next
+    })
     setConfirmed(false)
   }
 
   function accessError(): { field: 'role' | 'companies' | 'permissions'; message: string } | null {
-    if (!options) return { field: 'role', message: optionsError ?? 'Espera a que se carguen los roles y las empresas.' }
-    if (!selectedRole) return { field: 'role', message: 'Selecciona el rol base.' }
-    if (pendingRole) return { field: 'role', message: 'Confirma o cancela el cambio de rol.' }
+    if (!options)
+  return { field: 'role', message: optionsError ?? tx('Espera a que se carguen los roles y las empresas.') }
+    if (!selectedRole)
+  return { field: 'role', message: tx('Selecciona el rol base.') }
+    if (pendingRole)
+  return { field: 'role', message: tx('Confirma o cancela el cambio de rol.') }
     if (selectedRole.requiresCompany && companyIds.length === 0) {
-      return { field: 'companies', message: 'Selecciona al menos una empresa asignada.' }
+      return { field: 'companies', message: tx('Selecciona al menos una empresa asignada.') }
     }
     if (selectedCompanies.length !== companyIds.length) {
-      return { field: 'companies', message: 'Una de las empresas seleccionadas ya no está disponible.' }
+      return { field: 'companies', message: tx('Una de las empresas seleccionadas ya no está disponible.') }
     }
     if (companyIds.length > 0 && !companyIds.includes(companyId)) {
-      return { field: 'companies', message: 'Selecciona una empresa predeterminada entre las empresas asignadas.' }
+      return { field: 'companies', message: tx('Selecciona una empresa predeterminada entre las empresas asignadas.') }
     }
     if (permissions.some((code) => !delegable.includes(code))) {
-      return { field: 'permissions', message: 'Hay permisos que no puedes conceder en las empresas seleccionadas.' }
+      return { field: 'permissions', message: tx('Hay permisos que no puedes conceder en las empresas seleccionadas.') }
     }
     for (const permission of catalog) {
       if (permission.mandatory && !permissions.includes(permission.code)) {
-        return { field: 'permissions', message: `El permiso «${permission.name}» es obligatorio.` }
+        return { field: 'permissions', message: tx('El permiso «{v0}» es obligatorio.', { v0: permission.name }) }
       }
       if (permissions.includes(permission.code) && permission.dependsOn.some((dependency) => !permissions.includes(dependency))) {
-        return { field: 'permissions', message: `Revisa las dependencias del permiso «${permission.name}».` }
+        return { field: 'permissions', message: tx('Revisa las dependencias del permiso «{v0}».', { v0: permission.name }) }
       }
     }
     return null
@@ -262,19 +278,19 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
     if (checking) return
     setError(null)
     if (step === 1) {
-      if (!employee) { setError('Primero busca y vincula un empleado del directorio.'); return }
-      if (employee.userId) { setError('Esta ficha de personal ya tiene una cuenta de acceso.'); return }
-      if (!isEmail(email)) { setError('Ingresa un correo de acceso válido.'); return }
-      if (!companyId) { setError('Selecciona la empresa de trabajo.'); return }
+      if (!employee) { setError(tx('Primero busca y vincula un empleado del directorio.')); return }
+      if (employee.userId) { setError(tx('Esta ficha de personal ya tiene una cuenta de acceso.')); return }
+      if (!isEmail(email)) { setError(tx('Ingresa un correo de acceso válido.')); return }
+      if (!companyId) { setError(tx('Selecciona la empresa de trabajo.')); return }
       setChecking(true)
       try {
         const body = await apiClient.getJson(`/api/v1/users/email-available?email=${encodeURIComponent(email.trim())}`)
         if (!isRecord(body) || body.available !== true) {
-          setError('Ya existe una cuenta con ese correo. Elige otro correo de acceso.')
+          setError(tx('Ya existe una cuenta con ese correo. Elige otro correo de acceso.'))
           return
         }
       } catch (caught) {
-        setError(messageOf(caught, 'No se pudo verificar el correo.'))
+        setError(messageOf(caught, tx('No se pudo verificar el correo.')))
         return
       } finally {
         setChecking(false)
@@ -301,7 +317,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
     setError(null)
     if (employee.userId || !isEmail(email)) {
       setStep(1)
-      setError(employee.userId ? 'Esta ficha de personal ya tiene una cuenta de acceso.' : 'Ingresa un correo de acceso válido.')
+      setError(employee.userId ? tx('Esta ficha de personal ya tiene una cuenta de acceso.') : tx('Ingresa un correo de acceso válido.'))
       return
     }
     const invalid = accessError()
@@ -315,7 +331,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
       setCredentialSubmitted(true)
       return
     }
-    if (!confirmed) { setError('Confirma que revisaste los datos, las empresas, el rol y los permisos.'); return }
+    if (!confirmed) { setError(tx('Confirma que revisaste los datos, las empresas, el rol y los permisos.')); return }
     setSaving(true)
     try {
       await apiClient.postJson('/api/v1/users', {
@@ -332,20 +348,20 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
       setPassword('')
       setConfirmation('')
       onSaved(credentialMode === 'admin_password'
-        ? 'La cuenta quedó activa con la contraseña inicial definida por el administrador.'
-        : 'La cuenta quedó pendiente de activación y se envió la invitación.')
+        ? tx('La cuenta quedó activa con la contraseña inicial definida por el administrador.')
+        : tx('La cuenta quedó pendiente de activación y se envió la invitación.'))
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'INVITATION_DELIVERY_FAILED') {
         onSaved(caught.message)
         return
       }
-      setError(messageOf(caught, 'No se pudo crear la cuenta.'))
+      setError(messageOf(caught, tx('No se pudo crear la cuenta.')))
       setSaving(false)
     }
   }
 
   function label(code: string): string {
-    return permissionMap.get(code)?.name ?? 'Permiso adicional del sistema'
+    return permissionMap.get(code)?.name ?? tx('Permiso adicional del sistema')
   }
 
   function selectCredentialMode(mode: CredentialMode) {
@@ -372,26 +388,25 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
     : []
   const bulkCompaniesAllowed = Boolean(selectedRole?.canSelectAllCompanies && selectedCompanies.length >= 0 && (options?.companies.length ?? 0) > 0)
   const adminPassword = credentialMode === 'admin_password'
-
   return (
     <div className="user-register">
       {discarding ? (
         <div className="discard" role="dialog" aria-modal="true" aria-labelledby="discard-title">
-          <h2 id="discard-title">Descartar el registro</h2>
-          <p>Hay datos ingresados en este registro. Si cierras ahora, se pierde el avance.</p>
+          <h2 id="discard-title">{tx('Descartar el registro')}</h2>
+          <p>{tx('Hay datos ingresados en este registro. Si cierras ahora, se pierde el avance.')}</p>
           <div className="foot-actions">
-            <button type="button" className="btn" onClick={() => setDiscarding(false)}>Seguir editando</button>
-            <button type="button" className="btn primary" onClick={onClose}>Descartar</button>
+            <button type="button" className="btn" onClick={() => setDiscarding(false)}>{tx('Seguir editando')}</button>
+            <button type="button" className="btn primary" onClick={onClose}>{tx('Descartar')}</button>
           </div>
         </div>
       ) : (
         <section className="user-register-modal" role="dialog" aria-modal="true" aria-labelledby="register-title">
           <div className="modal-head">
             <div>
-              <div className="modal-title" id="register-title">Registrar usuario</div>
-              <div className="modal-sub">Crea una cuenta, asigna sus empresas y revisa los permisos antes de confirmar.</div>
+              <div className="modal-title" id="register-title">{tx('Registrar usuario')}</div>
+              <div className="modal-sub">{tx('Crea una cuenta, asigna sus empresas y revisa los permisos antes de confirmar.')}</div>
             </div>
-            <button type="button" className="close" aria-label="Cerrar" disabled={saving} onClick={requestClose}>×</button>
+            <button type="button" className="close" aria-label={tx('Cerrar')} disabled={saving} onClick={requestClose}>×</button>
           </div>
           <div className="progress">
             <div className="steps">
@@ -401,7 +416,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                 return (
                   <button key={title} type="button" className={`step ${state}`} disabled={number > step || saving} onClick={() => { if (number < step) goBack(number) }}>
                     <span className="stepnum">{number < step ? '✓' : String(number).padStart(2, '0')}</span>
-                    <span className="steptext"><strong>{title}</strong><small>{subtitle}</small></span>
+                    <span className="steptext"><strong>{tx(title)}</strong><small>{tx(subtitle)}</small></span>
                   </button>
                 )
               })}
@@ -411,47 +426,49 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
           <div className="modal-body" ref={bodyRef}>
             {step === 1 ? (
               <section>
-                <h3 className="section-title">Vincular empleado y crear cuenta</h3>
-                <p className="section-desc">Busca al trabajador en el directorio de personal. Sus datos se recuperan de la ficha y no vuelven a registrarse.</p>
+                <h3 className="section-title">{tx('Vincular empleado y crear cuenta')}</h3>
+                <p className="section-desc">{tx('Busca al trabajador en el directorio de personal. Sus datos se recuperan de la ficha y no vuelven a registrarse.')}</p>
                 <div className="field">
-                  <label>Buscar empleado <span className="req">*</span></label>
+                  <label>{tx('Buscar empleado')} <span className="req">*</span></label>
                   <div className="lookup">
-                    <input value={query} placeholder="Buscar por DNI/CE, nombre, apellido o correo" onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void search() } }} />
-                    <button type="button" className="btn soft" disabled={searching} onClick={() => void search()}>{searching ? 'Buscando…' : '⌕ Buscar empleado'}</button>
+                    <input value={query} placeholder={tx('Buscar por DNI/CE, nombre, apellido o correo')} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void
+  search() } }} />
+                    <button type="button" className="btn soft" disabled={searching} onClick={() => void
+  search()}>{searching ? tx('Buscando…') : tx('⌕ Buscar empleado')}</button>
                   </div>
-                  <div className="hint">La búsqueda consulta el personal de las empresas a las que tienes acceso.</div>
+                  <div className="hint">{tx('La búsqueda consulta el personal de las empresas a las que tienes acceso.')}</div>
                 </div>
                 {searchError ? <p className="alert" role="alert">{searchError}</p> : null}
-                {results && results.length === 0 ? <p className="empty">No hay personal que coincida con la búsqueda.</p> : null}
+                {results && results.length === 0 ? <p className="empty">{tx('No hay personal que coincida con la búsqueda.')}</p> : null}
                 {results?.map((person) => (
                   <article key={person.id} className={employee?.id === person.id ? 'employee-result linked' : 'employee-result'}>
                     <EmployeePhoto id={person.id} hasPhoto={person.hasPhoto} initials={initials(person.firstName, person.lastName)} />
                     <div>
                       <strong>{person.firstName} {person.lastName}</strong>
-                      <small>{person.documentType} {person.documentNumber} · {person.areaName || person.department || 'No registrado'} · {person.companyName}</small>
-                      <span className={person.userId ? 'emp-status blocked' : 'emp-status'}>{person.userId ? 'Ya tiene una cuenta de acceso' : employee?.id === person.id ? 'Empleado vinculado' : 'Personal encontrado en el directorio'}</span>
+                      <small>{person.documentType} {person.documentNumber} · {person.areaName || person.department || tx('No registrado')} · {person.companyName}</small>
+                      <span className={person.userId ? 'emp-status blocked' : 'emp-status'}>{person.userId ? tx('Ya tiene una cuenta de acceso') : employee?.id === person.id ? tx('Empleado vinculado') : tx('Personal encontrado en el directorio')}</span>
                     </div>
-                    <button type="button" className="btn soft" disabled={Boolean(person.userId)} onClick={() => link(person)}>{employee?.id === person.id ? 'Vinculado' : 'Vincular empleado'}</button>
+                    <button type="button" className="btn soft" disabled={Boolean(person.userId)} onClick={() => link(person)}>{employee?.id === person.id ? tx('Vinculado') : tx('Vincular empleado')}</button>
                   </article>
                 ))}
                 <div className="rule" />
                 <div className="formgrid">
-                  <Readonly label="Nombres" value={employee?.firstName ?? ''} placeholder="Se obtiene del registro de personal" />
-                  <Readonly label="Apellidos" value={employee?.lastName ?? ''} placeholder="Se obtiene del registro de personal" />
-                  <Readonly label="Documento" value={employee ? `${employee.documentType} ${employee.documentNumber}` : ''} placeholder="DNI / CE" />
+                  <Readonly label={tx('Nombres')} value={employee?.firstName ?? ''} placeholder={tx('Se obtiene del registro de personal')} />
+                  <Readonly label={tx('Apellidos')} value={employee?.lastName ?? ''} placeholder={tx('Se obtiene del registro de personal')} />
+                  <Readonly label={tx('Documento')} value={employee ? `${employee.documentType} ${employee.documentNumber}` : ''} placeholder={tx('DNI / CE')} />
                   <div className={`field ${error && !companyId ? 'invalid' : ''}`}>
-                    <label htmlFor="register-initial-company">Empresa de trabajo <span className="req">*</span></label>
+                    <label htmlFor="register-initial-company">{tx('Empresa de trabajo')} <span className="req">*</span></label>
                     <select id="register-initial-company" value={companyId} onChange={(event) => changeInitialCompany(event.target.value)}>
-                      <option value="">Seleccionar empresa</option>
+                      <option value="">{tx('Seleccionar empresa')}</option>
                       {activeCompanies.map((company) => <option key={company.id} value={company.id}>{company.legalName}</option>)}
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="register-email">Correo de acceso <span className="req">*</span></label>
-                    <input id="register-email" type="email" value={email} placeholder="usuario@empresa.com" onChange={(event) => { setEmail(event.target.value); setConfirmed(false) }} />
-                    <div className="hint">{emailSource || 'Se propone el correo corporativo del empleado, si existe.'}</div>
+                    <label htmlFor="register-email">{tx('Correo de acceso')} <span className="req">*</span></label>
+                    <input id="register-email" type="email" value={email} placeholder={tx('usuario@empresa.com')} onChange={(event) => { setEmail(event.target.value); setConfirmed(false) }} />
+                    <div className="hint">{emailSource || tx('Se propone el correo corporativo del empleado, si existe.')}</div>
                   </div>
-                  <Readonly label="Nombre de usuario" value={accountName} placeholder="Se genera a partir del correo de acceso" hint="Es la parte local del correo de acceso. La cuenta se identifica por el correo." />
+                  <Readonly label={tx('Nombre de usuario')} value={accountName} placeholder={tx('Se genera a partir del correo de acceso')} hint={tx('Es la parte local del correo de acceso. La cuenta se identifica por el correo.')} />
                 </div>
                 {optionsError ? <LoadError message={optionsError} onRetry={() => setReload((value) => value + 1)} /> : null}
               </section>
@@ -459,52 +476,52 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
 
             {step === 2 ? (
               <section>
-                <h3 className="section-title">Configurar roles, empresas y permisos</h3>
-                <p className="section-desc">El rol carga una plantilla inicial. Puedes ajustar las empresas y los permisos que recibirá esta cuenta.</p>
+                <h3 className="section-title">{tx('Configurar roles, empresas y permisos')}</h3>
+                <p className="section-desc">{tx('El rol carga una plantilla inicial. Puedes ajustar las empresas y los permisos que recibirá esta cuenta.')}</p>
                 {optionsError ? <LoadError message={optionsError} onRetry={() => setReload((value) => value + 1)} /> : null}
-                {!options && !optionsError ? <p className="empty" role="status">Cargando roles, empresas y permisos…</p> : null}
+                {!options && !optionsError ? <p className="empty" role="status">{tx('Cargando roles, empresas y permisos…')}</p> : null}
                 {options ? (
                   <div className="step2-layout">
                     <div className="role-panel">
-                      <div className="panel-head"><strong>Rol base</strong><small>Selecciona el perfil de autorización inicial.</small></div>
-                      <div className="role-list" role="radiogroup" aria-label="Rol base">
+                      <div className="panel-head"><strong>{tx('Rol base')}</strong><small>{tx('Selecciona el perfil de autorización inicial.')}</small></div>
+                      <div className="role-list" role="radiogroup" aria-label={tx('Rol base')}>
                         {roles.map((role) => (
                           <label key={role.code} className={role.code === roleCode ? 'role-option selected' : 'role-option'}>
                             <input type="radio" name="role" checked={role.code === roleCode} onChange={() => chooseRole(role.code)} />
-                            <span><strong>{role.name}</strong><small>{role.description || 'Rol definido en H-ISP.'}</small></span>
+                            <span><strong>{role.name}</strong><small>{role.description || tx('Rol definido en la plataforma.')}</small></span>
                           </label>
                         ))}
                       </div>
                       {pendingRole ? (
                         <div className="role-warning" role="alert">
-                          <p>Cambiar el rol a <b>{roles.find((role) => role.code === pendingRole)?.name}</b> reemplazará los cambios manuales que hiciste en los permisos.</p>
+                          <p>{tx('Cambiar el rol a')} <b>{roles.find((role) => role.code === pendingRole)?.name}</b> {tx('reemplazará los cambios manuales que hiciste en los permisos.')}</p>
                           <div className="foot-actions">
-                            <button type="button" className="btn" onClick={() => setPendingRole(null)}>Cancelar</button>
-                            <button type="button" className="btn primary" onClick={() => applyRole(pendingRole)}>Cambiar rol</button>
+                            <button type="button" className="btn" onClick={() => setPendingRole(null)}>{tx('Cancelar')}</button>
+                            <button type="button" className="btn primary" onClick={() => applyRole(pendingRole)}>{tx('Cambiar rol')}</button>
                           </div>
                         </div>
                       ) : null}
                       {error && currentAccessError?.field === 'role' ? <p className="field-error panel-error" role="alert">{currentAccessError.message}</p> : null}
-                      <div className="role-note">Un administrador solo puede asignar roles que su propio acceso le permite conceder.</div>
+                      <div className="role-note">{tx('Un administrador solo puede asignar roles que su propio acceso le permite conceder.')}</div>
                     </div>
 
                     <div className="access-column">
                       <section className={`companies-panel ${currentAccessError?.field === 'companies' && error ? 'invalid' : ''}`} aria-labelledby="assigned-companies-title">
                         <div className="panel-head companies-head">
                           <div>
-                            <strong id="assigned-companies-title">Empresas asignadas</strong>
-                            <small>Selecciona las empresas cuyos datos y operaciones podrá consultar el usuario.</small>
+                            <strong id="assigned-companies-title">{tx('Empresas asignadas')}</strong>
+                            <small>{tx('Selecciona las empresas cuyos datos y operaciones podrá consultar el usuario.')}</small>
                           </div>
                           <span className="count-badge" aria-live="polite">{companyCount(selectedCompanies.length, 'seleccionadas')}</span>
                         </div>
                         <div className="companies-body">
                           {bulkCompaniesAllowed ? (
                             <div className="bulk-actions">
-                              <button type="button" className="text-action" onClick={() => updateCompanies(options.companies.filter((company) => company.isActive).map((company) => company.id), companyId)}>Seleccionar todas</button>
-                              <button type="button" className="text-action" onClick={() => updateCompanies([], '')}>Limpiar selección</button>
+                              <button type="button" className="text-action" onClick={() => updateCompanies(options.companies.filter((company) => company.isActive).map((company) => company.id), companyId)}>{tx('Seleccionar todas')}</button>
+                              <button type="button" className="text-action" onClick={() => updateCompanies([], '')}>{tx('Limpiar selección')}</button>
                             </div>
                           ) : null}
-                          {options.companies.length === 0 ? <p className="empty">No hay empresas activas disponibles para asignar.</p> : (
+                          {options.companies.length === 0 ? <p className="empty">{tx('No hay empresas activas disponibles para asignar.')}</p> : (
                             <div className="company-options">
                               {options.companies.filter((company) => company.isActive).map((company) => {
                                 const checked = companyIds.includes(company.id)
@@ -520,14 +537,14 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                           )}
                           {selectedCompanies.length > 0 ? (
                             <div className="field default-company">
-                              <label htmlFor="register-default-company">Empresa predeterminada <span className="req">*</span></label>
+                              <label htmlFor="register-default-company">{tx('Empresa predeterminada')} <span className="req">*</span></label>
                               <select id="register-default-company" value={companyId} onChange={(event) => { setCompanyId(event.target.value); setConfirmed(false) }}>
                                 {selectedCompanies.map((company) => <option key={company.id} value={company.id}>{companyLabel(company)}</option>)}
                               </select>
-                              <div className="hint">Empresa con la que iniciará sesión el usuario.</div>
+                              <div className="hint">{tx('Empresa con la que iniciará sesión el usuario.')}</div>
                             </div>
                           ) : null}
-                          {selectedCompanies.length === 0 ? <p className="field-error" role="alert">Selecciona al menos una empresa asignada.</p> : null}
+                          {selectedCompanies.length === 0 ? <p className="field-error" role="alert">{tx('Selecciona al menos una empresa asignada.')}</p> : null}
                           {error && currentAccessError?.field === 'companies' && selectedCompanies.length > 0 ? <p className="field-error" role="alert">{currentAccessError.message}</p> : null}
                         </div>
                       </section>
@@ -535,17 +552,22 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                       <section className="permission-panel" aria-labelledby="module-permissions-title">
                         <div className="perm-toolbar">
                           <div>
-                            <strong id="module-permissions-title">Permisos por módulo</strong>
-                            <span>Ajusta los permisos iniciales del rol según las funciones del usuario.</span>
+                            <strong id="module-permissions-title">{tx('Permisos por módulo')}</strong>
+                            <span>{tx('Define qué módulos puede consultar el usuario y qué operaciones puede realizar en cada uno')}</span>
                           </div>
-                          {selectedRole ? <b className="count-badge">{permissions.length} {permissions.length === 1 ? 'permiso' : 'permisos'}</b> : null}
+                          {selectedRole ? (
+                            <div className="perm-counts">
+                              <b className="count-badge">{catalog.length} {catalog.length === 1 ? 'permiso disponible' : 'permisos disponibles'}</b>
+                              <b className="count-badge">{permissions.length} de {catalog.length} seleccionados</b>
+                            </div>
+                          ) : null}
                         </div>
                         {accessNotice ? <p className="notice" role="status">{accessNotice}</p> : null}
                         {selectedRole && selectedCompanies.length > 0 && excludedDefaults.length > 0 ? (
-                          <p className="notice">Algunos permisos predeterminados de este rol están bloqueados porque no puedes concederlos en todas las empresas seleccionadas.</p>
+                          <p className="notice">{tx('Algunos permisos predeterminados de este rol están bloqueados porque no puedes concederlos en todas las empresas seleccionadas.')}</p>
                         ) : null}
                         {error && currentAccessError?.field === 'permissions' ? <p className="field-error panel-error" role="alert">{currentAccessError.message}</p> : null}
-                        {!selectedRole ? <p className="empty panel-empty">Selecciona un rol para ver sus módulos y acciones.</p> : (
+                        {!selectedRole ? <p className="empty panel-empty">{tx('Selecciona un rol para ver sus módulos y acciones.')}</p> : (
                           <div className="module-list">
                             {modules.map((module) => {
                               const modulePermissions = module.permissions.flatMap((code) => {
@@ -556,6 +578,10 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                               const count = modulePermissions.filter((permission) => selectedPermissionSet.has(permission.code)).length
                               const allEditable = editable.length > 0 && editable.every((permission) => selectedPermissionSet.has(permission.code))
                               const partial = count > 0 && !allEditable
+                              const collapsed = collapsedModules.includes(module.code)
+                              const sections = module.sections && module.sections.length > 0
+                                ? module.sections
+                                : [{ code: module.code, name: '', permissions: module.permissions }]
                               return (
                                 <div className="module" key={module.code}>
                                   <div className="module-head">
@@ -564,38 +590,75 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                                         checked={allEditable || (editable.length === 0 && count > 0 && count === modulePermissions.length)}
                                         indeterminate={partial}
                                         disabled={editable.length === 0}
-                                        label={`Seleccionar todos los permisos de ${module.name}`}
+                                        label={tx('Seleccionar todos los permisos de {v0}', { v0: module.name })}
                                         onChange={(checked) => togglePermissions(editable.map((permission) => permission.code), checked)}
                                       />
                                       <strong>{module.name}</strong>
                                     </label>
-                                    <span className="module-count">{partial ? 'Selección parcial · ' : ''}{count} de {modulePermissions.length}</span>
+                                    <div className="module-meta">
+                                      <span className="module-count">{partial ? tx('Selección parcial · ') : count === modulePermissions.length && count > 0 ? tx('Completo · ') : ''}{count} de {modulePermissions.length}</span>
+                                      <button type="button" className="module-fold" aria-expanded={!collapsed} onClick={() => setCollapsedModules((current) => collapsed ? current.filter((code) => code !== module.code) : [...current, module.code])}>
+                                        {collapsed ? tx('Mostrar') : tx('Ocultar')}
+                                      </button>
+                                    </div>
                                   </div>
-                                  <div className="module-body">
-                                    {modulePermissions.map((permission) => {
-                                      const checked = selectedPermissionSet.has(permission.code)
-                                      const mandatory = protectedCodes.has(permission.code)
-                                      const blocked = !delegable.includes(permission.code)
-                                      const disabled = blocked || mandatory
-                                      const reason = blocked
-                                        ? selectedCompanies.length === 0
-                                          ? 'Selecciona una empresa para configurar permisos.'
-                                          : 'Bloqueado: no tienes autorización para conceder este permiso.'
-                                        : mandatory
-                                          ? 'Obligatorio: este permiso no se puede retirar.'
-                                          : null
-                                      return (
-                                        <label key={permission.code} className={`perm ${checked ? 'selected' : ''} ${disabled ? 'locked' : ''} ${mandatory ? 'mandatory' : ''}`}>
-                                          <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => togglePermissions([permission.code], event.target.checked)} />
-                                          <span className="perm-text">
-                                            <span>{permission.name}</span>
-                                            {permission.dependsOn.length > 0 ? <small>Requiere: {permission.dependsOn.map(label).join(', ')}</small> : null}
-                                            {reason ? <small className="perm-reason">{reason}</small> : null}
-                                          </span>
-                                        </label>
-                                      )
-                                    })}
-                                  </div>
+                                  {collapsed ? null : sections.map((section) => {
+                                    const sectionPermissions = section.permissions.flatMap((code) => {
+                                      const permission = permissionMap.get(code)
+                                      return permission ? [permission] : []
+                                    })
+                                    const sectionEditable = sectionPermissions.filter((permission) => delegable.includes(permission.code) && !protectedCodes.has(permission.code))
+                                    const sectionCount = sectionPermissions.filter((permission) => selectedPermissionSet.has(permission.code)).length
+                                    const sectionAll = sectionEditable.length > 0 && sectionEditable.every((permission) => selectedPermissionSet.has(permission.code))
+                                    const sectionPartial = sectionCount > 0 && !sectionAll
+                                    return (
+                                      <div className="module-section" key={section.code}>
+                                        {section.name ? (
+                                          <div className="section-head">
+                                            <label className="module-toggle">
+                                              <ModuleCheckbox
+                                                checked={sectionAll || (sectionEditable.length === 0 && sectionCount > 0 && sectionCount === sectionPermissions.length)}
+                                                indeterminate={sectionPartial}
+                                                disabled={sectionEditable.length === 0}
+                                                label={tx('Seleccionar todos los permisos de {v0}', { v0: section.name })}
+                                                onChange={(checked) => togglePermissions(sectionEditable.map((permission) => permission.code), checked)}
+                                              />
+                                              <strong>{section.name}</strong>
+                                            </label>
+                                            <span className="module-count">{sectionCount} de {sectionPermissions.length}</span>
+                                          </div>
+                                        ) : null}
+                                        <div className="module-body">
+                                          {sectionPermissions.map((permission) => {
+                                            const checked = selectedPermissionSet.has(permission.code)
+                                            const mandatory = protectedCodes.has(permission.code)
+                                            const blocked = !delegable.includes(permission.code)
+                                            const missing = permission.dependsOn.filter((dependency) => !selectedPermissionSet.has(dependency))
+                                            const disabled = blocked || mandatory || (!checked && missing.length > 0)
+                                            const reason = blocked
+                                              ? selectedCompanies.length === 0
+                                                ? tx('Selecciona una empresa para configurar permisos.')
+                                                : tx('Bloqueado: no tienes autorización para conceder este permiso.')
+                                              : mandatory
+                                                ? tx('Obligatorio: este permiso no se puede retirar.')
+                                                : missing.length > 0
+                                                  ? tx('Requiere: {v0}.', { v0: missing.map(label).join(', ') })
+                                                  : null
+                                            return (
+                                              <label key={permission.code} className={`perm ${checked ? 'selected' : ''} ${disabled ? 'locked' : ''} ${mandatory ? 'mandatory' : ''}`}>
+                                                <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => togglePermissions([permission.code], event.target.checked)} />
+                                                <span className="perm-text">
+                                                  <span>{permission.name}</span>
+                                                  {permission.dependsOn.length > 0 ? <small>{tx('Requiere:')} {permission.dependsOn.map(label).join(', ')}</small> : null}
+                                                  {reason ? <small className="perm-reason">{reason}</small> : null}
+                                                </span>
+                                              </label>
+                                            )
+                                          })}
+                                        </div>
+                                      </div>
+                                    )
+                                  })}
                                 </div>
                               )
                             })}
@@ -611,46 +674,46 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
             {step === 3 && employee ? (
               <section className="review-step">
                 <div className="review-heading">
-                  <h3 className="section-title">Revisar y crear usuario</h3>
-                  <p className="section-desc">Verifica la identidad, las empresas, el rol y los permisos antes de confirmar el registro.</p>
+                  <h3 className="section-title">{tx('Revisar y crear usuario')}</h3>
+                  <p className="section-desc">{tx('Verifica la identidad, las empresas, el rol y los permisos antes de confirmar el registro.')}</p>
                 </div>
 
-                <article className="review-employee" aria-label="Personal vinculado">
+                <article className="review-employee" aria-label={tx('Personal vinculado')}>
                   <div className="review-avatar" aria-hidden="true">{initials(employee.firstName, employee.lastName)}</div>
                   <div className="review-person">
-                    <span className="review-kicker">Personal vinculado</span>
+                    <span className="review-kicker">{tx('Personal vinculado')}</span>
                     <strong>{employee.firstName} {employee.lastName}</strong>
-                    <small>{employee.documentType} {employee.documentNumber} · {employee.areaName || employee.department || 'Área no registrada'}</small>
+                    <small>{employee.documentType} {employee.documentNumber} · {employee.areaName || employee.department || tx('Área no registrada')}</small>
                   </div>
                   {employee.companyName ? <div className="review-person-company"><span className="tag">{employee.companyName}</span></div> : null}
-                  <span className="review-linked">Empleado vinculado</span>
+                  <span className="review-linked">{tx('Empleado vinculado')}</span>
                 </article>
 
                 <div className="review-grid">
                   <div className="review-card">
-                    <h4>Identidad del usuario</h4>
-                    <Item label="Empleado" value={`${employee.firstName} ${employee.lastName}`} />
-                    <Item label="Documento" value={`${employee.documentType} ${employee.documentNumber}`} />
-                    <Item label="Correo" value={email.trim()} />
-                    <Item label="Usuario" value={accountName || 'No disponible'} />
+                    <h4>{tx('Identidad del usuario')}</h4>
+                    <Item label={tx('Empleado')} value={`${employee.firstName} ${employee.lastName}`} />
+                    <Item label={tx('Documento')} value={`${employee.documentType} ${employee.documentNumber}`} />
+                    <Item label={tx('Correo')} value={email.trim()} />
+                    <Item label={tx('Usuario')} value={accountName || tx('No disponible')} />
                   </div>
                   <div className="review-card">
-                    <h4>Cuenta y asignación</h4>
-                    <Item label="Empresas asignadas">
+                    <h4>{tx('Cuenta y asignación')}</h4>
+                    <Item label={tx('Empresas asignadas')}>
                       <div className="tag-list">{selectedCompanies.map((company) => <span className="tag" key={company.id}>{companyLabel(company)}</span>)}</div>
                     </Item>
-                    <Item label="Empresa predeterminada" value={defaultCompany ? companyLabel(defaultCompany) : 'No seleccionada'} />
-                    <Item label="Rol base" value={selectedRole?.name ?? 'No registrado'} />
-                    <Item label="Estado inicial">
-                      <span className={adminPassword ? 'status-badge active' : 'status-badge pending'}>{adminPassword ? 'Activa' : 'Pendiente de activación'}</span>
+                    <Item label={tx('Empresa predeterminada')} value={defaultCompany ? companyLabel(defaultCompany) : tx('No seleccionada')} />
+                    <Item label={tx('Rol base')} value={selectedRole?.name ?? tx('No registrado')} />
+                    <Item label={tx('Estado inicial')}>
+                      <span className={adminPassword ? 'status-badge active' : 'status-badge pending'}>{adminPassword ? tx('Activa') : tx('Pendiente de activación')}</span>
                     </Item>
-                    <Item label="Modalidad de contraseña inicial" value={adminPassword ? 'Contraseña inicial definida por el administrador' : 'El usuario establecerá su contraseña mediante el enlace de activación'} />
+                    <Item label={tx('Modalidad de contraseña inicial')} value={adminPassword ? tx('Contraseña inicial definida por el administrador') : tx('El usuario establecerá su contraseña mediante el enlace de activación')} />
                   </div>
                 </div>
 
                 <section className="review-card">
                   <div className="review-section-head">
-                    <div><h4>Empresas asignadas</h4></div>
+                    <div><h4>{tx('Empresas asignadas')}</h4></div>
                     <span className="count-badge">{companyCount(selectedCompanies.length, 'asignadas')}</span>
                   </div>
                   <ul className="review-companies">
@@ -660,7 +723,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                           <strong>{companyLabel(company)}</strong>
                           <small>{company.taxId ? `RUC ${company.taxId}` : company.code}</small>
                         </div>
-                        {company.id === companyId ? <span className="default-badge">Predeterminada</span> : null}
+                        {company.id === companyId ? <span className="default-badge">{tx('Predeterminada')}</span> : null}
                       </li>
                     ))}
                   </ul>
@@ -669,49 +732,59 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                 <section className="review-card">
                   <div className="review-section-head">
                     <div>
-                      <h4>Módulos habilitados y permisos</h4>
-                      <p className="review-subtitle">Resumen de los accesos que recibirá esta cuenta</p>
+                      <h4>{tx('Módulos habilitados y permisos')}</h4>
+                      <p className="review-subtitle">{tx('Resumen de los accesos que recibirá esta cuenta')}</p>
                     </div>
                   </div>
                   <div className="review-metrics">
-                    <div><strong>{enabledModules.length}</strong><span>{enabledModules.length === 1 ? 'Módulo habilitado' : 'Módulos habilitados'}</span></div>
-                    <div><strong>{permissions.length}</strong><span>{permissions.length === 1 ? 'Permiso concedido' : 'Permisos concedidos'}</span></div>
-                    <div><strong>{selectedCompanies.length}</strong><span>{selectedCompanies.length === 1 ? 'Empresa asignada' : 'Empresas asignadas'}</span></div>
+                    <div><strong>{enabledModules.length}</strong><span>{enabledModules.length === 1 ? tx('Módulo habilitado') : tx('Módulos habilitados')}</span></div>
+                    <div><strong>{permissions.length}</strong><span>{permissions.length === 1 ? tx('Permiso concedido') : tx('Permisos concedidos')}</span></div>
+                    <div><strong>{selectedCompanies.length}</strong><span>{selectedCompanies.length === 1 ? tx('Empresa asignada') : tx('Empresas asignadas')}</span></div>
                   </div>
-                  {enabledModules.length === 0 ? <p className="empty">Esta cuenta no tendrá módulos habilitados.</p> : (
+                  {enabledModules.length === 0 ? <p className="empty">{tx('Esta cuenta no tendrá módulos habilitados.')}</p> : (
                     <div className="review-modules">
                       {enabledModules.map((module) => (
                         <details className="review-module" key={module.code}>
                           <summary>
                             <strong>{module.name}</strong>
-                            <span className="module-enabled">Habilitado</span>
+                            <span className="module-enabled">{tx('Habilitado')}</span>
                             <span className="module-count">{module.permissions.length} {module.permissions.length === 1 ? 'permiso' : 'permisos'}</span>
                           </summary>
-                          <ul className="review-permissions">
-                            {module.permissions.map((code) => <li key={code}>{label(code)}</li>)}
-                          </ul>
+                          {(module.sections && module.sections.length > 0 ? module.sections : [{ code: module.code, name: '', permissions: module.permissions }]).map((section) => {
+                            const selected = section.permissions.filter((code) => selectedPermissionSet.has(code))
+  if (selected.length === 0)
+  return null
+    return (
+                              <div key={section.code}>
+                                {section.name ? <p className="review-subtitle">{section.name}</p> : null}
+                                <ul className="review-permissions">
+                                  {selected.map((code) => <li key={code}>{label(code)}</li>)}
+                                </ul>
+                              </div>
+                            )
+                          })}
                         </details>
                       ))}
                     </div>
                   )}
                   {disabledModules.length > 0 ? (
                     <details className="disabled-modules">
-                      <summary>Módulos no habilitados ({disabledModules.length})</summary>
+                      <summary>{tx('Módulos no habilitados (')}{disabledModules.length})</summary>
                       <ul className="tag-list">{disabledModules.map((module) => <li className="tag muted" key={module.code}>{module.name}</li>)}</ul>
                     </details>
                   ) : null}
                 </section>
 
                 <section className="review-card">
-                  <h4>Credenciales iniciales</h4>
-                  <div className="credential-options" role="radiogroup" aria-label="Credenciales iniciales">
+                  <h4>{tx('Credenciales iniciales')}</h4>
+                  <div className="credential-options" role="radiogroup" aria-label={tx('Credenciales iniciales')}>
                     <label className={adminPassword ? 'credential-option selected' : 'credential-option'}>
                       <input type="radio" name="credential-mode" value="admin_password" checked={adminPassword} disabled={saving} onChange={() => selectCredentialMode('admin_password')} />
-                      <span><strong>El administrador establece la contraseña</strong><small>El administrador define una contraseña inicial para la cuenta</small></span>
+                      <span><strong>{tx('El administrador establece la contraseña')}</strong><small>{tx('El administrador define una contraseña inicial para la cuenta')}</small></span>
                     </label>
                     <label className={!adminPassword ? 'credential-option selected' : 'credential-option'}>
                       <input type="radio" name="credential-mode" value="invitation" checked={!adminPassword} disabled={saving} onChange={() => selectCredentialMode('invitation')} />
-                      <span><strong>El usuario establece su contraseña mediante invitación</strong><small>Se enviará un enlace de activación al correo del usuario para que cree su propia contraseña</small></span>
+                      <span><strong>{tx('El usuario establece su contraseña mediante invitación')}</strong><small>{tx('Se enviará un enlace de activación al correo del usuario para que cree su propia contraseña')}</small></span>
                     </label>
                   </div>
 
@@ -719,14 +792,14 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                     <div className="credential-details">
                       <div className="formgrid">
                         <div className={`field ${credentialTouched && credentials.password ? 'invalid' : ''}`}>
-                          <label htmlFor="register-initial-password">Contraseña inicial <span className="req">*</span></label>
+                          <label htmlFor="register-initial-password">{tx('Contraseña inicial')} <span className="req">*</span></label>
                           <input id="register-initial-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={password} disabled={saving}
                             aria-invalid={Boolean(credentialTouched && credentials.password)} aria-describedby="register-password-help"
                             onChange={(event) => { setPassword(event.target.value); setConfirmed(false) }} onBlur={() => setCredentialTouched(true)} />
                           {credentialTouched && credentials.password ? <p className="field-error" role="alert">{credentials.password}</p> : null}
                         </div>
                         <div className={`field ${credentialTouched && credentials.confirmation ? 'invalid' : ''}`}>
-                          <label htmlFor="register-confirm-password">Confirmar contraseña <span className="req">*</span></label>
+                          <label htmlFor="register-confirm-password">{tx('Confirmar contraseña')} <span className="req">*</span></label>
                           <input id="register-confirm-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmation} disabled={saving}
                             aria-invalid={Boolean(credentialTouched && credentials.confirmation)}
                             onChange={(event) => { setConfirmation(event.target.value); setConfirmed(false) }} onBlur={() => setCredentialTouched(true)} />
@@ -735,19 +808,19 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                       </div>
                       <div className="password-actions">
                         <p className="hint" id="register-password-help">{options?.passwordPolicy.message}</p>
-                        <button type="button" className="btn soft" aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}</button>
+                        <button type="button" className="btn soft" aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}>{showPassword ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}</button>
                       </div>
                       <p className="credential-info">
-                        Comunica la contraseña inicial al usuario por un medio seguro. Para iniciar sesión también deberá verificar el código enviado a su correo.
-                        {options?.passwordPolicy.requireChangeOnFirstLogin ? ' El usuario deberá cambiar la contraseña en su primer acceso.' : ''}
+                        {tx('Comunica la contraseña inicial al usuario por un medio seguro. Para iniciar sesión también deberá verificar el código enviado a su correo.')}
+                        {options?.passwordPolicy.requireChangeOnFirstLogin ? tx(' El usuario deberá cambiar la contraseña en su primer acceso.') : ''}
                       </p>
                     </div>
                   ) : (
                     <div className="credential-details invitation-details">
-                      <Item label="Destinatario" value={email.trim()} />
-                      <Item label="Contenido" value="Enlace seguro de activación de un solo uso" />
-                      <Item label="Vencimiento" value={`${options?.invitationTtlHours ?? 48} horas`} />
-                      <p className="credential-info">La invitación se enviará después de confirmar el registro. La cuenta permanecerá pendiente de activación hasta que el usuario cree su contraseña.</p>
+                      <Item label={tx('Destinatario')} value={email.trim()} />
+                      <Item label={tx('Contenido')} value="Enlace seguro de activación de un solo uso" />
+                      <Item label={tx('Vencimiento')} value={`${options?.invitationTtlHours ?? 48} horas`} />
+                      <p className="credential-info">{tx('La invitación se enviará después de confirmar el registro. La cuenta permanecerá pendiente de activación hasta que el usuario cree su contraseña.')}</p>
                     </div>
                   )}
                 </section>
@@ -755,7 +828,7 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
                 <section className="review-card confirmation-card">
                   <label className="checkline">
                     <input type="checkbox" checked={confirmed} disabled={saving} onChange={(event) => setConfirmed(event.target.checked)} />
-                    Confirmo que revisé los datos del empleado, las empresas, el rol, los permisos y las credenciales iniciales.
+                    {tx('Confirmo que revisé los datos del empleado, las empresas, el rol, los permisos y las credenciales iniciales.')}
                   </label>
                   {error && !confirmed && error.startsWith('Confirma que') ? <p className="field-error" role="alert">{error}</p> : null}
                 </section>
@@ -764,12 +837,14 @@ export function RegisterModal({ companies, busy, onClose, onSaved }: {
             {error && !(step === 2 && currentAccessError?.message === error) && !(step === 3 && error.startsWith('Confirma que') && !confirmed) ? <p className="alert" role="alert">{error}</p> : null}
           </div>
           <div className="modal-foot">
-            <div className="foot-left">{['Paso 1 de 3 · Identidad y cuenta', 'Paso 2 de 3 · Roles, empresas y permisos', 'Paso 3 de 3 · Confirmación final'][step - 1]}</div>
+            <div className="foot-left">{[tx('Paso 1 de 3 · Identidad y cuenta'), tx('Paso 2 de 3 · Roles, empresas y permisos'), tx('Paso 3 de 3 · Confirmación final')][step - 1]}</div>
             <div className="foot-actions">
-              <button type="button" className="btn" disabled={step === 1 || saving} onClick={() => goBack(step - 1)}>Anterior</button>
+              <button type="button" className="btn" disabled={step === 1 || saving} onClick={() => goBack(step - 1)}>{tx('Anterior')}</button>
               {step < 3
-                ? <button type="button" className="btn primary" disabled={saving || checking || (step === 2 && Boolean(currentAccessError))} onClick={() => void continueStep()}>Continuar →</button>
-                : <button type="button" className="btn primary" disabled={saving || busy || !confirmed || Object.keys(credentials).length > 0} onClick={() => void send()}>{saving ? (adminPassword ? 'Creando usuario…' : 'Enviando invitación…') : (adminPassword ? 'Crear usuario' : 'Enviar invitación')}</button>}
+                ? <button type="button" className="btn primary" disabled={saving || checking || (step === 2 && Boolean(currentAccessError))} onClick={() => void
+  continueStep()}>{tx('Continuar →')}</button>
+                : <button type="button" className="btn primary" disabled={saving || busy || !confirmed || Object.keys(credentials).length > 0} onClick={() => void
+  send()}>{saving ? (adminPassword ? tx('Creando usuario…') : tx('Enviando invitación…')) : (adminPassword ? tx('Crear usuario') : tx('Enviar invitación'))}</button>}
             </div>
           </div>
         </section>
@@ -793,7 +868,7 @@ function ModuleCheckbox({ checked, indeterminate, disabled, label, onChange }: {
 }
 
 function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <div className="load-error"><p className="alert" role="alert">{message}</p><button type="button" className="btn soft" onClick={onRetry}>Reintentar</button></div>
+  return <div className="load-error"><p className="alert" role="alert">{message}</p><button type="button" className="btn soft" onClick={onRetry}>{tx('Reintentar')}</button></div>
 }
 
 function Readonly({ label, value, placeholder, hint }: { label: string; value: string; placeholder: string; hint?: string }) {
@@ -816,7 +891,8 @@ function EmployeePhoto({ id, hasPhoto, initials: letters }: { id: string; hasPho
     if (!hasPhoto) { setUrl(null); return }
     let active = true
     let objectUrl = ''
-    void apiClient.getBlob(`/api/v1/employees/${id}/photo`).then((blob) => {
+    void
+  apiClient.getBlob(`/api/v1/employees/${id}/photo`).then((blob) => {
       objectUrl = URL.createObjectURL(blob)
       if (active) setUrl(objectUrl)
     }).catch(() => { if (active) setUrl(null) })
@@ -827,18 +903,23 @@ function EmployeePhoto({ id, hasPhoto, initials: letters }: { id: string; hasPho
 
 function resolveAccessEmail(corporate: string | null, personal: string | null): { email: string; source: 'corporate' | 'personal' | 'manual' } {
   const companyMail = optionalEmail(corporate)
-  if (companyMail) return { email: companyMail, source: 'corporate' }
+  if (companyMail)
+  return { email: companyMail, source: 'corporate' }
   const personalMail = optionalEmail(personal)
-  if (personalMail) return { email: personalMail, source: 'personal' }
+  if (personalMail)
+  return { email: personalMail, source: 'personal' }
   return { email: '', source: 'manual' }
 }
 
 function emailSourceLabel(email: string, employee: FoundEmployee): string {
   const resolved = resolveAccessEmail(employee.corporateEmail, employee.personalEmail)
-  if (optionalEmail(email) && optionalEmail(email) === resolved.email && resolved.source === 'corporate') return 'Correo corporativo del personal'
-  if (optionalEmail(email) && optionalEmail(email) === resolved.email && resolved.source === 'personal') return 'Correo personal del personal'
-  if (!optionalEmail(email)) return 'Ingresa un correo de acceso. La ficha no tiene un correo válido.'
-  return 'Ingresado para esta cuenta'
+  if (optionalEmail(email) && optionalEmail(email) === resolved.email && resolved.source === 'corporate')
+  return tx('Correo corporativo del personal')
+  if (optionalEmail(email) && optionalEmail(email) === resolved.email && resolved.source === 'personal')
+  return tx('Correo personal del personal')
+  if (!optionalEmail(email))
+  return tx('Ingresa un correo de acceso. La ficha no tiene un correo válido.')
+  return tx('Ingresado para esta cuenta')
 }
 
 function optionalEmail(value: string | null | undefined): string {

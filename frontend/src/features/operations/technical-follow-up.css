@@ -112,7 +112,6 @@
 .tfu .follow-audit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px;padding-top:11px;border-top:1px solid #edf1f3}.tfu .follow-audit b{font-size:8px;display:block}
 .tfu .info-hero{display:flex;align-items:center;gap:17px;padding:20px;border-radius:15px;background:radial-gradient(circle at 90% 5%,#2c91a044,transparent 24%),linear-gradient(112deg,#102d49,#176779);color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
 .tfu .info-avatar{width:76px;height:76px;flex:none;border-radius:22px;border:1px solid #ffffff45;background:linear-gradient(145deg,#ffffff30,#ffffff0b);display:grid;place-items:center;font-size:24px;font-weight:850;position:relative;box-shadow:0 8px 22px #001c2c35}
-.tfu .online-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#4ed1a0;border:2px solid #164a60;right:4px;bottom:4px}.tfu .online-dot.offline{background:#d4a15c}
 .tfu .info-hero-main{flex:1;min-width:0}.tfu .info-hero-main .eyebrow{color:#a8dfe1;margin-bottom:5px}.tfu .info-hero-main h2{font-size:19px;margin:0 0 4px}.tfu .info-hero-main p{font-size:9px;color:#d4e5e9;margin:0}
 .tfu .info-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tfu .info-tags span{font-size:7px;padding:5px 8px;border-radius:20px;background:#ffffff17;border:1px solid #ffffff22;color:#e3f1f3}
 .tfu .info-hero-actions{display:flex;gap:7px;flex-wrap:wrap}.tfu .info-hero-actions .btn{font-size:8px}
@@ -297,10 +296,7 @@
 .tfu .map-panel.expanded .map-wrap{height:640px}
 .tfu .tech-avatar{position:relative;border-radius:50%;color:#fff;font-size:11px;letter-spacing:.02em;line-height:1;overflow:visible}
 .tfu .tech-avatar>span{display:grid;place-items:center;width:100%;height:100%;line-height:1}
-.tfu .tech-mark{position:absolute;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;right:-1px;bottom:-1px;background:var(--mark,#168f96);box-sizing:border-box;pointer-events:none}
 .tfu .map-tech-item .tech-avatar,.tfu .tech-card .tech-avatar,.tfu .directory-item .tech-avatar{width:34px;height:34px}
 .tfu .tech-avatar-lg{width:58px;height:58px;font-size:16px}
-.tfu .tech-avatar-lg .tech-mark{width:14px;height:14px;border-width:2px;right:0;bottom:0}
 .tfu .tech-avatar-xl{width:76px;height:76px;font-size:24px}
-.tfu .tech-avatar-xl .tech-mark{width:18px;height:18px;border-width:2px;right:1px;bottom:1}
 .tfu .profile-head .tech-avatar,.tfu .info-hero .tech-avatar{border:1px solid #ffffff38}

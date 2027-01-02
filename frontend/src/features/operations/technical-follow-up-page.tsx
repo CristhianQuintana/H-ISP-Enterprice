@@ -3,8 +3,12 @@ import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { useSession } from '../session/session.tsx'
 import { Workspace } from '../shell/Workspace.tsx'
+import { platformTimeZone } from '../../shared/platform-clock.ts'
 import { TechnicalFollowUpMap } from './technical-follow-up-map.tsx'
+import { ViewModeToggle } from '../shell/view-mode-toggle.tsx'
+import { usePromptDialog } from '../../shared/confirm-dialog.tsx'
 import './technical-follow-up.css'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 type MainTab = 'general' | 'specific'
 type ProfileTab = 'overview' | 'tasks' | 'current' | 'info'
@@ -176,23 +180,30 @@ interface TaskFollowUp {
 }
 
 function statusClass(state: OpState) {
-  if (state === 'task') return 's-task'
-  if (state === 'route') return 's-route'
-  if (state === 'wait') return 's-wait'
+  if (state === 'task')
+  return 's-task'
+  if (state === 'route')
+  return 's-route'
+  if (state === 'wait')
+  return 's-wait'
   return 's-off'
 }
 
 function taskStatusClass(status: string) {
-  if (status === 'COMPLETED' || status === 'DONE') return 's-task'
-  if (status === 'OVERDUE') return 's-off'
-  if (status === 'IN_PROGRESS') return 's-route'
+  if (status === 'COMPLETED' || status === 'DONE')
+  return 's-task'
+  if (status === 'OVERDUE')
+  return 's-off'
+  if (status === 'IN_PROGRESS')
+  return 's-route'
   return 's-wait'
 }
 
 function formatDate(value: string | null | undefined) {
-  if (!value) return '—'
+  if (!value)
+  return '—'
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: 'America/Lima',
+    timeZone: platformTimeZone(),
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -200,9 +211,10 @@ function formatDate(value: string | null | undefined) {
 }
 
 function formatDateTime(value: string | null | undefined) {
-  if (!value) return '—'
+  if (!value)
+  return '—'
   return new Intl.DateTimeFormat('es-PE', {
-    timeZone: 'America/Lima',
+    timeZone: platformTimeZone(),
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -215,21 +227,21 @@ const TECH_MARKER_PALETTE = ['#2877c7', '#168f96', '#8b63c7', '#d99a32', '#15966
 const TECH_AVATAR_TONES = ['#2877c7', '#6b65a7'] as const
 
 function technicianMapColor(color: string | undefined, id: string): string {
-  if (color && /^#[0-9a-fA-F]{6}$/.test(color)) return color
+  if (color && /^#[0-9a-fA-F]{6}$/.test(color))
+  return color
   let hash = 0
   for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-  return TECH_MARKER_PALETTE[hash % TECH_MARKER_PALETTE.length] ?? '#2877c7'
+  return TECH_MARKER_PALETTE[hash % TECH_MARKER_PALETTE.length] ?? "#2877c7"
 }
 
 function technicianTone(id: string): string {
   let hash = 0
   for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-  return TECH_AVATAR_TONES[hash % TECH_AVATAR_TONES.length] ?? '#2877c7'
+  return TECH_AVATAR_TONES[hash % TECH_AVATAR_TONES.length] ?? "#2877c7"
 }
 
 function TechAvatar({
   initials,
-  color,
   tone,
   size,
 }: {
@@ -241,22 +253,22 @@ function TechAvatar({
   return (
     <div
       className={`tech-avatar${size ? ` tech-avatar-${size}` : ''}`}
-      style={{ background: tone, color: '#fff', ['--mark' as string]: color }}
+      style={{ background: tone, color: '#fff' }}
     >
       <span>{initials}</span>
-      <i className="tech-mark" aria-hidden="true" />
     </div>
   )
 }
 
 function stageTitle(name: string) {
-  return `Archivos de ${name.toLowerCase()}`
+  return tx('Archivos de {v0}', { v0: name.toLowerCase() })
 }
 
 export function TechnicalFollowUpPage() {
   const { load } = useSession()
   const session = load.phase === 'ready' ? load.session : null
   const companies = session?.companies ?? []
+  const { ask: askPrompt, dialog: promptDialog } = usePromptDialog()
 
   const [mainTab, setMainTab] = useState<MainTab>('general')
   const [profileTab, setProfileTab] = useState<ProfileTab>('overview')
@@ -289,6 +301,13 @@ export function TechnicalFollowUpPage() {
   const [approving, setApproving] = useState(false)
   const toastTimer = useRef<number | null>(null)
   const requestId = useRef(0)
+  const followRequestId = useRef(0)
+  const selectedIdRef = useRef<string | null>(null)
+  const followTaskIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    selectedIdRef.current = selectedId
+    followTaskIdRef.current = followTaskId
+  }, [followTaskId, selectedId])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -296,10 +315,12 @@ export function TechnicalFollowUpPage() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2200)
   }, [])
 
-  const loadOverview = useCallback(async () => {
-    const id = ++requestId.current
-    setLoading(true)
-    setError(null)
+  const loadOverview = useCallback(async (silent = false) => {
+    const id = silent ? requestId.current : ++requestId.current
+    if (!silent) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const params = new URLSearchParams()
       if (companyId) params.set('companyId', companyId)
@@ -308,31 +329,54 @@ export function TechnicalFollowUpPage() {
       setOverview(body as OverviewResponse)
       const items = (body as OverviewResponse).items
       setSelectedId((current) => current ?? items[0]?.id ?? null)
+      if (silent) setError(null)
     } catch (caught) {
       if (id !== requestId.current) return
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar el seguimiento técnico.')
+      if (!silent) setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el seguimiento técnico.'))
     } finally {
-      if (id === requestId.current) setLoading(false)
+      if (!silent && id === requestId.current) setLoading(false)
     }
   }, [companyId])
 
   useEffect(() => {
-    void loadOverview()
+    void
+  loadOverview()
   }, [loadOverview])
 
   const loadDetail = useCallback(
-    async (employeeId: string) => {
-      setDetailLoading(true)
+    async (employeeId: string, silent = false) => {
+      if (!silent) setDetailLoading(true)
       try {
         const body = await apiClient.getJson(`/api/v1/technical-follow-up/technicians/${employeeId}`)
+        if (silent && selectedIdRef.current !== employeeId) return
         const data = body as TechnicianDetail
         setDetail(data)
         const firstTask = data.tasks[0]?.id ?? null
         setFollowTaskId((current) => (current && data.tasks.some((task) => task.id === current) ? current : firstTask))
       } catch (caught) {
-        showToast(caught instanceof ApiError ? caught.message : 'No se pudo cargar la ficha del técnico.')
+        if (!silent) showToast(caught instanceof ApiError ? caught.message : tx('No se pudo cargar la ficha del técnico.'))
       } finally {
-        setDetailLoading(false)
+        if (!silent) setDetailLoading(false)
+      }
+    },
+    [showToast],
+  )
+
+  const loadFollowUp = useCallback(
+    async (taskId: string, employeeId: string | null, silent = false) => {
+      const id = silent ? followRequestId.current : ++followRequestId.current
+      if (!silent) setFollowLoading(true)
+      try {
+        const body = await apiClient.getJson(`/api/v1/technical-follow-up/tasks/${taskId}${employeeId ? `?employeeId=${employeeId}` : ''}`)
+        if (id !== followRequestId.current) return
+        if (silent && followTaskIdRef.current !== taskId) return
+        setFollowUp(body as TaskFollowUp)
+        if (!silent) setExpandedStage(null)
+      } catch (caught) {
+        if (id !== followRequestId.current) return
+        if (!silent) showToast(caught instanceof ApiError ? caught.message : tx('No se pudo cargar el detalle de la tarea.'))
+      } finally {
+        if (!silent && id === followRequestId.current) setFollowLoading(false)
       }
     },
     [showToast],
@@ -340,7 +384,8 @@ export function TechnicalFollowUpPage() {
 
   useEffect(() => {
     if (mainTab !== 'specific' || !selectedId) return
-    void loadDetail(selectedId)
+    void
+  loadDetail(selectedId)
   }, [loadDetail, mainTab, selectedId])
 
   useEffect(() => {
@@ -348,26 +393,30 @@ export function TechnicalFollowUpPage() {
       setFollowUp(null)
       return
     }
-    let cancelled = false
-    setFollowLoading(true)
-    void apiClient
-      .getJson(`/api/v1/technical-follow-up/tasks/${followTaskId}${selectedId ? `?employeeId=${selectedId}` : ''}`)
-      .then((body) => {
-        if (!cancelled) {
-          setFollowUp(body as TaskFollowUp)
-          setExpandedStage(null)
-        }
-      })
-      .catch((caught) => {
-        if (!cancelled) showToast(caught instanceof ApiError ? caught.message : 'No se pudo cargar el detalle de la tarea.')
-      })
-      .finally(() => {
-        if (!cancelled) setFollowLoading(false)
-      })
-    return () => {
-      cancelled = true
+    void
+  loadFollowUp(followTaskId, selectedId)
+  }, [followTaskId, loadFollowUp, profileTab, selectedId])
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.hidden) return
+      void
+  loadOverview(true)
+      if (mainTab === 'specific' && selectedId) void
+  loadDetail(selectedId, true)
+      if (profileTab === 'current' && followTaskId) void
+  loadFollowUp(followTaskId, selectedId, true)
     }
-  }, [followTaskId, profileTab, selectedId, showToast])
+    const timer = window.setInterval(refresh, 8000)
+    const onVisible = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [followTaskId, loadDetail, loadFollowUp, loadOverview, mainTab, profileTab, selectedId])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -447,24 +496,26 @@ export function TechnicalFollowUpPage() {
     if (!followUp) return
     let comment: string | undefined
     if (action === 'return') {
-      const reason = window.prompt('Motivo de devolución')
-      if (!reason?.trim()) return
-      comment = reason.trim()
+      const reason = await askPrompt({ title: tx('Devolver tarea'), body: tx('Indica el motivo de devolución.'), label: tx('Motivo de devolución'), required: true, confirmLabel: tx('Devolver') })
+      if (!reason) return
+      comment = reason
     } else {
-      const note = window.prompt('Observación de aprobación (opcional)')
-      comment = note?.trim() || undefined
+      const note = await askPrompt({ title: tx('Aprobar tarea'), body: tx('Puedes agregar una observación de aprobación.'), label: tx('Observación (opcional)'), confirmLabel: tx('Aprobar') })
+      if (note === null) return
+      comment = note || undefined
     }
     setApproving(true)
     try {
       await apiClient.postJson(`/api/v1/tasks/${followUp.task.id}/${action === 'approve' ? 'approve' : 'return'}`, { comment })
-      showToast(action === 'approve' ? 'Tarea aprobada.' : 'Tarea devuelta para corrección.')
+      showToast(action === 'approve' ? tx('Tarea aprobada.') : tx('Tarea devuelta para corrección.'))
       const body = await apiClient.getJson(
         `/api/v1/technical-follow-up/tasks/${followUp.task.id}${selectedId ? `?employeeId=${selectedId}` : ''}`,
       )
       setFollowUp(body as TaskFollowUp)
-      if (selectedId) void loadDetail(selectedId)
+      if (selectedId) void
+  loadDetail(selectedId)
     } catch (caught) {
-      showToast(caught instanceof ApiError ? caught.message : 'No se pudo registrar la decisión.')
+      showToast(caught instanceof ApiError ? caught.message : tx('No se pudo registrar la decisión.'))
     } finally {
       setApproving(false)
     }
@@ -483,7 +534,7 @@ export function TechnicalFollowUpPage() {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
       showToast('Descarga iniciada.')
     } catch (caught) {
-      showToast(caught instanceof ApiError ? caught.message : 'No se pudo descargar la evidencia.')
+      showToast(caught instanceof ApiError ? caught.message : tx('No se pudo descargar la evidencia.'))
     }
   }
 
@@ -493,14 +544,14 @@ export function TechnicalFollowUpPage() {
       const objectUrl = URL.createObjectURL(blob)
       setLightbox({
         title: `${stageName} · ${photo.label}`,
-        meta: `${formatDateTime(photo.capturedAt)} · Fecha y hora registradas automáticamente.`,
+        meta: tx('{v0} · Fecha y hora registradas automáticamente.', { v0: formatDateTime(photo.capturedAt) }),
         url: objectUrl,
         icon,
       })
     } catch {
       setLightbox({
         title: `${stageName} · ${photo.label}`,
-        meta: `${formatDateTime(photo.capturedAt)} · El archivo no está disponible para previsualizar.`,
+        meta: tx('{v0} · El archivo no está disponible para previsualizar.', { v0: formatDateTime(photo.capturedAt) }),
         url: null,
         icon,
       })
@@ -517,46 +568,29 @@ export function TechnicalFollowUpPage() {
   const charts = detail?.charts
   const trendPoints = charts?.trends[trendPeriod] ?? []
   const trendMax = Math.max(4, ...trendPoints.map((point) => point.value), 1)
-
   return (
-    <Workspace title="Seguimiento técnico">
+    <Workspace title={tx('Seguimiento técnico')}>
       <div className="tfu">
         <div className="shell">
           <main className="content">
             <div className="heading">
               <div>
-                <div className="eyebrow">CONTROL Y SUPERVISIÓN DE CAMPO</div>
-                <h1>Seguimiento técnico</h1>
-                <p>Consulta de la operación del equipo y revisión individual de actividad, rendimiento y trazabilidad.</p>
-              </div>
-              <div className="head-actions">
-                <button type="button" className="btn" onClick={() => showToast('Exportación disponible según permisos de seguimiento técnico.')}>
-                  ⇩ Exportar reporte
-                </button>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => {
-                    void loadOverview()
-                    if (selectedId && mainTab === 'specific') void loadDetail(selectedId)
-                    showToast('Datos actualizados.')
-                  }}
-                >
-                  ↻ Actualizar datos
-                </button>
+                <div className="eyebrow">{tx('CONTROL Y SUPERVISIÓN DE CAMPO')}</div>
+                <h1>{tx('Seguimiento técnico')}</h1>
+                <p>{tx('Consulta de la operación del equipo y revisión individual de actividad, rendimiento y trazabilidad.')}</p>
               </div>
             </div>
 
             <div className="tabs" ref={mainTabs.ref}>
               <button type="button" className={`tab ${mainTab === 'general' ? 'active' : ''}`} onClick={() => setMainTab('general')}>
-                Vista general <span>{overview?.kpis.technicians ?? 0} técnicos</span>
+                {tx('Vista general')} <span>{overview?.kpis.technicians ?? 0} {tx('técnicos')}</span>
               </button>
               <button type="button" className={`tab ${mainTab === 'specific' ? 'active' : ''}`} onClick={() => setMainTab('specific')}>
-                Seguimiento por técnico <span>Detalle individual</span>
+                {tx('Seguimiento por técnico')} <span>{tx('Detalle individual')}</span>
               </button>
               <span
                 className={`tab-indicator${mainTabs.box.ready ? ' is-ready' : ''}`}
-                style={{ width: mainTabs.box.w, transform: `translateX(${mainTabs.box.x}px)` }}
+                style={{ width: mainTabs.box.w, transform: tx('translateX({v0}px)', { v0: mainTabs.box.x }) }}
                 aria-hidden="true"
               />
             </div>
@@ -566,9 +600,9 @@ export function TechnicalFollowUpPage() {
             {mainTab === 'general' ? (
               <section>
                 <div className="filters">
-                  <input placeholder="⌕ Buscar técnico por nombre..." value={q} onChange={(event) => setQ(event.target.value)} />
+                  <input placeholder={tx('⌕ Buscar técnico por nombre...')} value={q} onChange={(event) => setQ(event.target.value)} />
                   <select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>
-                    <option value="">Todas las empresas</option>
+                    <option value="">{tx('Todas las empresas')}</option>
                     {(overview?.companies.length ? overview.companies : companies.map((company) => ({ id: company.companyId, name: company.tradeName || company.legalName }))).map(
                       (company) => (
                         <option key={company.id} value={company.id}>
@@ -578,15 +612,15 @@ export function TechnicalFollowUpPage() {
                     )}
                   </select>
                   <select value={state} onChange={(event) => setState(event.target.value)}>
-                    <option value="all">Todos los estados</option>
-                    <option value="task">En tarea</option>
-                    <option value="route">En desplazamiento</option>
-                    <option value="wait">Disponible / en espera</option>
-                    <option value="off">Sin señal</option>
+                    <option value="all">{tx('Todos los estados')}</option>
+                    <option value="task">{tx('En tarea')}</option>
+                    <option value="route">{tx('En desplazamiento')}</option>
+                    <option value="wait">{tx('Disponible / en espera')}</option>
+                    <option value="off">{tx('Sin señal')}</option>
                   </select>
                   <span className="grow" />
                   <span className="sync">
-                    <i /> {loading ? 'Actualizando…' : 'Seguimiento operativo'}
+                    <i /> {loading ? tx('Actualizando…') : tx('Seguimiento operativo')}
                   </span>
                 </div>
 
@@ -594,36 +628,36 @@ export function TechnicalFollowUpPage() {
                   <div className="kpi">
                     <div className="kpi-icon">♙</div>
                     <div className="kpi-copy">
-                      <small>PERSONAL TÉCNICO</small>
+                      <small>{tx('PERSONAL TÉCNICO')}</small>
                       <strong>{overview?.kpis.technicians ?? 0}</strong>
-                      <em>registrados en el sistema</em>
+                      <em>{'registrados en el sistema'}</em>
                     </div>
                     <div className="kpi-accent">01</div>
                   </div>
                   <div className="kpi">
                     <div className="kpi-icon">⌖</div>
                     <div className="kpi-copy">
-                      <small>EN CAMPO</small>
+                      <small>{tx('EN CAMPO')}</small>
                       <strong>{overview?.kpis.inField ?? 0}</strong>
-                      <em>con ubicación reportada</em>
+                      <em>{tx('con ubicación reportada')}</em>
                     </div>
                     <div className="kpi-accent">{overview?.kpis.inFieldPercent ?? 0}%</div>
                   </div>
                   <div className="kpi">
                     <div className="kpi-icon">▣</div>
                     <div className="kpi-copy">
-                      <small>EN EJECUCIÓN</small>
+                      <small>{tx('EN EJECUCIÓN')}</small>
                       <strong>{overview?.kpis.inExecution ?? 0}</strong>
-                      <em>tareas activas ahora</em>
+                      <em>{'tareas activas ahora'}</em>
                     </div>
                     <div className="kpi-accent">{String(overview?.kpis.inExecution ?? 0).padStart(2, '0')}</div>
                   </div>
                   <div className="kpi">
                     <div className="kpi-icon">◷</div>
                     <div className="kpi-copy">
-                      <small>REQUIEREN ATENCIÓN</small>
+                      <small>{tx('REQUIEREN ATENCIÓN')}</small>
                       <strong>{overview?.kpis.requireAttention ?? 0}</strong>
-                      <em>alertas por supervisar</em>
+                      <em>{'alertas por supervisar'}</em>
                     </div>
                     <div className="kpi-accent alert">!</div>
                   </div>
@@ -633,11 +667,11 @@ export function TechnicalFollowUpPage() {
                   <div className={`panel map-panel${mapExpanded ? ' expanded' : ''}`}>
                     <div className="panel-head">
                       <div>
-                        <h2>Mapa central de técnicos</h2>
-                        <p>Ubicación reportada desde la aplicación móvil · Selecciona un marcador o técnico.</p>
+                        <h2>{tx('Mapa central de técnicos')}</h2>
+                        <p>{tx('Ubicación reportada desde la aplicación móvil · Selecciona un marcador o técnico.')}</p>
                       </div>
                       <button type="button" className="btn" onClick={() => setMapExpanded((value) => !value)}>
-                        {mapExpanded ? 'Reducir mapa' : 'Ampliar mapa ↗'}
+                        {mapExpanded ? tx('Reducir mapa') : tx('Ampliar mapa ↗')}
                       </button>
                     </div>
                     <div className="panel-body">
@@ -648,14 +682,14 @@ export function TechnicalFollowUpPage() {
                   <div className="panel map-tech-list">
                     <div className="panel-head">
                       <div>
-                        <h2>Técnicos en seguimiento</h2>
-                        <p>Selecciona uno para abrir su ficha individual.</p>
+                        <h2>{tx('Técnicos en seguimiento')}</h2>
+                        <p>{tx('Selecciona uno para abrir su ficha individual.')}</p>
                       </div>
-                      <span className="list-count">{mapItems.length} EN CAMPO</span>
+                      <span className="list-count">{mapItems.length} {tx('EN CAMPO')}</span>
                     </div>
                     <div className="map-tech-items">
                       {filteredCards.length === 0 ? (
-                        <div className="empty">{loading ? 'Cargando personal técnico…' : 'No se encontraron técnicos con esos filtros.'}</div>
+                        <div className="empty">{loading ? tx('Cargando personal técnico…') : tx('No se encontraron técnicos con esos filtros.')}</div>
                       ) : (
                         filteredCards.map((item) => (
                           <button
@@ -671,7 +705,7 @@ export function TechnicalFollowUpPage() {
                             />
                             <div className="map-tech-meta">
                               <b>{item.fullName}</b>
-                              <small>{item.currentTask?.title ?? 'Sin tarea activa'}</small>
+                              <small>{item.currentTask?.title ?? tx('Sin tarea activa')}</small>
                             </div>
                             <span className="map-tech-state">{item.operationalStatusLabel}</span>
                           </button>
@@ -684,11 +718,11 @@ export function TechnicalFollowUpPage() {
                 <div className="panel">
                   <div className="panel-head">
                     <div>
-                      <h2>Técnicos y tarea actual</h2>
-                      <p>Vista rápida del estado y actividad asignada a cada integrante.</p>
+                      <h2>{tx('Técnicos y tarea actual')}</h2>
+                      <p>{tx('Vista rápida del estado y actividad asignada a cada integrante.')}</p>
                     </div>
                     <span style={{ fontSize: 8, color: '#82929d' }}>
-                      Mostrando <b>{filteredCards.length}</b> técnicos
+                      {tx('Mostrando')} <b>{filteredCards.length}</b> {tx('técnicos')}
                     </span>
                   </div>
                   <div className="panel-body">
@@ -710,8 +744,8 @@ export function TechnicalFollowUpPage() {
                             <span className={`status ${statusClass(item.operationalStatus)}`}>{item.operationalStatusLabel}</span>
                           </div>
                           <div className="task-current">
-                            <label>TAREA ACTUAL</label>
-                            <b>{item.currentTask?.title ?? 'Sin tarea activa · disponible'}</b>
+                            <label>{tx('TAREA ACTUAL')}</label>
+                            <b>{item.currentTask?.title ?? tx('Sin tarea activa · disponible')}</b>
                             <small>
                               {item.currentTask?.code ?? '—'}
                               {item.currentTask?.customerName ? ` · ${item.currentTask.customerName}` : ''}
@@ -724,32 +758,32 @@ export function TechnicalFollowUpPage() {
                             <small>{item.currentTask?.progress ?? 0}%</small>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 9, fontSize: 8, color: '#8999a3' }}>
-                            <span>⌖ {item.location?.placeLabel ?? (item.location ? 'Ubicación reportada' : 'Sin ubicación')}</span>
-                            <span>GPS {item.location?.relativeLabel ?? 'sin señal'}</span>
+                            <span>⌖ {item.location?.placeLabel ?? (item.location ? tx('Ubicación reportada') : tx('Sin ubicación'))}</span>
+                            <span>GPS {item.location?.relativeLabel ?? tx('sin señal')}</span>
                           </div>
                           <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end' }}>
-                            <span style={{ fontSize: 8, color: '#087486', fontWeight: 850 }}>VER SEGUIMIENTO INDIVIDUAL →</span>
+                            <span style={{ fontSize: 8, color: '#087486', fontWeight: 850 }}>{tx('VER SEGUIMIENTO INDIVIDUAL →')}</span>
                           </div>
                         </article>
                       ))}
                     </div>
-                    {!loading && filteredCards.length === 0 ? <div className="empty">No se encontraron técnicos con esos filtros.</div> : null}
+                    {!loading && filteredCards.length === 0 ? <div className="empty">{tx('No se encontraron técnicos con esos filtros.')}</div> : null}
                   </div>
                 </div>
-                <div className="footnote">La ubicación se obtiene únicamente cuando el técnico autoriza y la app reporta coordenadas válidas.</div>
+                <div className="footnote">{tx('La ubicación se obtiene únicamente cuando el técnico autoriza y la app reporta coordenadas válidas.')}</div>
               </section>
             ) : (
               <section>
                 <div className="specific-toolbar">
                   <div>
-                    <div className="eyebrow">FICHA INDIVIDUAL DE RENDIMIENTO</div>
-                    <h2>Seguimiento por técnico</h2>
-                    <p>Consulta su carga de trabajo, resultados, puntualidad, productividad y trazabilidad.</p>
+                    <div className="eyebrow">{tx('FICHA INDIVIDUAL DE RENDIMIENTO')}</div>
+                    <h2>{tx('Seguimiento por técnico')}</h2>
+                    <p>{tx('Consulta su carga de trabajo, resultados, puntualidad, productividad y trazabilidad.')}</p>
                   </div>
                   <div className="filters">
-                    <input placeholder="⌕ Buscar técnico..." value={directoryQ} onChange={(event) => setDirectoryQ(event.target.value)} />
+                    <input placeholder={tx('⌕ Buscar técnico...')} value={directoryQ} onChange={(event) => setDirectoryQ(event.target.value)} />
                     <select value={directoryCompany} onChange={(event) => setDirectoryCompany(event.target.value)}>
-                      <option value="all">Todas las empresas</option>
+                      <option value="all">{tx('Todas las empresas')}</option>
                       {(overview?.companies ?? []).map((company) => (
                         <option key={company.id} value={company.id}>
                           {company.name}
@@ -763,15 +797,15 @@ export function TechnicalFollowUpPage() {
                   <div className={`panel directory ${directoryCollapsed ? 'collapsed' : ''}`} id="directoryPanel">
                     <div className="panel-head">
                       <div className="directory-head-copy">
-                        <h2>Personal técnico</h2>
-                        <p>Selecciona un trabajador.</p>
+                        <h2>{tx('Personal técnico')}</h2>
+                        <p>{tx('Selecciona un trabajador.')}</p>
                       </div>
                       <button type="button" className="directory-toggle" onClick={() => setDirectoryCollapsed((value) => !value)}>
-                        {directoryCollapsed ? '›' : '‹ Contraer'}
+                        {directoryCollapsed ? '›' : tx('‹ Contraer')}
                       </button>
                     </div>
                     <div className="directory-tools">
-                      <input placeholder="Buscar por nombre..." value={directoryQ} onChange={(event) => setDirectoryQ(event.target.value)} />
+                      <input placeholder={tx('Buscar por nombre...')} value={directoryQ} onChange={(event) => setDirectoryQ(event.target.value)} />
                     </div>
                     <div className="directory-list">
                       {directoryItems.map((item) => (
@@ -792,34 +826,34 @@ export function TechnicalFollowUpPage() {
                           <span className="count">{item.taskCount}</span>
                         </div>
                       ))}
-                      {directoryItems.length === 0 ? <div className="empty">Sin resultados</div> : null}
+                      {directoryItems.length === 0 ? <div className="empty">{tx('Sin resultados')}</div> : null}
                     </div>
                   </div>
 
                   <div className="profile-column">
                     <div className="profile-nav" ref={profileTabs.ref}>
                       <button type="button" className={`profile-tab ${profileTab === 'overview' ? 'active' : ''}`} onClick={() => setProfileTab('overview')}>
-                        Resumen
+                        {tx('Resumen')}
                       </button>
                       <button type="button" className={`profile-tab ${profileTab === 'tasks' ? 'active' : ''}`} onClick={() => setProfileTab('tasks')}>
-                        Tareas <span>{detail?.tasks.length ?? 0}</span>
+                        {tx('Tareas')} <span>{detail?.tasks.length ?? 0}</span>
                       </button>
                       <button type="button" className={`profile-tab ${profileTab === 'current' ? 'active' : ''}`} onClick={() => setProfileTab('current')}>
-                        Seguimiento <span className="live-dot" />
+                        {tx('Seguimiento')} <span className="live-dot" />
                       </button>
                       <button type="button" className={`profile-tab ${profileTab === 'info' ? 'active' : ''}`} onClick={() => setProfileTab('info')}>
-                        Información
+                        {tx('Información')}
                       </button>
                       <span
                         className={`tab-indicator${profileTabs.box.ready ? ' is-ready' : ''}`}
-                        style={{ width: profileTabs.box.w, transform: `translateX(${profileTabs.box.x}px)` }}
+                        style={{ width: profileTabs.box.w, transform: tx('translateX({v0}px)', { v0: profileTabs.box.x }) }}
                         aria-hidden="true"
                       />
                     </div>
 
                     <div className="panel">
-                      {detailLoading && !tech ? <div className="empty">Cargando ficha del técnico…</div> : null}
-                      {!detailLoading && !tech ? <div className="empty">Selecciona un técnico para ver su ficha.</div> : null}
+                      {detailLoading && !tech ? <div className="empty">{tx('Cargando ficha del técnico…')}</div> : null}
+                      {!detailLoading && !tech ? <div className="empty">{tx('Selecciona un técnico para ver su ficha.')}</div> : null}
                       {tech ? (
                         <>
                           <div className="profile-head">
@@ -827,8 +861,8 @@ export function TechnicalFollowUpPage() {
                             <div>
                               <h2>{tech.fullName}</h2>
                               <p>
-                                {tech.jobTitle} · {tech.company.name} · Última ubicación:{' '}
-                                {tech.location?.placeLabel ?? (tech.location ? 'Reportada' : 'Sin ubicación')}
+                                {tech.jobTitle} · {tech.company.name} {tx('· Última ubicación:')}{' '}
+                                {tech.location?.placeLabel ?? (tech.location ? tx('Reportada') : tx('Sin ubicación'))}
                               </p>
                             </div>
                             <span className={`status ${statusClass(tech.operationalStatus)}`}>{tech.operationalStatusLabel}</span>
@@ -839,121 +873,120 @@ export function TechnicalFollowUpPage() {
                               <div className="profile-section active">
                                 <div className="overview-metrics">
                                   <div className="overview-metric">
-                                    <small>TAREAS ASIGNADAS</small>
+                                    <small>{tx('TAREAS ASIGNADAS')}</small>
                                     <b>{metrics.assigned}</b>
-                                    <em>En el periodo seleccionado</em>
+                                    <em>{tx('En el periodo seleccionado')}</em>
                                   </div>
                                   <div className="overview-metric">
-                                    <small>COMPLETADAS</small>
+                                    <small>{'COMPLETADAS'}</small>
                                     <b>{metrics.completed}</b>
-                                    <em>Actividades finalizadas</em>
+                                    <em>{tx('Actividades finalizadas')}</em>
                                   </div>
                                   <div className="overview-metric">
-                                    <small>PUNTUALIDAD</small>
+                                    <small>{'PUNTUALIDAD'}</small>
                                     <b>{metrics.punctuality}%</b>
-                                    <em>Entregas dentro del plazo</em>
+                                    <em>{tx('Entregas dentro del plazo')}</em>
                                   </div>
                                   <div className="overview-metric">
-                                    <small>EFECTIVIDAD</small>
+                                    <small>{'EFECTIVIDAD'}</small>
                                     <b>{metrics.effectiveness}%</b>
-                                    <em>Índice operativo estimado</em>
+                                    <em>{tx('Índice operativo estimado')}</em>
                                   </div>
                                 </div>
 
                                 <div className="overview-hero">
                                   <div className="overview-highlight">
-                                    <small>FICHA OPERATIVA · {tech.company.name.toUpperCase()}</small>
+                                    <small>{tx('FICHA OPERATIVA ·')} {tech.company.name.toUpperCase()}</small>
                                     <h3>{tech.fullName}</h3>
                                     <p>
-                                      {tech.jobTitle}. Consulta la carga operativa, cumplimiento de plazos, calidad de ejecución y evolución de
-                                      resultados en el periodo {detail?.period.label.toLowerCase()}.
+                                      {tech.jobTitle}{tx('. Consulta la carga operativa, cumplimiento de plazos, calidad de ejecución y evolución de resultados en el periodo')} {detail?.period.label.toLowerCase()}.
                                     </p>
                                     <div className="highlight-foot">
                                       <div>
                                         <b>{metrics.open}</b>
-                                        <span>ACTIVIDADES ABIERTAS</span>
+                                        <span>{tx('ACTIVIDADES ABIERTAS')}</span>
                                       </div>
                                       <div>
                                         <b>{metrics.overdue}</b>
-                                        <span>REQUIEREN ATENCIÓN</span>
+                                        <span>{tx('REQUIEREN ATENCIÓN')}</span>
                                       </div>
                                       <div>
                                         <b>{metrics.avgProgress}%</b>
-                                        <span>AVANCE PROMEDIO</span>
+                                        <span>{tx('AVANCE PROMEDIO')}</span>
                                       </div>
                                     </div>
                                   </div>
                                   <div className="overview-side">
                                     <div className="mini-kpi">
-                                      <small>AVANCE PROMEDIO</small>
+                                      <small>{tx('AVANCE PROMEDIO')}</small>
                                       <b>{metrics.avgProgress}%</b>
-                                      <span>De tareas visibles</span>
+                                      <span>{tx('De tareas visibles')}</span>
                                     </div>
                                     <div className="mini-kpi">
-                                      <small>CARGA ACTIVA</small>
+                                      <small>{tx('CARGA ACTIVA')}</small>
                                       <b>{metrics.open}</b>
-                                      <span>Por completar o validar</span>
+                                      <span>{tx('Por completar o validar')}</span>
                                     </div>
                                     <div className="mini-kpi">
-                                      <small>TAREAS VENCIDAS</small>
+                                      <small>{tx('TAREAS VENCIDAS')}</small>
                                       <b>{metrics.overdue}</b>
-                                      <span>Necesitan seguimiento</span>
+                                      <span>{tx('Necesitan seguimiento')}</span>
                                     </div>
                                     <div className="mini-kpi">
-                                      <small>SEÑAL GPS</small>
-                                      <b>{tech.location?.relativeLabel ?? 'Sin señal'}</b>
-                                      <span>Último reporte móvil</span>
+                                      <small>{tx('SEÑAL GPS')}</small>
+                                      <b>{tech.location?.relativeLabel ?? tx('Sin señal')}</b>
+                                      <span>{tx('Último reporte móvil')}</span>
                                     </div>
                                   </div>
                                 </div>
 
                                 <div className="overview-charts">
                                   <div className="chart-card">
-                                    <h3>Perfil de desempeño</h3>
-                                    <p>Evaluación en cinco dimensiones. Cada eje se calcula sobre una escala de 0 a 100.</p>
+                                    <h3>{tx('Perfil de desempeño')}</h3>
+                                    <p>{tx('Evaluación en cinco dimensiones. Cada eje se calcula sobre una escala de 0 a 100.')}</p>
                                     <RadarChart values={charts.radar} />
                                     <div className="radar-details">
                                       <div>
-                                        <small>PUNTUALIDAD</small>
+                                        <small>{'PUNTUALIDAD'}</small>
                                         <b>{charts.radar.punctuality}/100</b>
                                       </div>
                                       <div>
-                                        <small>EFECTIVIDAD</small>
+                                        <small>{'EFECTIVIDAD'}</small>
                                         <b>{charts.radar.effectiveness}/100</b>
                                       </div>
                                       <div>
-                                        <small>PRODUCTIVIDAD</small>
+                                        <small>{'PRODUCTIVIDAD'}</small>
                                         <b>{charts.radar.productivity}/100</b>
                                       </div>
                                     </div>
                                   </div>
 
                                   <div className="chart-card">
-                                    <h3>Distribución de tareas</h3>
-                                    <p>Composición de la carga asignada y situación de cada actividad.</p>
+                                    <h3>{tx('Distribución de tareas')}</h3>
+                                    <p>{tx('Composición de la carga asignada y situación de cada actividad.')}</p>
                                     <DonutChart distribution={charts.distribution} />
                                   </div>
 
                                   <div className="chart-card">
-                                    <h3>Productividad semanal</h3>
-                                    <p>Volumen diario de actividades asignadas y completadas.</p>
-                                    <div className="axis-caption">EJE Y · CANTIDAD DE TAREAS</div>
+                                    <h3>{tx('Productividad semanal')}</h3>
+                                    <p>{tx('Volumen diario de actividades asignadas y completadas.')}</p>
+                                    <div className="axis-caption">{tx('EJE Y · CANTIDAD DE TAREAS')}</div>
                                     <WeekChart rows={charts.weeklyProductivity} />
                                     <div className="chart-legend">
                                       <span>
                                         <i style={{ background: '#168b9b' }} />
-                                        Completadas
+                                        {tx('Completadas')}
                                       </span>
                                       <span>
                                         <i style={{ background: '#b9dcd8' }} />
-                                        Asignadas
+                                        {tx('Asignadas')}
                                       </span>
                                     </div>
                                   </div>
 
                                   <div className="chart-card">
-                                    <h3>Indicadores de control</h3>
-                                    <p>Seguimiento de objetivos con lectura individual y nivel de cumplimiento.</p>
+                                    <h3>{tx('Indicadores de control')}</h3>
+                                    <p>{tx('Seguimiento de objetivos con lectura individual y nivel de cumplimiento.')}</p>
                                     <div className="control-grid">
                                       {charts.control.map((item) => (
                                         <div key={item.key} className="control-item">
@@ -973,21 +1006,21 @@ export function TechnicalFollowUpPage() {
                                   <div className="chart-card wide">
                                     <div className="section-title">
                                       <div>
-                                        <h3>Evolución del rendimiento</h3>
+                                        <h3>{tx('Evolución del rendimiento')}</h3>
                                         <p style={{ margin: '4px 0 0' }}>
-                                          Cantidad de tareas completadas por periodo. Compara el comportamiento semanal, mensual o anual.
+                                          {tx('Cantidad de tareas completadas por periodo. Compara el comportamiento semanal, mensual o anual.')}
                                         </p>
                                       </div>
                                       <div className="trend-controls">
-                                        <label htmlFor="performancePeriod">Periodo</label>
+                                        <label htmlFor="performancePeriod">{tx('Periodo')}</label>
                                         <select
                                           id="performancePeriod"
                                           value={trendPeriod}
                                           onChange={(event) => setTrendPeriod(event.target.value as TrendPeriod)}
                                         >
-                                          <option value="week">Semanal</option>
-                                          <option value="month">Mensual</option>
-                                          <option value="year">Anual</option>
+                                          <option value="week">{tx('Semanal')}</option>
+                                          <option value="month">{tx('Mensual')}</option>
+                                          <option value="year">{tx('Anual')}</option>
                                         </select>
                                       </div>
                                     </div>
@@ -1001,68 +1034,61 @@ export function TechnicalFollowUpPage() {
                               <div className="profile-section active">
                                 <div className="task-summary-v5">
                                   <div className="metric">
-                                    <small>TOTAL DE TAREAS</small>
+                                    <small>{tx('TOTAL DE TAREAS')}</small>
                                     <b>{detail?.tasks.length ?? 0}</b>
-                                    <em>Registros del técnico</em>
+                                    <em>{tx('Registros del técnico')}</em>
                                   </div>
                                   <div className="metric">
-                                    <small>EN EJECUCIÓN</small>
+                                    <small>{tx('EN EJECUCIÓN')}</small>
                                     <b>{detail?.tasks.filter((task) => task.status === 'IN_PROGRESS').length ?? 0}</b>
-                                    <em>Actividades abiertas</em>
+                                    <em>{tx('Actividades abiertas')}</em>
                                   </div>
                                   <div className="metric">
-                                    <small>PENDIENTES</small>
+                                    <small>{'PENDIENTES'}</small>
                                     <b>{detail?.tasks.filter((task) => task.status === 'PENDING' || task.status === 'ASSIGNED').length ?? 0}</b>
-                                    <em>Por iniciar</em>
+                                    <em>{tx('Por iniciar')}</em>
                                   </div>
                                   <div className="metric">
-                                    <small>VENCIDAS</small>
+                                    <small>{'VENCIDAS'}</small>
                                     <b>{detail?.tasks.filter((task) => task.status === 'OVERDUE').length ?? 0}</b>
-                                    <em>Fuera de plazo</em>
+                                    <em>{tx('Fuera de plazo')}</em>
                                   </div>
                                 </div>
                                 <div className="task-toolbar-v4">
                                   <div>
-                                    <b style={{ fontSize: 11 }}>Historial de tareas</b>
+                                    <b style={{ fontSize: 11 }}>{tx('Historial de tareas')}</b>
                                     <div style={{ fontSize: 8, color: '#8999a3', marginTop: 4 }}>
-                                      {detail?.tasks.length ?? 0} actividades registradas para este técnico.
+                                      {detail?.tasks.length ?? 0} {tx('actividades registradas para este técnico.')}
                                     </div>
                                   </div>
                                   <input
                                     className="search"
-                                    placeholder="⌕ Buscar código, actividad o cliente..."
+                                    placeholder={tx('⌕ Buscar código, actividad o cliente...')}
                                     value={taskSearch}
                                     onChange={(event) => setTaskSearch(event.target.value)}
                                   />
                                   <select value={taskStatus} onChange={(event) => setTaskStatus(event.target.value)}>
-                                    <option value="all">Todos los estados</option>
-                                    <option value="active">En ejecución</option>
-                                    <option value="done">Completadas</option>
-                                    <option value="late">Vencidas</option>
-                                    <option value="pending">Pendientes</option>
+                                    <option value="all">{tx('Todos los estados')}</option>
+                                    <option value="active">{tx('En ejecución')}</option>
+                                    <option value="done">{tx('Completadas')}</option>
+                                    <option value="late">{tx('Vencidas')}</option>
+                                    <option value="pending">{tx('Pendientes')}</option>
                                   </select>
                                   <button type="button" className="btn" onClick={() => { setTaskSearch(''); setTaskStatus('all') }}>
-                                    Limpiar
+                                    {tx('Limpiar')}
                                   </button>
-                                  <div className="view-switch">
-                                    <button type="button" className={taskLayout === 'table' ? 'active' : ''} onClick={() => setTaskLayout('table')}>
-                                      ☷ Tabla
-                                    </button>
-                                    <button type="button" className={taskLayout === 'cards' ? 'active' : ''} onClick={() => setTaskLayout('cards')}>
-                                      ▦ Bloques
-                                    </button>
-                                  </div>
+                                  <ViewModeToggle listActive={taskLayout === 'table'} onList={() => setTaskLayout('table')} onBlocks={() => setTaskLayout('cards')} />
                                 </div>
                                 {taskLayout === 'table' ? (
                                   <div className="tasks-table-wrap">
                                     <table className="tasks-table">
                                       <thead>
                                         <tr>
-                                          <th>CÓDIGO / ACTIVIDAD</th>
-                                          <th>CLIENTE / EMPRESA</th>
-                                          <th>ESTADO</th>
-                                          <th>AVANCE</th>
-                                          <th>FECHA LÍMITE</th>
+                                          <th>{tx('CÓDIGO / ACTIVIDAD')}</th>
+                                          <th>{tx('CLIENTE / EMPRESA')}</th>
+                                          <th>{'ESTADO'}</th>
+                                          <th>{'AVANCE'}</th>
+                                          <th>{tx('FECHA LÍMITE')}</th>
                                         </tr>
                                       </thead>
                                       <tbody>
@@ -1119,14 +1145,14 @@ export function TechnicalFollowUpPage() {
                                           <b>{task.progress}%</b>
                                         </div>
                                         <div className="task-card-meta">
-                                          <span>◷ Límite: {formatDate(task.dueAt)}</span>
-                                          <span>Ver detalle ↗</span>
+                                          <span>{tx('◷ Límite:')} {formatDate(task.dueAt)}</span>
+                                          <span>{tx('Ver detalle ↗')}</span>
                                         </div>
                                       </article>
                                     ))}
                                   </div>
                                 )}
-                                {filteredTasks.length === 0 ? <div className="empty">No hay tareas que coincidan con los filtros.</div> : null}
+                                {filteredTasks.length === 0 ? <div className="empty">{tx('No hay tareas que coincidan con los filtros.')}</div> : null}
                               </div>
                             ) : null}
 
@@ -1146,8 +1172,10 @@ export function TechnicalFollowUpPage() {
                                 onToggleStage={(stageId) => setExpandedStage((current) => (current === stageId ? null : stageId))}
                                 onOpenPhoto={openLightbox}
                                 onDownload={downloadEvidence}
-                                onApprove={() => void approveOrReturn('approve')}
-                                onReturn={() => void approveOrReturn('return')}
+                                onApprove={() => void
+  approveOrReturn('approve')}
+                                onReturn={() => void
+  approveOrReturn('return')}
                                 approving={approving}
                               />
                             ) : null}
@@ -1157,90 +1185,89 @@ export function TechnicalFollowUpPage() {
                                 <div className="info-hero">
                                   <div className="info-avatar">
                                     {tech.initials}
-                                    <span className={`online-dot ${tech.operationalStatus === 'off' ? 'offline' : ''}`} />
                                   </div>
                                   <div className="info-hero-main">
-                                    <span className="eyebrow">EXPEDIENTE DEL PERSONAL</span>
+                                    <span className="eyebrow">{tx('EXPEDIENTE DEL PERSONAL')}</span>
                                     <h2>{tech.fullName}</h2>
                                     <p>
                                       {tech.jobTitle} · {tech.company.name}
                                     </p>
                                     <div className="info-tags">
                                       <span>● {tech.operationalStatusLabel}</span>
-                                      <span>Personal técnico</span>
-                                      <span>{tech.personal?.locationLabel || tech.area || 'Cobertura operativa'}</span>
+                                      <span>{tx('Personal técnico')}</span>
+                                      <span>{tech.personal?.locationLabel || tech.area || tx('Cobertura operativa')}</span>
                                     </div>
                                   </div>
                                   <div className="info-hero-actions">
                                     <button type="button" className="btn" onClick={() => showToast('Abre la ficha editable desde Personal.')}>
-                                      Editar ficha
+                                      {tx('Editar ficha')}
                                     </button>
                                     <button type="button" className="btn primary" onClick={() => setProfileTab('current')}>
-                                      Ver trazabilidad
+                                      {tx('Ver trazabilidad')}
                                     </button>
                                   </div>
                                 </div>
                                 <div className="info-quick-grid">
                                   <div className="info-quick">
-                                    <small>CONTACTO PRINCIPAL</small>
+                                    <small>{tx('CONTACTO PRINCIPAL')}</small>
                                     <b>{tech.personal?.phone ?? '—'}</b>
-                                    <span>Teléfono registrado</span>
+                                    <span>{tx('Teléfono registrado')}</span>
                                   </div>
                                   <div className="info-quick">
-                                    <small>CORREO CORPORATIVO</small>
+                                    <small>{tx('CORREO CORPORATIVO')}</small>
                                     <b>{tech.personal?.email ?? '—'}</b>
-                                    <span>Cuenta de contacto</span>
+                                    <span>{tx('Cuenta de contacto')}</span>
                                   </div>
                                   <div className="info-quick">
-                                    <small>INGRESO</small>
+                                    <small>{'INGRESO'}</small>
                                     <b>{formatDate(tech.personal?.hireDate)}</b>
-                                    <span>Fecha de incorporación</span>
+                                    <span>{tx('Fecha de incorporación')}</span>
                                   </div>
                                   <div className="info-quick">
-                                    <small>ESTADO LABORAL</small>
+                                    <small>{tx('ESTADO LABORAL')}</small>
                                     <b>{tech.employmentStatus}</b>
-                                    <span>Registro de personal</span>
+                                    <span>{tx('Registro de personal')}</span>
                                   </div>
                                 </div>
                                 <div className="info-section-heading">
                                   <div>
-                                    <span className="eyebrow">PERFIL Y CONFIGURACIÓN</span>
-                                    <h3>Información completa del técnico</h3>
+                                    <span className="eyebrow">{tx('PERFIL Y CONFIGURACIÓN')}</span>
+                                    <h3>{tx('Información completa del técnico')}</h3>
                                   </div>
                                 </div>
                                 <div className="info-grid info-grid-premium">
-                                  <InfoCard title="Datos personales" icon="♙" subtitle="Identificación y medios de contacto">
-                                    <InfoField label="Nombre completo" value={tech.fullName} />
+                                  <InfoCard title={tx('Datos personales')} icon="♙" subtitle="Identificación y medios de contacto">
+                                    <InfoField label={tx('Nombre completo')} value={tech.fullName} />
                                     <InfoField
-                                      label="Documento"
-                                      value={tech.personal ? `${tech.personal.documentType} ${tech.personal.documentNumber}` : 'Sin permiso'}
+                                      label={tx('Documento')}
+                                      value={tech.personal ? `${tech.personal.documentType} ${tech.personal.documentNumber}` : tx('Sin permiso')}
                                     />
-                                    <InfoField label="Teléfono" value={tech.personal?.phone ?? '—'} />
-                                    <InfoField label="Correo" value={tech.personal?.email ?? '—'} />
-                                    <InfoField label="Dirección" value={tech.personal?.address ?? '—'} />
+                                    <InfoField label={tx('Teléfono')} value={tech.personal?.phone ?? '—'} />
+                                    <InfoField label={tx('Correo')} value={tech.personal?.email ?? '—'} />
+                                    <InfoField label={tx('Dirección')} value={tech.personal?.address ?? '—'} />
                                   </InfoCard>
-                                  <InfoCard title="Datos laborales" icon="▣" subtitle="Vínculo y posición en la organización">
-                                    <InfoField label="Empresa" value={tech.company.name} />
-                                    <InfoField label="Cargo" value={tech.jobTitle} />
-                                    <InfoField label="Área" value={tech.area ?? '—'} />
-                                    <InfoField label="Estado laboral" value={<span className="inline-active">{tech.employmentStatus}</span>} />
-                                    <InfoField label="Fecha de ingreso" value={formatDate(tech.personal?.hireDate)} />
-                                    <InfoField label="Horario" value={tech.personal?.workSchedule ?? '—'} />
+                                  <InfoCard title={tx('Datos laborales')} icon="▣" subtitle="Vínculo y posición en la organización">
+                                    <InfoField label={tx('Empresa')} value={tech.company.name} />
+                                    <InfoField label={tx('Cargo')} value={tech.jobTitle} />
+                                    <InfoField label={tx('Área')} value={tech.area ?? '—'} />
+                                    <InfoField label={tx('Estado laboral')} value={<span className="inline-active">{tech.employmentStatus}</span>} />
+                                    <InfoField label={tx('Fecha de ingreso')} value={formatDate(tech.personal?.hireDate)} />
+                                    <InfoField label={tx('Horario')} value={tech.personal?.workSchedule ?? '—'} />
                                   </InfoCard>
-                                  <InfoCard title="Asignación y cobertura" icon="⌖" subtitle="Zona operativa y disponibilidad">
-                                    <InfoField label="Zona asignada" value={tech.location?.placeLabel ?? tech.personal?.locationLabel ?? '—'} />
-                                    <InfoField label="Especialidad" value={tech.jobTitle} />
-                                    <InfoField label="Disponibilidad" value={tech.operationalStatusLabel} />
+                                  <InfoCard title={tx('Asignación y cobertura')} icon="⌖" subtitle="Zona operativa y disponibilidad">
+                                    <InfoField label={tx('Zona asignada')} value={tech.location?.placeLabel ?? tech.personal?.locationLabel ?? '—'} />
+                                    <InfoField label={tx('Especialidad')} value={tech.jobTitle} />
+                                    <InfoField label={tx('Disponibilidad')} value={tech.operationalStatusLabel} />
                                     <InfoField
-                                      label="Última ubicación"
-                                      value={tech.location ? `${tech.location.relativeLabel}` : 'Sin reporte GPS'}
+                                      label={tx('Última ubicación')}
+                                      value={tech.location ? `${tech.location.relativeLabel}` : tx('Sin reporte GPS')}
                                     />
                                   </InfoCard>
-                                  <InfoCard title="Dispositivo y trazabilidad" icon="▤" subtitle="Acceso a la aplicación y registro de actividad">
-                                    <InfoField label="Aplicación móvil" value={tech.device.app} />
-                                    <InfoField label="Última conexión" value={formatDateTime(tech.device.lastConnection)} />
-                                    <InfoField label="Sesión" value={<span className="inline-active">{tech.device.sessionStatus}</span>} />
-                                    <InfoField label="Historial" value="Asignaciones, cambios y evidencias auditables" />
+                                  <InfoCard title={tx('Dispositivo y trazabilidad')} icon="▤" subtitle="Acceso a la aplicación y registro de actividad">
+                                    <InfoField label={tx('Aplicación móvil')} value={tech.device.app} />
+                                    <InfoField label={tx('Última conexión')} value={formatDateTime(tech.device.lastConnection)} />
+                                    <InfoField label={tx('Sesión')} value={<span className="inline-active">{tech.device.sessionStatus}</span>} />
+                                    <InfoField label={tx('Historial')} value="Asignaciones, cambios y evidencias auditables" />
                                   </InfoCard>
                                 </div>
                               </div>
@@ -1262,7 +1289,7 @@ export function TechnicalFollowUpPage() {
               <div className="evidence-lightbox-head">
                 <b>{lightbox.title}</b>
                 <button type="button" onClick={closeLightbox}>
-                  Cerrar ✕
+                  {tx('Cerrar ✕')}
                 </button>
               </div>
               <div className="evidence-lightbox-image">
@@ -1279,7 +1306,7 @@ export function TechnicalFollowUpPage() {
             position: 'fixed',
             bottom: 20,
             left: '50%',
-            transform: toast ? 'translate(-50%,0)' : 'translate(-50%,15px)',
+            transform: toast ? tx('translate(-50%,0)') : tx('translate(-50%,15px)'),
             opacity: toast ? 1 : 0,
             transition: '.2s',
             background: '#102b46',
@@ -1294,6 +1321,7 @@ export function TechnicalFollowUpPage() {
           {toast}
         </div>
       </div>
+      {promptDialog}
     </Workspace>
   )
 }
@@ -1392,19 +1420,19 @@ function RadarChart({ values }: { values: { punctuality: number; effectiveness: 
           <polygon points={poly || points} fill="#168b9b" fillOpacity=".23" stroke="#168b9b" strokeWidth="2.5" strokeLinejoin="round" />
         </g>
         <text x="170" y="14" textAnchor="middle" className="radar-label">
-          Puntualidad
+          {tx('Puntualidad')}
         </text>
         <text x="300" y="91" textAnchor="middle" className="radar-label">
-          Efectividad
+          {tx('Efectividad')}
         </text>
         <text x="252" y="232" textAnchor="middle" className="radar-label">
-          Productividad
+          {tx('Productividad')}
         </text>
         <text x="87" y="232" textAnchor="middle" className="radar-label">
-          Calidad
+          {tx('Calidad')}
         </text>
         <text x="38" y="91" textAnchor="middle" className="radar-label">
-          Cumplimiento
+          {tx('Cumplimiento')}
         </text>
       </svg>
     </div>
@@ -1421,33 +1449,33 @@ function DonutChart({ distribution }: { distribution: { completed: number; open:
       <div
         className="donut"
         style={{
-          background: `conic-gradient(#168b9b 0 ${c1}%,#d9a34c ${c1}% ${c2}%,#c46c70 ${c2}% ${c3}%,#e7eef0 ${c3}% 100%)`,
+          background: tx('conic-gradient(#168b9b 0 {v0}%,#d9a34c {v1}% {v2}%,#c46c70 {v3}% {v4}%,#e7eef0 {v5}% 100%)', { v0: c1, v1: c1, v2: c2, v3: c2, v4: c3, v5: c3 }),
         }}
       >
         <div className="donut-center">
           <b>{distribution.total}</b>
-          <small>TAREAS</small>
+          <small>{'TAREAS'}</small>
         </div>
       </div>
       <div className="donut-legend">
         <div>
           <span>
             <i style={{ background: '#168b9b' }} />
-            Completadas
+            {tx('Completadas')}
           </span>
           <b>{distribution.completed}</b>
         </div>
         <div>
           <span>
             <i style={{ background: '#d9a34c' }} />
-            En ejecución / abiertas
+            {tx('En ejecución / abiertas')}
           </span>
           <b>{distribution.open}</b>
         </div>
         <div>
           <span>
             <i style={{ background: '#c46c70' }} />
-            Vencidas
+            {tx('Vencidas')}
           </span>
           <b>{distribution.overdue}</b>
         </div>
@@ -1477,8 +1505,8 @@ function WeekChart({ rows }: { rows: Array<{ label: string; assigned: number; co
         {rows.map((row) => (
           <div className="day" key={row.label}>
             <div className="pair">
-              <i style={{ height: `${(row.completed / max) * 100}%` }} title={`Completadas: ${row.completed}`} />
-              <i className="alt" style={{ height: `${(row.assigned / max) * 100}%` }} title={`Asignadas: ${row.assigned}`} />
+              <i style={{ height: `${(row.completed / max) * 100}%` }} title={tx('Completadas: {v0}', { v0: row.completed })} />
+              <i className="alt" style={{ height: `${(row.assigned / max) * 100}%` }} title={tx('Asignadas: {v0}', { v0: row.assigned })} />
             </div>
             <small>{row.label}</small>
           </div>
@@ -1501,7 +1529,7 @@ function TrendChart({ points, max, period }: { points: Array<{ label: string; va
   const coords = points.map((point, index) => [L + index * step, T + plotH - (point.value / max) * plotH] as const)
   const line = coords.map((point) => point.join(',')).join(' ')
   const area = `${L},${T + plotH} ${line} ${L + plotW},${T + plotH}`
-  const caption = period === 'week' ? 'Tareas completadas por día' : period === 'month' ? 'Tareas completadas por semana' : 'Tareas completadas por mes'
+  const caption = period === 'week' ? tx('Tareas completadas por día') : period === 'month' ? tx('Tareas completadas por semana') : tx('Tareas completadas por mes')
   return (
     <>
       <div className="trend-chart-v5">
@@ -1545,7 +1573,7 @@ function TrendChart({ points, max, period }: { points: Array<{ label: string; va
           {caption}
         </span>
         <span style={{ marginLeft: 'auto' }}>
-          Total del periodo: <b>{points.reduce((sum, point) => sum + point.value, 0)} tareas</b>
+          {tx('Total del periodo:')} <b>{points.reduce((sum, point) => sum + point.value, 0)} tareas</b>
         </span>
       </div>
     </>
@@ -1594,21 +1622,19 @@ function FollowTab(props: {
   const ordered = [...tasks].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
   const stages = followUp?.evidences.stages ?? []
   const expanded = stages.find((stage) => stage.id === expandedStage) ?? null
-
   return (
     <div className="profile-section active">
       <div className="follow-intro">
         <div>
-          <span className="eyebrow">TRAZABILIDAD OPERATIVA</span>
-          <h3>Seguimiento de tareas</h3>
+          <span className="eyebrow">{tx('TRAZABILIDAD OPERATIVA')}</span>
+          <h3>{tx('Seguimiento de tareas')}</h3>
           <p>
-            Historial completo de actividades reportadas por el técnico. Selecciona una tarea para consultar formularios, avances, evidencias,
-            ubicación y validación administrativa.
+            {tx('Historial completo de actividades reportadas por el técnico. Selecciona una tarea para consultar formularios, avances, evidencias, ubicación y validación administrativa.')}
           </p>
         </div>
         <div className="follow-total">
           <b>{ordered.length}</b>
-          <span>REGISTROS</span>
+          <span>{'REGISTROS'}</span>
         </div>
       </div>
 
@@ -1616,12 +1642,12 @@ function FollowTab(props: {
         <aside className={`follow-list-card ${historyCollapsed ? 'collapsed' : ''}`}>
           <div className="follow-list-head">
             <div className="follow-list-head-main">
-              <h3>Historial del técnico</h3>
-              <small>Ordenado de la más reciente a la más antigua</small>
+              <h3>{tx('Historial del técnico')}</h3>
+              <small>{tx('Ordenado de la más reciente a la más antigua')}</small>
             </div>
             <span>{ordered.length} tareas</span>
             <button type="button" className="collapse-btn" onClick={onToggleHistory}>
-              {historyCollapsed ? '› Historial' : '⌃ Contraer'}
+              {historyCollapsed ? tx('› Historial') : tx('⌃ Contraer')}
             </button>
           </div>
           <div className="follow-task-list">
@@ -1649,21 +1675,21 @@ function FollowTab(props: {
                 </div>
               </button>
             ))}
-            {ordered.length === 0 ? <div className="empty">Sin tareas registradas.</div> : null}
+            {ordered.length === 0 ? <div className="empty">{tx('Sin tareas registradas.')}</div> : null}
           </div>
         </aside>
 
         <div className="follow-detail">
-          {loading && !followUp ? <div className="empty">Cargando detalle de la tarea…</div> : null}
-          {!loading && !followUp ? <div className="empty">Selecciona una tarea del historial.</div> : null}
+          {loading && !followUp ? <div className="empty">{tx('Cargando detalle de la tarea…')}</div> : null}
+          {!loading && !followUp ? <div className="empty">{tx('Selecciona una tarea del historial.')}</div> : null}
           {followUp ? (
             <>
               <div className="follow-task-hero">
                 <div>
-                  <small>DETALLE DE ACTIVIDAD · {followUp.task.code}</small>
+                  <small>{tx('DETALLE DE ACTIVIDAD ·')} {followUp.task.code}</small>
                   <h2>{followUp.task.title}</h2>
                   <p>
-                    {followUp.task.customer?.name ?? '—'} · {followUp.task.company.name} · Responsable: {techName}
+                    {followUp.task.customer?.name ?? '—'} · {followUp.task.company.name} {tx('· Responsable:')} {techName}
                   </p>
                 </div>
                 <span className={`status ${taskStatusClass(followUp.task.status)}`}>{followUp.task.approvalStatusLabel || followUp.task.statusLabel}</span>
@@ -1674,49 +1700,49 @@ function FollowTab(props: {
                   <div className="follow-card-title">
                     <span>01</span>
                     <div>
-                      <h3>Datos de la tarea</h3>
-                      <small>Información asociada al registro original</small>
+                      <h3>{tx('Datos de la tarea')}</h3>
+                      <small>{tx('Información asociada al registro original')}</small>
                     </div>
                   </div>
                   <div className="follow-data-grid">
                     <div>
-                      <small>CÓDIGO</small>
+                      <small>{tx('CÓDIGO')}</small>
                       <b>{followUp.task.code}</b>
                     </div>
                     <div>
-                      <small>TIPO DE ACTIVIDAD</small>
+                      <small>{tx('TIPO DE ACTIVIDAD')}</small>
                       <b>{followUp.task.taskTypeLabel ?? '—'}</b>
                     </div>
                     <div>
-                      <small>CLIENTE / PUNTO DE ATENCIÓN</small>
+                      <small>{tx('CLIENTE / PUNTO DE ATENCIÓN')}</small>
                       <b>{followUp.task.customer?.name ?? '—'}</b>
                     </div>
                     <div>
-                      <small>EMPRESA RESPONSABLE</small>
+                      <small>{tx('EMPRESA RESPONSABLE')}</small>
                       <b>{followUp.task.company.name}</b>
                     </div>
                     <div>
-                      <small>FECHA DE INICIO</small>
+                      <small>{tx('FECHA DE INICIO')}</small>
                       <b>{formatDateTime(followUp.task.scheduledAt)}</b>
                     </div>
                     <div>
-                      <small>FECHA LÍMITE</small>
+                      <small>{tx('FECHA LÍMITE')}</small>
                       <b>{formatDate(followUp.task.dueAt)}</b>
                     </div>
                     <div>
-                      <small>PRIORIDAD</small>
+                      <small>{'PRIORIDAD'}</small>
                       <b>{followUp.task.priorityLabel}</b>
                     </div>
                     <div>
-                      <small>AVANCE REPORTADO</small>
+                      <small>{tx('AVANCE REPORTADO')}</small>
                       <b>{followUp.task.progress}%</b>
                     </div>
                   </div>
                   <div className="follow-description">
-                    <small>DESCRIPCIÓN E INSTRUCCIONES</small>
-                    <p>{followUp.task.description || 'Sin descripción registrada.'}</p>
-                    <small>RESULTADO ESPERADO</small>
-                    <p>{followUp.task.expectedResult || 'Sin resultado esperado registrado.'}</p>
+                    <small>{tx('DESCRIPCIÓN E INSTRUCCIONES')}</small>
+                    <p>{followUp.task.description || tx('Sin descripción registrada.')}</p>
+                    <small>{tx('RESULTADO ESPERADO')}</small>
+                    <p>{followUp.task.expectedResult || tx('Sin resultado esperado registrado.')}</p>
                   </div>
                 </section>
 
@@ -1724,8 +1750,8 @@ function FollowTab(props: {
                   <div className="follow-card-title">
                     <span>02</span>
                     <div>
-                      <h3>Registro de ejecución</h3>
-                      <small>Datos reportados desde H-ISP Técnico</small>
+                      <h3>{tx('Registro de ejecución')}</h3>
+                      <small>{tx('Datos reportados desde SIGO')}</small>
                     </div>
                   </div>
                   <div className="execution-timeline">
@@ -1734,15 +1760,15 @@ function FollowTab(props: {
                         <i>{event.status === 'done' ? '✓' : '·'}</i>
                         <div>
                           <b>{event.title}</b>
-                          <small>{event.at ? formatDateTime(event.at) : 'Pendiente de completar'}</small>
+                          <small>{event.at ? formatDateTime(event.at) : tx('Pendiente de completar')}</small>
                           <p>{event.description}</p>
                         </div>
                       </div>
                     ))}
                   </div>
                   <div className="follow-observation">
-                    <small>OBSERVACIONES DEL TÉCNICO</small>
-                    <p>{followUp.execution.observations || 'Sin observaciones registradas.'}</p>
+                    <small>{tx('OBSERVACIONES DEL TÉCNICO')}</small>
+                    <p>{followUp.execution.observations || tx('Sin observaciones registradas.')}</p>
                   </div>
                 </section>
 
@@ -1750,8 +1776,8 @@ function FollowTab(props: {
                   <div className="follow-card-title">
                     <span>03</span>
                     <div>
-                      <h3>Evidencias de ejecución</h3>
-                      <small>Registro fotográfico y comentarios enviados desde la aplicación móvil</small>
+                      <h3>{tx('Evidencias de ejecución')}</h3>
+                      <small>{tx('Registro fotográfico y comentarios enviados desde la aplicación móvil')}</small>
                     </div>
                     <span className="status s-task" style={{ marginLeft: 'auto' }}>
                       {followUp.evidences.total} archivos
@@ -1760,26 +1786,26 @@ function FollowTab(props: {
 
                   <div className="evidence-summary">
                     <div className="evidence-count">
-                      <small>TOTAL ADJUNTOS</small>
+                      <small>{tx('TOTAL ADJUNTOS')}</small>
                       <b>{followUp.evidences.total}</b>
-                      <span>Fotografías registradas</span>
+                      <span>{tx('Fotografías registradas')}</span>
                     </div>
                     <div className="evidence-count">
-                      <small>ETAPAS CUBIERTAS</small>
+                      <small>{tx('ETAPAS CUBIERTAS')}</small>
                       <b>
                         {followUp.evidences.stagesCovered}/4
                       </b>
-                      <span>Llegada, inicio, proceso y cierre</span>
+                      <span>{tx('Llegada, inicio, proceso y cierre')}</span>
                     </div>
                     <div className="evidence-count">
-                      <small>ÚLTIMA CARGA</small>
+                      <small>{tx('ÚLTIMA CARGA')}</small>
                       <b>{followUp.evidences.lastUploadAt ? formatDateTime(followUp.evidences.lastUploadAt).split(' ').slice(-1)[0] : '—'}</b>
-                      <span>{followUp.evidences.lastUploadAt ? formatDate(followUp.evidences.lastUploadAt) : 'Sin cargas'}</span>
+                      <span>{followUp.evidences.lastUploadAt ? formatDate(followUp.evidences.lastUploadAt) : tx('Sin cargas')}</span>
                     </div>
                     <div className="evidence-count">
-                      <small>COMENTARIOS</small>
+                      <small>{'COMENTARIOS'}</small>
                       <b>{followUp.evidences.comments.length}</b>
-                      <span>Notas del técnico</span>
+                      <span>{tx('Notas del técnico')}</span>
                     </div>
                   </div>
 
@@ -1789,17 +1815,17 @@ function FollowTab(props: {
                         <div className="evidence-stage-cover">{stage.icon}</div>
                         <div className="evidence-stage-body">
                           <b>
-                            {stage.name} · {stage.count} {stage.count === 1 ? 'fotografía' : 'fotografías'}
+                            {stage.name} · {stage.count} {stage.count === 1 ? tx('fotografía') : tx('fotografías')}
                           </b>
-                          <small>Registro: {stage.recordedAt ? formatDateTime(stage.recordedAt) : 'Pendiente'}</small>
-                          <p>{stage.comment || (stage.count ? 'Evidencias cargadas desde la aplicación móvil.' : 'Sin evidencias en esta etapa.')}</p>
+                          <small>{tx('Registro:')} {stage.recordedAt ? formatDateTime(stage.recordedAt) : tx('Pendiente')}</small>
+                          <p>{stage.comment || (stage.count ? tx('Evidencias cargadas desde la aplicación móvil.') : tx('Sin evidencias en esta etapa.'))}</p>
                           <button
                             type="button"
                             className="btn evidence-toggle"
                             aria-expanded={expandedStage === stage.id}
                             onClick={() => onToggleStage(stage.id)}
                           >
-                            {expandedStage === stage.id ? 'Ocultar evidencias' : stage.count ? `Ver ${stage.count === 1 ? 'fotografía' : `las ${stage.count} fotografías`}` : 'Ver evidencias'}{' '}
+                            {expandedStage === stage.id ? tx('Ocultar evidencias') : stage.count ? tx('Ver {v0}', { v0: stage.count === 1 ? 'fotografía' : `las ${stage.count} fotografías` }) : tx('Ver evidencias')}{' '}
                             <span>{expandedStage === stage.id ? '−' : '＋'}</span>
                           </button>
                         </div>
@@ -1812,7 +1838,7 @@ function FollowTab(props: {
                           <div>
                             <b>{stageTitle(expanded.name)}</b>
                             <small>
-                              Fotografías cargadas por {techName} desde H-ISP Técnico.
+                              {tx('Fotografías cargadas por')} {techName} {tx('desde SIGO.')}
                             </small>
                           </div>
                           <span className="evidence-gallery-count">{expanded.photos.length} archivos</span>
@@ -1825,8 +1851,9 @@ function FollowTab(props: {
                                   <button
                                     type="button"
                                     className="evidence-photo-preview"
-                                    aria-label={`Ampliar ${photo.label} de ${expanded.name}`}
-                                    onClick={() => void onOpenPhoto(photo, expanded.name, expanded.icon)}
+                                    aria-label={tx('Ampliar {v0} de {v1}', { v0: photo.label, v1: expanded.name })}
+                                    onClick={() => void
+  onOpenPhoto(photo, expanded.name, expanded.icon)}
                                   >
                                     <div className={`evidence-photo-scene scene-${((photo.index - 1) % 6) + 1}`}>
                                       <em>{photo.label}</em>
@@ -1835,27 +1862,28 @@ function FollowTab(props: {
                                   </button>
                                   <div className="evidence-photo-meta">
                                     <small>{formatDateTime(photo.capturedAt)}</small>
-                                    <button type="button" className="evidence-download" onClick={() => void onDownload(photo.downloadUrl, photo.fileName)}>
-                                      ↓ Descargar imagen
+                                    <button type="button" className="evidence-download" onClick={() => void
+  onDownload(photo.downloadUrl, photo.fileName)}>
+                                      {tx('↓ Descargar imagen')}
                                     </button>
                                   </div>
                                 </figure>
                               ))}
                             </div>
                             <p className="evidence-gallery-note">
-                              Cada archivo conserva fecha, hora, etapa y metadatos técnicos. No se inventan títulos por fotografía.
+                              {tx('Cada archivo conserva fecha, hora, etapa y metadatos técnicos. No se inventan títulos por fotografía.')}
                             </p>
                           </>
                         ) : (
-                          <div className="empty-evidence">No se han recibido fotografías de esta etapa. El bloque se completará cuando el técnico envíe evidencias.</div>
+                          <div className="empty-evidence">{tx('No se han recibido fotografías de esta etapa. El bloque se completará cuando el técnico envíe evidencias.')}</div>
                         )}
                       </div>
                     ) : null}
                   </div>
 
                   <div className="evidence-comments">
-                    <h4>Comentarios y reportes del técnico</h4>
-                    {followUp.evidences.comments.length === 0 ? <div className="empty">Sin comentarios registrados.</div> : null}
+                    <h4>{tx('Comentarios y reportes del técnico')}</h4>
+                    {followUp.evidences.comments.length === 0 ? <div className="empty">{tx('Sin comentarios registrados.')}</div> : null}
                     {followUp.evidences.comments.map((comment) => (
                       <div key={comment.id} className="evidence-comment">
                         <span className="comment-avatar">{techInitials}</span>
@@ -1877,37 +1905,37 @@ function FollowTab(props: {
                     <div>
                       <h4>
                         {followUp.task.approvalStatus === 'APPROVED'
-                          ? 'Tarea aprobada y cerrada'
+                          ? tx('Tarea aprobada y cerrada')
                           : followUp.task.approvalStatus === 'RETURNED'
-                            ? 'Tarea devuelta para corrección'
+                            ? tx('Tarea devuelta para corrección')
                             : followUp.permissions.approvalAvailable
-                              ? 'Validación administrativa pendiente'
-                              : 'Control de conformidad'}
+                              ? tx('Validación administrativa pendiente')
+                              : tx('Control de conformidad')}
                       </h4>
                       <p>
                         {followUp.task.approvalStatus === 'APPROVED'
-                          ? 'La conformidad quedó registrada por administración.'
+                          ? tx('La conformidad quedó registrada por administración.')
                           : followUp.task.approvalStatus === 'RETURNED'
-                            ? followUp.task.approvalComment || 'El técnico debe atender las observaciones antes de reenviar.'
+                            ? followUp.task.approvalComment || tx('El técnico debe atender las observaciones antes de reenviar.')
                             : followUp.permissions.approvalAvailable
-                              ? 'El técnico reportó el avance para revisión. Revisa evidencias antes de aprobar.'
-                              : 'La aprobación estará disponible cuando el técnico complete y envíe la tarea.'}
+                              ? tx('El técnico reportó el avance para revisión. Revisa evidencias antes de aprobar.')
+                              : tx('La aprobación estará disponible cuando el técnico complete y envíe la tarea.')}
                       </p>
                     </div>
                     <div className="approval-actions">
                       {followUp.task.approvalStatus === 'APPROVED' ? (
-                        <span className="approved-label">✓ Aprobado por administración</span>
+                        <span className="approved-label">{tx('✓ Aprobado por administración')}</span>
                       ) : followUp.permissions.approvalAvailable ? (
                         <>
                           <button type="button" className="btn approve" disabled={approving} onClick={onApprove}>
-                            ✓ Aprobar tarea
+                            {tx('✓ Aprobar tarea')}
                           </button>
                           <button type="button" className="btn return" disabled={approving} onClick={onReturn}>
-                            ↶ Devolver
+                            {tx('↶ Devolver')}
                           </button>
                         </>
                       ) : (
-                        <span className="status s-wait">En ejecución · aprobación no disponible</span>
+                        <span className="status s-wait">{tx('En ejecución · aprobación no disponible')}</span>
                       )}
                     </div>
                   </div>
@@ -1917,34 +1945,34 @@ function FollowTab(props: {
                   <section className="follow-info-card live-map-card">
                     <div className="live-map-head">
                       <div>
-                        <h3>Ubicación del técnico en tiempo real</h3>
-                        <p>Posición reportada por H-ISP Técnico durante la ejecución de la actividad.</p>
+                        <h3>{tx('Ubicación del técnico en tiempo real')}</h3>
+                        <p>{tx('Posición reportada por SIGO durante la ejecución de la actividad.')}</p>
                       </div>
                       <span className="live-indicator">
-                        ● {followUp.liveLocation.stale ? 'GPS DESACTUALIZADO' : 'GPS ACTIVO'} · {formatDateTime(followUp.liveLocation.recordedAt)}
+                        ● {followUp.liveLocation.stale ? tx('GPS DESACTUALIZADO') : tx('GPS ACTIVO')} · {formatDateTime(followUp.liveLocation.recordedAt)}
                       </span>
                     </div>
                     <div className="live-map-content">
                       <iframe
-                        title="Ubicación del técnico en Google Maps"
+                        title={tx('Ubicación del técnico en Google Maps')}
                         loading="lazy"
                         referrerPolicy="no-referrer-when-downgrade"
                         src={`https://maps.google.com/maps?q=${followUp.liveLocation.latitude},${followUp.liveLocation.longitude}&z=16&output=embed`}
                       />
                       <div className="live-map-meta">
                         <div>
-                          <small>TÉCNICO EN CAMPO</small>
+                          <small>{tx('TÉCNICO EN CAMPO')}</small>
                           <b>{techName}</b>
                           <p>{companyName}</p>
                         </div>
                         <div>
-                          <small>UBICACIÓN REPORTADA</small>
-                          <b>{followUp.liveLocation.placeLabel ?? 'Coordenadas GPS'}</b>
-                          <p>Última actualización: {formatDateTime(followUp.liveLocation.recordedAt)}.</p>
+                          <small>{tx('UBICACIÓN REPORTADA')}</small>
+                          <b>{followUp.liveLocation.placeLabel ?? tx('Coordenadas GPS')}</b>
+                          <p>{tx('Última actualización:')} {formatDateTime(followUp.liveLocation.recordedAt)}.</p>
                         </div>
                         <div className="gps-coord">
                           ⌖ {followUp.liveLocation.latitude.toFixed(6)}, {followUp.liveLocation.longitude.toFixed(6)}
-                          {followUp.liveLocation.accuracyMeters != null ? ` · ±${followUp.liveLocation.accuracyMeters} m` : ''}
+                          {followUp.liveLocation.accuracyMeters != null ? tx(' · ±{v0} m', { v0: followUp.liveLocation.accuracyMeters }) : ''}
                         </div>
                       </div>
                     </div>

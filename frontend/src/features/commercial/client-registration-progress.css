@@ -1,0 +1,304 @@
+.client-registration-progress {
+  --crp-ink: #153f68;
+  --crp-muted: #6d8194;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 18px 20px 16px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(49, 137, 202, 0.10), transparent 34%),
+    linear-gradient(128deg, #fff 0%, #f6f9fd 58%, #eef5fb 100%);
+  border: 1px solid #d2e0ed;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(18, 55, 91, 0.08), 0 2px 6px rgba(18, 55, 91, 0.04);
+}
+
+.client-registration-progress::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  right: -78px;
+  top: -118px;
+  border-radius: 50%;
+  border: 1px solid rgba(36, 116, 178, 0.12);
+  box-shadow: 0 0 0 16px rgba(36, 116, 178, 0.025), 0 0 0 32px rgba(36, 116, 178, 0.018);
+}
+
+.client-registration-progress__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.client-registration-progress__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: #3d5870;
+}
+
+.client-registration-progress__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1d70aa;
+  box-shadow: 0 0 0 4px #e4eff8;
+  flex: none;
+}
+
+.client-registration-progress__badge {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e8f1fa;
+  border: 1px solid #d5e4f1;
+  color: #174f7e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.client-registration-progress__track {
+  position: relative;
+  height: 9px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: linear-gradient(90deg, #e7edf4, #dce7f1);
+  border: 1px solid #d9e4ee;
+  border-radius: 30px;
+  box-shadow: inset 0 2px 3px rgba(20, 55, 90, 0.07), 0 1px 0 #fff;
+}
+
+.client-registration-progress__fill {
+  position: relative;
+  height: 100%;
+  border-radius: 30px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #102f59 0%, #15558b 42%, #218bc4 78%, #58b5e2 100%);
+  box-shadow: 0 1px 7px rgba(24, 105, 166, 0.32);
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.client-registration-progress__fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 15%, rgba(255, 255, 255, 0.48) 48%, transparent 75%);
+  transform: translateX(-100%);
+  animation: client-registration-progress-shimmer 3.2s ease-in-out infinite;
+}
+
+.client-registration-progress__tip {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 0 12px rgba(255, 255, 255, 0.9);
+}
+
+.client-registration-progress__steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-registration-progress__steps::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 28px;
+  height: 2px;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    #1a659e 0%,
+    #1a659e var(--crp-complete, 0%),
+    #d5e2ee var(--crp-complete, 0%),
+    #dce6ef 100%
+  );
+}
+
+.client-registration-progress__item {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.client-registration-progress__card {
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+.client-registration-progress__card.is-reachable {
+  cursor: pointer;
+}
+
+.client-registration-progress__card.is-reachable:hover {
+  transform: translateY(-2px);
+  background: #fff;
+  border-color: #d7e4ef;
+  box-shadow: 0 8px 18px rgba(21, 64, 103, 0.08);
+}
+
+.client-registration-progress__card:focus-visible {
+  outline: 2px solid #1d70aa;
+  outline-offset: 2px;
+}
+
+.client-registration-progress__card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.client-registration-progress__num {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #7d91a4;
+  background: linear-gradient(145deg, #f8fafc, #eaf0f5);
+  border: 1px solid #d7e2eb;
+  box-shadow: 0 3px 7px rgba(24, 58, 91, 0.07), inset 0 1px 0 #fff;
+  transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.client-registration-progress__copy {
+  min-width: 0;
+}
+
+.client-registration-progress__copy b {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05px;
+  color: #718496;
+}
+
+.client-registration-progress__copy small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: #9aa8b4;
+}
+
+.client-registration-progress__card.is-active {
+  background: linear-gradient(135deg, #f0f6fc 0%, #e4eff9 100%);
+  border: 1px solid #c4d9eb;
+  box-shadow: 0 7px 18px rgba(23, 76, 125, 0.10), inset 0 1px 0 #fff;
+}
+
+.client-registration-progress__card.is-active .client-registration-progress__num {
+  color: #fff;
+  border: 1px solid #1a6098;
+  background: linear-gradient(145deg, #102f59 0%, #176eaa 65%, #258fc5 100%);
+  box-shadow: 0 6px 14px rgba(18, 76, 127, 0.28), 0 0 0 5px rgba(34, 119, 180, 0.10);
+  animation: client-registration-progress-pulse 2.6s ease-in-out infinite;
+}
+
+.client-registration-progress__card.is-active .client-registration-progress__copy b { color: #153f68; }
+.client-registration-progress__card.is-active .client-registration-progress__copy small { color: #567b9d; }
+
+.client-registration-progress__card.is-completed {
+  background: linear-gradient(135deg, #f7fbff, #edf5fb);
+  border: 1px solid #d8e6f1;
+}
+
+.client-registration-progress__card.is-completed .client-registration-progress__num {
+  color: #fff;
+  background: linear-gradient(145deg, #1a659e, #2c91c5);
+  border-color: #287eb2;
+  box-shadow: 0 4px 10px rgba(28, 105, 160, 0.20);
+}
+
+.client-registration-progress__card.is-completed .client-registration-progress__copy b { color: #315b7d; }
+.client-registration-progress__card.is-completed .client-registration-progress__copy small { color: #849bad; }
+
+.client-registration-progress__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes client-registration-progress-shimmer {
+  0%, 25% { transform: translateX(-110%); }
+  65%, 100% { transform: translateX(110%); }
+}
+
+@keyframes client-registration-progress-pulse {
+  0%, 100% { box-shadow: 0 6px 14px rgba(18, 76, 127, 0.28), 0 0 0 4px rgba(34, 119, 180, 0.08); }
+  50% { box-shadow: 0 7px 18px rgba(18, 76, 127, 0.34), 0 0 0 7px rgba(34, 119, 180, 0.13); }
+}
+
+@media (max-width: 980px) {
+  .client-registration-progress { padding: 16px 14px 14px; }
+  .client-registration-progress__steps { gap: 8px; }
+  .client-registration-progress__card { padding: 9px 8px; gap: 8px; }
+}
+
+@media (max-width: 720px) {
+  .client-registration-progress { padding: 14px 12px; border-radius: 15px; }
+  .client-registration-progress__header { flex-wrap: wrap; }
+  .client-registration-progress__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .client-registration-progress__steps::before { display: none; }
+  .client-registration-progress__card { min-height: 62px; }
+  .client-registration-progress__copy b,
+  .client-registration-progress__copy small { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-registration-progress__fill,
+  .client-registration-progress__card,
+  .client-registration-progress__num {
+    transition: none !important;
+  }
+  .client-registration-progress__fill::before,
+  .client-registration-progress__card.is-active .client-registration-progress__num {
+    animation: none !important;
+  }
+  .client-registration-progress__card.is-reachable:hover {
+    transform: none;
+  }
+}

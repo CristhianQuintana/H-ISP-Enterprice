@@ -168,6 +168,16 @@ export class ContractualService {
     return presentContract(row);
   }
 
+  async deleteContract(actor: ActorContext, id: string, meta: RequestMeta) {
+    const current = await this.contractOrThrow(actor, id, 'contracts.manage');
+    await this.prisma.commercialContract.update({
+      where: { id },
+      data: { deletedAt: new Date(), updatedByUserId: actor.userId },
+    });
+    await this.audit(meta, actor, 'commercial_contracts.deleted', id, current.companyId, { contractNumber: current.contractNumber });
+    return { status: 'deleted' as const };
+  }
+
   async createContract(actor: ActorContext, input: CommercialContractDto, meta: RequestMeta) {
     this.assert(actor, input.companyId, 'contracts.manage');
     this.validateContractInput(input);
@@ -326,12 +336,33 @@ export class ContractualService {
         versions: {
           orderBy: { versionNumber: 'desc' },
           take: 1,
-          include: { _count: { select: { stages: true } } },
+          include: {
+            _count: { select: { stages: true } },
+            stages: { orderBy: { position: 'asc' }, select: { name: true, position: true } },
+          },
         },
       },
       orderBy: { updatedAt: 'desc' },
     });
     return rows.map(presentTemplateCard);
+  }
+
+  async listFlowTemplateVersions(actor: ActorContext, id: string) {
+    this.assertFlowView(actor);
+    await this.templateOrThrow(id);
+    const rows = await this.prisma.flowTemplateVersion.findMany({
+      where: { templateId: id },
+      orderBy: { versionNumber: 'desc' },
+      include: { _count: { select: { stages: true } } },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      versionNumber: row.versionNumber,
+      status: row.status,
+      stagesCount: row._count.stages,
+      createdAt: row.createdAt.toISOString(),
+      publishedAt: row.publishedAt?.toISOString() ?? null,
+    }));
   }
 
   async searchFlowTemplates(actor: ActorContext, query: { q?: string; publishedOnly?: string }) {
@@ -398,7 +429,7 @@ export class ContractualService {
         data: {
           name,
           description: clean(input.description),
-          flowType: input.flowType,
+          flowType: input.flowType ?? 'DIRECT_PURCHASE',
           status: 'DRAFT',
           currentVersion: 0,
           createdByUserId: actor.userId,
@@ -1084,9 +1115,18 @@ function presentTemplateCard(row: {
   status: string;
   currentVersion: number;
   updatedAt: Date;
-  versions: Array<{ versionNumber: number; status: string; _count: { stages: number } }>;
+  versions: Array<{
+    versionNumber: number;
+    status: string;
+    _count: { stages: number };
+    stages?: Array<{ name: string; position: number }>;
+  }>;
 }) {
   const latest = row.versions[0];
+  const stages = (latest?.stages ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((stage) => stage.name);
   return {
     id: row.id,
     name: row.name,
@@ -1095,7 +1135,8 @@ function presentTemplateCard(row: {
     flowTypeLabel: FLOW_TYPE_LABELS[row.flowType] ?? row.flowType,
     status: row.status,
     currentVersion: row.currentVersion || latest?.versionNumber || 0,
-    stagesCount: latest?._count.stages ?? 0,
+    stagesCount: latest?._count.stages ?? stages.length,
+    stages,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 const FORMATS = [
   { id: 'xlsx', name: 'Excel', mark: 'XLS', hint: '.xlsx · editable' },
@@ -27,7 +28,7 @@ const COLUMNS = [
 type FormatId = (typeof FORMATS)[number]['id']
 type ColumnId = (typeof COLUMNS)[number]['id']
 type ClientType = 'all' | 'domestic' | 'corporate'
-type ExportStatus = 'all' | 'active' | 'inactive'
+type ExportStatus = 'all' | 'active' | 'inactive' | 'suspended'
 
 export interface CustomerExportListFilters {
   q: string
@@ -58,6 +59,12 @@ export function CustomerExportModal({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const onCloseRef = useRef(onClose)
+  const busyRef = useRef(busy)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    busyRef.current = busy
+  }, [onClose, busy])
 
   useEffect(() => {
     if (!open) return
@@ -69,13 +76,17 @@ export function CustomerExportModal({
     setBusy(false)
     setError(null)
     setSuccess(null)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const timer = window.setTimeout(() => closeRef.current?.focus(), 0)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === 'Escape' && !busyRef.current) {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
@@ -98,9 +109,10 @@ export function CustomerExportModal({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
-  }, [open, busy, onClose])
+  }, [open])
 
-  if (!open) return null
+  if (!open)
+  return null
 
   const count = selected.size
 
@@ -140,79 +152,86 @@ export function CustomerExportModal({
       link.download = fileName || fallback
       link.click()
       URL.revokeObjectURL(link.href)
-      const message = `Se descargó ${fileName || fallback}.`
+      const message = tx('Se descargó {v0}.', { v0: fileName || fallback })
       setSuccess(message)
       onDone(message)
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No se pudo generar el archivo. Inténtalo nuevamente.')
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo generar el archivo. Inténtalo nuevamente.'))
     } finally {
       setBusy(false)
     }
   }
 
   return createPortal(
-    <div className="cx-export-backdrop">
-      <div ref={dialogRef} className="cx-export-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()}>
+    <div className="cx-export-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
+      <div ref={dialogRef} className="cx-export-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
         <header className="cx-export-head">
           <div>
-            <div className="cx-export-kicker">GESTIÓN DE CLIENTES</div>
-            <h2 id={titleId}>Personalizar exportación</h2>
-            <p>Configura el formato y los datos que deseas incluir en el archivo.</p>
+            <div className="cx-export-kicker">{tx('GESTIÓN DE CLIENTES')}</div>
+            <h2 id={titleId}>{tx('Personalizar exportación')}</h2>
+            <p>{tx('Configura el formato y los datos que deseas incluir en el archivo.')}</p>
           </div>
-          <button ref={closeRef} type="button" className="cx-export-close" aria-label="Cerrar" onClick={() => { if (!busy) onClose() }}>×</button>
+          <button ref={closeRef} type="button" className="cx-export-close" aria-label={tx('Cerrar')} onClick={() => { if (!busy) onClose() }}>×</button>
         </header>
         <div className="cx-export-body">
           <section>
-            <h3>1. Formato del archivo</h3>
-            <div className="cx-export-formats" role="radiogroup" aria-label="Formato del archivo">
+            <h3>{tx('1. Formato del archivo')}</h3>
+            <div className="cx-export-formats" role="radiogroup" aria-label={tx('Formato del archivo')}>
               {FORMATS.map((item) => (
                 <label key={item.id} className={format === item.id ? 'cx-export-format active' : 'cx-export-format'}>
                   <input type="radio" name="customer-export-format" value={item.id} checked={format === item.id} onChange={() => setFormat(item.id)} />
                   <span className="cx-export-mark">{item.mark}</span>
                   <span>
-                    <b>{item.name}</b>
-                    <small>{item.hint}</small>
+                    <b>{tx(item.name)}</b>
+                    <small>{tx(item.hint)}</small>
                   </span>
                 </label>
               ))}
             </div>
           </section>
           <section>
-            <h3>2. Registros que deseas exportar</h3>
+            <h3>{tx('2. Registros que deseas exportar')}</h3>
             <div className="cx-export-filters">
-              <label>
-                Tipo de cliente
-                <select value={clientType} onChange={(event) => setClientType(event.target.value as ClientType)}>
-                  <option value="all">Todos los clientes</option>
-                  <option value="domestic">Solo clientes domésticos</option>
-                  <option value="corporate">Solo clientes corporativos</option>
+              <div className="cx-export-filter">
+                <label htmlFor="cx-export-client-type">{tx('Tipo de cliente')}</label>
+                <select id="cx-export-client-type" value={clientType} onChange={(event) => setClientType(event.target.value as ClientType)}>
+                  <option value="all">{tx('Todos los clientes')}</option>
+                  <option value="domestic">{tx('Solo clientes domésticos')}</option>
+                  <option value="corporate">{tx('Solo clientes corporativos')}</option>
                 </select>
-                <small>Selecciona qué categoría de clientes deseas exportar.</small>
-              </label>
-              <label>
-                Estado de los clientes
-                <select value={status} onChange={(event) => setStatus(event.target.value as ExportStatus)}>
-                  <option value="all">Todos los estados</option>
-                  <option value="active">Solo activos</option>
-                  <option value="inactive">Solo inactivos</option>
+                <small>{tx('Selecciona qué categoría de clientes deseas exportar.')}</small>
+              </div>
+              <div className="cx-export-filter">
+                <label htmlFor="cx-export-status">{tx('Estado de los clientes')}</label>
+                <select id="cx-export-status" value={status} onChange={(event) => setStatus(event.target.value as ExportStatus)}>
+                  <option value="all">{tx('Todos los estados')}</option>
+                  <option value="active">{tx('Solo activos')}</option>
+                  <option value="inactive">{tx('Solo inactivos')}</option>
+                  <option value="suspended">{tx('Solo suspendidos')}</option>
                 </select>
-                <small>Permite limitar los registros incluidos.</small>
-              </label>
+                <small>{tx('Permite limitar los registros incluidos.')}</small>
+              </div>
             </div>
           </section>
           <section>
             <div className="cx-export-cols-head">
-              <h3>3. Columnas que se incluirán</h3>
-              <div>
-                <button type="button" onClick={() => { setSelected(new Set(COLUMNS.map((column) => column.id))); setColumnError(null) }}>Seleccionar todas</button>
-                <button type="button" onClick={() => setSelected(new Set())}>Limpiar</button>
+              <h3>{tx('3. Columnas que se incluirán')}</h3>
+              <div className="cx-export-col-actions">
+                <button type="button" className="cx-export-col-action select" onClick={() => { setSelected(new Set(COLUMNS.map((column) => column.id))); setColumnError(null) }}>
+                  <SelectAllIcon />
+                  {tx('Seleccionar todas')}
+                </button>
+                <button type="button" className="cx-export-col-action clear" onClick={() => setSelected(new Set())}>
+                  <ClearIcon />
+                  {tx('Limpiar')}
+                </button>
               </div>
             </div>
             <div className="cx-export-cols">
               {COLUMNS.map((column) => (
                 <label key={column.id}>
                   <input type="checkbox" checked={selected.has(column.id)} onChange={(event) => toggle(column.id, event.target.checked)} />
-                  {column.label}
+                  {tx(column.label)}
                 </label>
               ))}
             </div>
@@ -222,18 +241,37 @@ export function CustomerExportModal({
           {success ? <p className="cx-export-ok" role="status">{success}</p> : null}
         </div>
         <footer className="cx-export-foot">
-          <span>{count} {count === 1 ? 'columna seleccionada' : 'columnas seleccionadas'} · Vista previa de configuración</span>
+          <span>{count} {count === 1 ? 'columna seleccionada' : 'columnas seleccionadas'} {tx('· Vista previa de configuración')}</span>
           <div>
-            <button type="button" className="cx-export-cancel" onClick={() => { if (!busy) onClose() }} disabled={busy}>Cancelar</button>
-            <button type="button" className="cx-export-submit" onClick={() => void exportFile()} disabled={busy}>
+            <button type="button" className="cx-export-cancel" onClick={() => { if (!busy) onClose() }} disabled={busy}>{tx('Cancelar')}</button>
+            <button type="button" className="cx-export-submit" onClick={() => void
+  exportFile()} disabled={busy}>
               <DownloadIcon />
-              {busy ? 'Generando…' : 'Exportar archivo'}
+              {busy ? tx('Generando…') : tx('Exportar archivo')}
             </button>
           </div>
         </footer>
       </div>
     </div>,
     document.body,
+  )
+}
+
+function SelectAllIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 11.5 11 13.5 15.5 9" />
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+    </svg>
+  )
+}
+
+function ClearIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 6l12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
   )
 }
 

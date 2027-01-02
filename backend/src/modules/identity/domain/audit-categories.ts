@@ -16,7 +16,7 @@ export function auditCategory(action: string): AuditCategoryCode {
   if (action.startsWith('company.')) return 'companies';
   if (action.startsWith('mobile.')) return 'mobile';
   if (action.startsWith('warehouse.')) return 'warehouse';
-  if (action.startsWith('settings.') || action.startsWith('access.') || action.startsWith('audit.')) return 'web';
+  if (action.startsWith('settings.') || action.startsWith('integrations.') || action.startsWith('access.') || action.startsWith('audit.')) return 'web';
   if (/^(customers|services|contracts|flow_templates|suppliers|company_service_records|billing|collections|staff|work_orders|employee)\./.test(action)) {
     return 'modules';
   }

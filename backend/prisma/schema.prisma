@@ -46,6 +46,8 @@ model Company {
   employees          Employee[]
   taxCredential      CompanyTaxCredential?
   customers          Customer[]
+  customerStatusChanges CustomerStatusChange[]
+  customerNotificationBatches CustomerNotificationBatch[]
   customerServices   CustomerService[]
   suppliers          Supplier[]
   supplierServices   SupplierService[]
@@ -87,6 +89,8 @@ model Company {
   customerReminderDispatches CustomerReminderDispatch[]
   payrollSettlements    PayrollSettlement[]
   cashBoxRequests       CashBoxRequest[]
+  receiptAutomations    CollectionReceiptAutomation[]
+  receiptDispatches     CollectionReceiptDispatch[]
 
   @@map("companies")
 }
@@ -127,6 +131,7 @@ model User {
   photoMimeType  String?   @map("photo_mime_type") @db.VarChar(100)
   photoSizeBytes BigInt?   @map("photo_size_bytes")
   photoUpdatedAt DateTime? @map("photo_updated_at") @db.Timestamptz(6)
+  internalNotificationsEnabled Boolean @default(true) @map("internal_notifications_enabled")
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -187,6 +192,11 @@ model User {
   billingAttachmentsUploaded   BillingDocumentAttachment[] @relation("BillingAttachmentUploadedBy")
   billingStatusChanges         BillingDocument[]      @relation("BillingDocumentStatusChangedBy")
   collectionPaymentsRegistered CollectionPayment[]    @relation("CollectionPaymentRegisteredBy")
+  whatsappSessionsCreated      WhatsAppSession[]      @relation("WhatsAppSessionCreatedBy")
+  customerStatusChanges        CustomerStatusChange[] @relation("CustomerStatusChangedBy")
+  customerNotificationBatches  CustomerNotificationBatch[] @relation("CustomerNotificationCreatedBy")
+  receiptAutomationsCreated    CollectionReceiptAutomation[] @relation("ReceiptAutomationCreatedBy")
+  receiptAutomationsUpdated    CollectionReceiptAutomation[] @relation("ReceiptAutomationUpdatedBy")
 
   @@map("users")
 }
@@ -452,6 +462,8 @@ model Employee {
   areaId              String?   @map("area_id") @db.Uuid
   employmentStartDate DateTime? @map("employment_start_date") @db.Date
   employmentType      String?   @map("employment_type") @db.VarChar(40)
+  temporaryStartDate  DateTime? @map("temporary_start_date") @db.Date
+  temporaryEndDate    DateTime? @map("temporary_end_date") @db.Date
   workModality        String?   @map("work_modality") @db.VarChar(40)
   workSchedule        String?   @map("work_schedule") @db.Text
   workStartTime       DateTime? @map("work_start_time") @db.Time(0)
@@ -645,6 +657,8 @@ model CashBoxRequest {
   requestDate         DateTime @map("request_date") @db.Date
   periodLabel         String   @map("period_label") @db.VarChar(80)
   requestDescription  String   @map("request_description") @db.VarChar(300)
+  requestType         String   @default("REPLENISHMENT") @map("request_type") @db.VarChar(20)
+  observations        String?  @db.Text
   status              String   @default("ISSUED") @db.VarChar(20)
   totalAmount         Decimal  @map("total_amount") @db.Decimal(12, 2)
   createdByUserId     String   @map("created_by_user_id") @db.Uuid
@@ -700,6 +714,7 @@ model CompanyArea {
   updatedBy   User?                @relation("AreaUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   employees   Employee[]
   activities  Activity[]
+  whatsappSessions WhatsAppSession[]
 
   @@index([isActive])
   @@index([responsibleEmployeeId])
@@ -824,6 +839,7 @@ model Customer {
   billingReference      String?   @map("billing_reference") @db.Text
   installationReference String?   @map("installation_reference") @db.Text
   isActive              Boolean   @default(true) @map("is_active")
+  commercialStatus      String    @default("ACTIVE") @map("commercial_status") @db.VarChar(20)
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(6)
@@ -841,10 +857,14 @@ model Customer {
   networkNodes         NetworkNode[]
   reminderRecipients   CustomerReminderRecipient[]
   reminderDispatches   CustomerReminderDispatch[]
+  statusChanges        CustomerStatusChange[]
+  notificationItems    CustomerNotificationItem[]
+  receiptDispatches    CollectionReceiptDispatch[]
 
   @@unique([companyId, code])
   @@unique([companyId, documentType, documentNumber])
   @@index([companyId, customerType, isActive])
+  @@index([companyId, commercialStatus])
   @@index([companyId, customerKind])
   @@map("customers")
 }
@@ -911,6 +931,11 @@ model CustomerService {
   recordReference         String?   @map("record_reference") @db.VarChar(60)
   observations            String?   @db.Text
   planId                  String?   @map("plan_id") @db.Uuid
+  billingPeriod           String?   @map("billing_period") @db.VarChar(20)
+  catalogOrigin           String    @default("CATALOG") @map("catalog_origin") @db.VarChar(20)
+  customDescription       String?   @map("custom_description") @db.Text
+  billingDateMode         String    @default("AUTOMATIC") @map("billing_date_mode") @db.VarChar(20)
+  billingDate             DateTime? @map("billing_date") @db.Date
   createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -925,6 +950,7 @@ model CustomerService {
   billingDocuments BillingDocument[]
   collectionObligations CollectionObligation[]
   equipmentAssignments CustomerServiceEquipment[]
+  reminderDispatches CustomerReminderDispatch[]
 
   @@index([companyId, customerId])
   @@index([planId])
@@ -2277,6 +2303,7 @@ model CollectionObligation {
   service  CustomerService?    @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   document BillingDocument?    @relation(fields: [documentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   payments CollectionPayment[]
+  receiptDispatches CollectionReceiptDispatch[]
 
   @@index([companyId, status, currency])
   @@index([customerId, dueOn])
@@ -2315,6 +2342,7 @@ model CollectionPayment {
   receivingAccount CollectionReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   registeredBy User @relation("CollectionPaymentRegisteredBy", fields: [registeredByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   charges    CollectionPaymentCharge[]
+  receiptDispatches CollectionReceiptDispatch[]
 
   @@unique([companyId, idempotencyKey])
   @@index([obligationId, paidOn])
@@ -2841,23 +2869,53 @@ model ActivityNotificationDelivery {
 
 /// Sesión de WhatsApp vinculada mediante Baileys. El frontend solo consulta estado e identificador.
 model WhatsAppSession {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  companyId   String    @map("company_id") @db.Uuid
-  label       String    @db.VarChar(120)
-  sessionName String    @map("session_name") @db.VarChar(80)
-  phoneE164   String?   @map("phone_e164") @db.VarChar(20)
-  status      String    @default("DISCONNECTED") @db.VarChar(20)
-  lastError   String?   @map("last_error") @db.Text
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  code             String    @unique @db.VarChar(40)
+  label            String    @db.VarChar(120)
+  sessionName      String    @map("session_name") @db.VarChar(80)
+  phoneE164        String?   @map("phone_e164") @db.VarChar(20)
+  usageLabel       String    @default("Uso general") @map("usage_label") @db.VarChar(120)
+  areaId           String?   @map("area_id") @db.Uuid
+  description      String?   @db.Text
+  status           String    @default("DISCONNECTED") @db.VarChar(20)
+  pairingState     String?   @map("pairing_state") @db.VarChar(30)
+  lastError        String?   @map("last_error") @db.Text
+  lastConnectedAt  DateTime? @map("last_connected_at") @db.Timestamptz(6)
+  lastActivityAt   DateTime? @map("last_activity_at") @db.Timestamptz(6)
+  pairingExpiresAt DateTime? @map("pairing_expires_at") @db.Timestamptz(6)
+  createdByUserId  String?   @map("created_by") @db.Uuid
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   company    Company                     @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  area       CompanyArea?                @relation(fields: [areaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy  User?                       @relation("WhatsAppSessionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  authState  WhatsAppAuthState?
   rules      CustomerReminderRule[]
   dispatches CustomerReminderDispatch[]
+  notificationBatches CustomerNotificationBatch[]
+  receiptAutomations CollectionReceiptAutomation[]
+  receiptDispatches CollectionReceiptDispatch[]
 
   @@unique([companyId, sessionName])
   @@index([companyId, status])
+  @@index([phoneE164])
+  @@index([areaId])
   @@map("whatsapp_sessions")
+}
+
+/// Credenciales cifradas de Baileys. Nunca se exponen al frontend.
+model WhatsAppAuthState {
+  sessionId   String   @id @map("session_id") @db.Uuid
+  credsCipher String   @map("creds_cipher") @db.Text
+  keysCipher  String   @map("keys_cipher") @db.Text
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  session WhatsAppSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("whatsapp_auth_states")
 }
 
 /// Regla de recordatorio automático de clientes por WhatsApp.
@@ -2867,12 +2925,32 @@ model CustomerReminderRule {
   name               String    @db.VarChar(120)
   description        String?   @db.VarChar(240)
   eventCode          String    @map("event_code") @db.VarChar(40)
-  status             String    @default("ACTIVE") @db.VarChar(20)
+  kind               String    @default("REMINDER") @db.VarChar(20)
+  status             String    @default("DRAFT") @db.VarChar(20)
   whatsappSessionId  String    @map("whatsapp_session_id") @db.Uuid
   recipientMode      String    @map("recipient_mode") @db.VarChar(20)
   audienceType       String?   @map("audience_type") @db.VarChar(20)
   audienceFilters    Json      @default("{}") @map("audience_filters")
   messageBody        String    @map("message_body") @db.Text
+  templateBefore     String?   @map("template_before") @db.Text
+  templateSameDay    String?   @map("template_same_day") @db.Text
+  templateAfter      String?   @map("template_after") @db.Text
+  dateSource         String?   @map("date_source") @db.VarChar(40)
+  customEventName    String?   @map("custom_event_name") @db.VarChar(120)
+  customEventDescription String? @map("custom_event_description") @db.VarChar(240)
+  customEventAt      DateTime? @map("custom_event_at") @db.Timestamptz(6)
+  repeatMonthly      Boolean   @default(false) @map("repeat_monthly")
+  scheduledAt        DateTime? @map("scheduled_at") @db.Timestamptz(6)
+  attachImage        Boolean   @default(false) @map("attach_image")
+  imageStorageKey    String?   @map("image_storage_key") @db.VarChar(255)
+  imageOriginalName  String?   @map("image_original_name") @db.VarChar(255)
+  imageMimeType      String?   @map("image_mime_type") @db.VarChar(80)
+  imageSizeBytes     Int?      @map("image_size_bytes")
+  lastRunAt          DateTime? @map("last_run_at") @db.Timestamptz(6)
+  sentCount          Int       @default(0) @map("sent_count")
+  failedCount        Int       @default(0) @map("failed_count")
+  skippedCount       Int       @default(0) @map("skipped_count")
+  sendGeneration     Int       @default(0) @map("send_generation")
   createdByUserId    String    @map("created_by_user_id") @db.Uuid
   updatedByUserId    String?   @map("updated_by_user_id") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -2888,6 +2966,7 @@ model CustomerReminderRule {
   dispatches      CustomerReminderDispatch[]
 
   @@index([companyId, status, deletedAt])
+  @@index([companyId, kind, status])
   @@index([whatsappSessionId])
   @@map("customer_reminder_rules")
 }
@@ -2899,6 +2978,8 @@ model CustomerReminderMoment {
   amount     Int
   unit       String @db.VarChar(10)
   direction  String @db.VarChar(10)
+  templateContext String @default("BEFORE") @map("template_context") @db.VarChar(10)
+  messageBody String? @map("message_body") @db.Text
 
   rule       CustomerReminderRule       @relation(fields: [ruleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   dispatches CustomerReminderDispatch[]
@@ -2926,18 +3007,26 @@ model CustomerReminderDispatch {
   ruleId             String    @map("rule_id") @db.Uuid
   momentId           String?   @map("moment_id") @db.Uuid
   customerId         String    @map("customer_id") @db.Uuid
+  serviceId          String?   @map("service_id") @db.Uuid
   whatsappSessionId  String    @map("whatsapp_session_id") @db.Uuid
   sourceType         String    @map("source_type") @db.VarChar(40)
   sourceId           String    @map("source_id") @db.Uuid
   eventDate          DateTime  @map("event_date") @db.Date
+  cycleKey           String?   @map("cycle_key") @db.VarChar(7)
   scheduledAt        DateTime  @map("scheduled_at") @db.Timestamptz(6)
   nextAttemptAt      DateTime? @map("next_attempt_at") @db.Timestamptz(6)
   status             String    @default("PENDING") @db.VarChar(20)
   skipReason         String?   @map("skip_reason") @db.VarChar(80)
   errorMessage       String?   @map("error_message") @db.Text
   providerResponse   String?   @map("provider_response") @db.Text
+  renderedBody       String?   @map("rendered_body") @db.Text
+  recipientPhone     String?   @map("recipient_phone") @db.VarChar(20)
+  deliveryStatus     String?   @map("delivery_status") @db.VarChar(20)
+  deliveredAt        DateTime? @map("delivered_at") @db.Timestamptz(6)
+  readAt             DateTime? @map("read_at") @db.Timestamptz(6)
   attempts           Int       @default(0)
   sentAt             DateTime? @map("sent_at") @db.Timestamptz(6)
+  sendGeneration     Int       @default(0) @map("send_generation")
   idempotencyKey     String    @unique @map("idempotency_key") @db.VarChar(180)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -2946,10 +3035,137 @@ model CustomerReminderDispatch {
   rule            CustomerReminderRule    @relation(fields: [ruleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   moment          CustomerReminderMoment? @relation(fields: [momentId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   customer        Customer                @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service         CustomerService?        @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   whatsappSession WhatsAppSession         @relation(fields: [whatsappSessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([status, scheduledAt])
   @@index([ruleId, status])
+  @@index([ruleId, cycleKey])
+  @@index([ruleId, sendGeneration])
   @@index([companyId, sentAt])
+  @@index([serviceId])
+  @@index([providerResponse])
   @@map("customer_reminder_dispatches")
+}
+
+model CustomerStatusChange {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  customerId      String   @map("customer_id") @db.Uuid
+  fromStatus      String   @map("from_status") @db.VarChar(20)
+  toStatus        String   @map("to_status") @db.VarChar(20)
+  reason          String?  @db.VarChar(500)
+  changedByUserId String   @map("changed_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  changedBy User     @relation("CustomerStatusChangedBy", fields: [changedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([customerId, createdAt])
+  @@map("customer_status_changes")
+}
+
+model CustomerNotificationBatch {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String   @map("company_id") @db.Uuid
+  whatsappSessionId  String   @map("whatsapp_session_id") @db.Uuid
+  messageBody        String   @map("message_body") @db.Text
+  idempotencyKey     String   @unique @map("idempotency_key") @db.VarChar(80)
+  createdByUserId    String   @map("created_by_user_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company         Company                     @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  whatsappSession WhatsAppSession             @relation(fields: [whatsappSessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy       User                        @relation("CustomerNotificationCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items           CustomerNotificationItem[]
+
+  @@index([companyId, createdAt])
+  @@map("customer_notification_batches")
+}
+
+model CustomerNotificationItem {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId            String    @map("batch_id") @db.Uuid
+  customerId         String    @map("customer_id") @db.Uuid
+  recipientPhone     String?   @map("recipient_phone") @db.VarChar(20)
+  status             String    @db.VarChar(20)
+  providerMessageId  String?   @map("provider_message_id") @db.Text
+  errorMessage       String?   @map("error_message") @db.Text
+  sentAt             DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  batch    CustomerNotificationBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer Customer                  @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([batchId, customerId])
+  @@map("customer_notification_items")
+}
+
+/// Configuración independiente por empresa y periodo del envío automático de recibos de cobranza por WhatsApp.
+model CollectionReceiptAutomation {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String   @map("company_id") @db.Uuid
+  periodLabel        String   @map("period_label") @db.VarChar(7)
+  name               String   @db.VarChar(120)
+  description        String   @db.VarChar(400)
+  isActive           Boolean  @default(false) @map("is_active")
+  triggerEvent       String   @default("PAID") @map("trigger_event") @db.VarChar(40)
+  attachReceipt      Boolean  @default(true) @map("attach_receipt")
+  attachmentFormat   String   @default("PDF") @map("attachment_format") @db.VarChar(10)
+  whatsappSessionId  String?  @map("whatsapp_session_id") @db.Uuid
+  messageTemplate    String   @map("message_template") @db.Text
+  version            Int      @default(1)
+  createdByUserId    String   @map("created_by_user_id") @db.Uuid
+  updatedByUserId    String   @map("updated_by_user_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company         Company                    @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  whatsappSession WhatsAppSession?           @relation(fields: [whatsappSessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy       User                       @relation("ReceiptAutomationCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedBy       User                       @relation("ReceiptAutomationUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  dispatches      CollectionReceiptDispatch[]
+
+  @@unique([companyId, periodLabel])
+  @@map("collection_receipt_automations")
+}
+
+/// Intento de envío de un recibo pagado. La clave de idempotencia impide duplicados.
+model CollectionReceiptDispatch {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String    @map("company_id") @db.Uuid
+  automationId       String    @map("automation_id") @db.Uuid
+  automationVersion  Int       @map("automation_version")
+  obligationId       String    @map("obligation_id") @db.Uuid
+  paymentId          String    @map("payment_id") @db.Uuid
+  customerId         String    @map("customer_id") @db.Uuid
+  whatsappSessionId  String?   @map("whatsapp_session_id") @db.Uuid
+  recipientPhone     String?   @map("recipient_phone") @db.VarChar(20)
+  status             String    @default("PENDING") @db.VarChar(20)
+  attachmentFormat   String?   @map("attachment_format") @db.VarChar(10)
+  attachmentName     String?   @map("attachment_name") @db.VarChar(180)
+  messageTemplate    String    @map("message_template") @db.Text
+  renderedMessage    String?   @map("rendered_message") @db.Text
+  errorCode          String?   @map("error_code") @db.VarChar(60)
+  errorMessage       String?   @map("error_message") @db.Text
+  attempts           Int       @default(0)
+  nextAttemptAt      DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  idempotencyKey     String    @unique @map("idempotency_key") @db.VarChar(120)
+  providerMessageId  String?   @map("provider_message_id") @db.Text
+  sentAt             DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company         Company                     @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  automation      CollectionReceiptAutomation @relation(fields: [automationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  obligation      CollectionObligation        @relation(fields: [obligationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payment         CollectionPayment           @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer        Customer                    @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  whatsappSession WhatsAppSession?            @relation(fields: [whatsappSessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([companyId, createdAt])
+  @@index([obligationId])
+  @@map("collection_receipt_dispatches")
 }

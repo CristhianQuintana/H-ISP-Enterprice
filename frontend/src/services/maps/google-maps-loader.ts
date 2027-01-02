@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 /** Carga única de Maps JavaScript API + Places (clave VITE_GOOGLE_MAPS_API_KEY / HISP_MAPS_WEB). */
 
 export type GoogleLatLng = { lat: () => number; lng: () => number }
@@ -60,6 +61,11 @@ export type GoogleMapsNamespace = {
     PlacesServiceStatus?: { OK: string }
   }
   LatLngBounds: new () => { extend: (c: { lat: number; lng: number }) => void }
+  InfoWindow: new (opts?: Record<string, unknown>) => {
+    setContent: (content: string | HTMLElement) => void
+    open: (opts: { map: unknown; anchor?: unknown }) => void
+    close: () => void
+  }
   Size: new (width: number, height: number) => unknown
   Point: new (x: number, y: number) => unknown
   SymbolPath: { CIRCLE: unknown }
@@ -89,11 +95,13 @@ export function getGoogleMapsApi(): GoogleMapsNamespace | null {
 
 export function loadGoogleMapsApi(): Promise<GoogleMapsNamespace> {
   if (!WEB_KEY) {
-    return Promise.reject(new Error('Google Maps no configurado. Defina VITE_GOOGLE_MAPS_API_KEY (HISP_MAPS_WEB).'))
+    return Promise.reject(new Error(tx('Google Maps no configurado. Defina VITE_GOOGLE_MAPS_API_KEY (HISP_MAPS_WEB).')))
   }
   const existing = getGoogleMapsApi()
-  if (existing?.places) return Promise.resolve(existing)
-  if (loadPromise) return loadPromise
+  if (existing?.places)
+  return Promise.resolve(existing)
+  if (loadPromise)
+  return loadPromise
 
   loadPromise = new Promise((resolve, reject) => {
     const w = window as WindowWithMaps
@@ -103,7 +111,7 @@ export function loadGoogleMapsApi(): Promise<GoogleMapsNamespace> {
         resolve(api)
         return
       }
-      reject(new Error('Google Maps cargó sin Places API.'))
+      reject(new Error(tx('Google Maps cargó sin Places API.')))
     }
 
     if (getGoogleMapsApi()?.places) {
@@ -111,7 +119,7 @@ export function loadGoogleMapsApi(): Promise<GoogleMapsNamespace> {
       return
     }
 
-    const prior = document.querySelector<HTMLScriptElement>(`script[${SCRIPT_ATTR}="1"],script[src*="maps.googleapis.com/maps/api/js"]`)
+    const prior = document.querySelector<HTMLScriptElement>(tx('script[{v0}="1"],script[src*="maps.googleapis.com/maps/api/js"]', { v0: SCRIPT_ATTR }))
     if (prior) {
       const check = window.setInterval(() => {
         if (getGoogleMapsApi()?.places) {
@@ -123,7 +131,7 @@ export function loadGoogleMapsApi(): Promise<GoogleMapsNamespace> {
         window.clearInterval(check)
         if (!getGoogleMapsApi()?.places) {
           loadPromise = null
-          reject(new Error('Google Maps no respondió a tiempo.'))
+          reject(new Error(tx('Google Maps no respondió a tiempo.')))
         }
       }, 15000)
       return
@@ -141,7 +149,7 @@ export function loadGoogleMapsApi(): Promise<GoogleMapsNamespace> {
     script.onerror = () => {
       loadPromise = null
       delete w.__hispGoogleMapsReady
-      reject(new Error('No se pudo cargar Google Maps JavaScript API.'))
+      reject(new Error(tx('No se pudo cargar Google Maps JavaScript API.')))
     }
     document.head.appendChild(script)
   })

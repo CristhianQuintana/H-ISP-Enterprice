@@ -1,10 +1,12 @@
+import { tx } from '../../shared/i18n/i18n.tsx'
 export type ValidityUnit = 'MONTHS' | 'DAYS'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function parseDay(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
-  const date = new Date(`${value}T00:00:00.000Z`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+  return null
+  const date = new Date(tx('{v0}T00:00:00.000Z', { v0: value }))
   return Number.isNaN(date.getTime()) ? null : date
 }
 
@@ -18,7 +20,8 @@ function daysInMonth(year: number, monthIndex: number): number {
 
 export function addContractValidity(start: string, amount: number, unit: ValidityUnit): string | null {
   const date = parseDay(start)
-  if (!date || !Number.isInteger(amount) || amount <= 0) return null
+  if (!date || !Number.isInteger(amount) || amount <= 0)
+  return null
   if (unit === 'DAYS') {
     return formatDay(new Date(date.getTime() + amount * DAY_MS))
   }
@@ -34,7 +37,9 @@ export function addContractValidity(start: string, amount: number, unit: Validit
 
 export function capacityNumberError(value: string): string | null {
   const text = value.trim()
-  if (!text) return 'Indique la capacidad o ancho de banda.'
-  if (!/^\d+(\.\d+)?$/.test(text) || Number(text) <= 0) return 'La capacidad debe ser un número positivo.'
+  if (!text)
+  return tx('Indique la capacidad o ancho de banda.')
+  if (!/^\d+(\.\d+)?$/.test(text) || Number(text) <= 0)
+  return tx('La capacidad debe ser un número positivo.')
   return null
 }

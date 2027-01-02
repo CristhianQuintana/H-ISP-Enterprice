@@ -1,12 +1,15 @@
 import { Fragment, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { apiClient } from '../../app/configuration/api.ts'
 import { ApiError } from '../../services/api/api-error.ts'
 import { getGoogleMapsApi, loadGoogleMapsApi } from '../../services/maps/google-maps-loader.ts'
 import { Workspace } from '../shell/Workspace.tsx'
 import { CustomerExportModal } from './customer-export-modal.tsx'
 import { CustomersModuleHeader, type CustomersSection } from './customers-module-header.tsx'
+import { useConfirmDialog } from '../../shared/confirm-dialog.tsx'
+import { ViewModeToggle } from '../shell/view-mode-toggle.tsx'
 import './customers-directory.css'
+import { platformTimeZone } from '../../shared/platform-clock.ts'
+import { tx } from '../../shared/i18n/i18n.tsx'
 
 interface Item {
   id: string
@@ -20,6 +23,7 @@ interface Item {
   email: string
   phone: string | null
   isActive: boolean
+  commercialStatus?: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE'
   district: string | null
   installationAddress: string | null
   department: string | null
@@ -40,7 +44,14 @@ interface Detail extends Item {
   services: Array<Record<string, unknown> & { id: string; name: string }>
 }
 
-interface Summary { total: number; domestic: number; corporate: number; active: number; inactive: number }
+interface Summary { total: number; domestic: number; corporate: number; active: number; suspended?: number; inactive: number }
+interface WhatsAppSender { id: string; label: string; phoneMasked: string | null; status: string; selectable: boolean }
+interface NotifyResult {
+  sent: number
+  failed: number
+  total: number
+  items: Array<{ customerId: string; customerName: string; customerCode: string; phone: string | null; status: string; errorMessage: string | null }>
+}
 interface PageData { items: Item[]; total: number; page: number; pageSize: number; summary: Summary; statusAvailability: string }
 
 const COLUMNS: Array<[string, string, boolean]> = [
@@ -59,9 +70,10 @@ const COLUMNS: Array<[string, string, boolean]> = [
   ['actions', 'Acciones', true],
 ]
 
-export function CustomersDirectory({ companies, canManage, notice, onCreate, onEdit, renderServices, section, onSection }: {
+export function CustomersDirectory({ companies, canManage, canDelete = false, notice, onCreate, onEdit, renderServices, section, onSection }: {
   companies: Array<{ companyId: string; legalName: string }>
   canManage: boolean
+  canDelete?: boolean
   notice?: string | null
   onCreate: () => void
   onEdit: (id: string) => void
@@ -69,6 +81,7 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
   section: CustomersSection
   onSection: (section: CustomersSection) => void
 }) {
+  const { ask, dialog } = useConfirmDialog()
   const [draftQuery, setDraftQuery] = useState('')
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
@@ -86,11 +99,10 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
   const [selected, setSelected] = useState<Map<string, Item>>(new Map())
   const [openRow, setOpenRow] = useState<string | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [photo, setPhoto] = useState<string | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
-  const [action, setAction] = useState<'status' | 'export' | 'notify' | 'deactivate'>('status')
+  const [action, setAction] = useState<'status' | 'export' | 'notify'>('status')
   const [nextStatus, setNextStatus] = useState('ACTIVE')
   const [message, setMessage] = useState('')
   const [reason, setReason] = useState('')
@@ -99,12 +111,22 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
   const [bulkError, setBulkError] = useState<string | null>(null)
   const [bulkBusy, setBulkBusy] = useState(false)
   const [exportFormat, setExportFormat] = useState<'xlsx' | 'docx' | 'pdf'>('xlsx')
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(notice ?? null)
   const [reloadKey, setReloadKey] = useState(0)
   const closeRef = useRef<HTMLButtonElement>(null)
   const exportRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   const [exportOpen, setExportOpen] = useState(false)
+  const [senders, setSenders] = useState<WhatsAppSender[]>([])
+  const [senderId, setSenderId] = useState('')
+  const [notifyResult, setNotifyResult] = useState<NotifyResult | null>(null)
+  const notifyKey = useRef(crypto.randomUUID())
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setToast((current) => current === notice ? null : current), 4200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { setQuery(draftQuery); setPage(1) }, 400)
@@ -121,13 +143,14 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
     if (customerType) params.set('customerType', customerType)
     if (commercialStatus) params.set('status', commercialStatus)
     if (companyId) params.set('companyId', companyId)
-    void apiClient.getJson(`/api/v1/customers?${params.toString()}`).then((body) => {
+    void
+  apiClient.getJson(`/api/v1/customers?${params.toString()}`).then((body) => {
       if (!active) return
-      if (!isPage(body)) { setError('No se pudo cargar esta información'); return }
+      if (!isPage(body)) { setError(tx('No se pudo cargar esta información')); return }
       setData(body)
       setError(null)
     }).catch((caught: unknown) => {
-      if (active) setError(caught instanceof ApiError ? caught.message : 'No se pudo cargar esta información')
+      if (active) setError(caught instanceof ApiError ? caught.message : tx('No se pudo cargar esta información'))
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [query, type, status, companyId, tab, page, pageSize, reloadKey])
@@ -145,18 +168,36 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo) }, [photo])
 
   useEffect(() => {
+    if (!bulkOpen) return
+    notifyKey.current = crypto.randomUUID()
+    setNotifyResult(null)
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !bulkBusy) setBulkOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [bulkOpen, bulkBusy])
+
+  useEffect(() => {
+    if (!bulkOpen || action !== 'notify') return
+    const company = companyId || [...selected.values()][0]?.companyId
+    const params = company ? `?companyId=${encodeURIComponent(company)}` : ''
+    void
+  apiClient.getJson(`/api/v1/whatsapp/sessions${params}`).then((body) => {
+      const rows = Array.isArray(body) ? body.filter(isSender) : []
+      setSenders(rows)
+      setSenderId((current) => current && rows.some((row) => row.id === current && row.selectable) ? current : rows.find((row) => row.selectable)?.id ?? '')
+    }).catch(() => { setSenders([]); setSenderId('') })
+  }, [bulkOpen, action, companyId, selected])
+
+  useEffect(() => {
     if (!menuId) return
     const close = (event: Event) => {
       const target = event.target
-      if (target instanceof Element && (target.closest('.menu-portal') || target.closest('[data-row-menu]'))) return
+      if (target instanceof Element && (target.closest('.actions .menu') || target.closest('[data-row-menu]'))) return
       setMenuId(null)
     }
-    const onScroll = () => setMenuId(null)
     document.addEventListener('mousedown', close)
-    window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('mousedown', close)
-      window.removeEventListener('scroll', onScroll, true)
     }
   }, [menuId])
 
@@ -196,6 +237,19 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
     })
   }
 
+  async function removeCustomer(id: string, name: string) {
+    if (!(await ask({ title: tx('Eliminar cliente'), body: tx('Se dará de baja el cliente y dejará de mostrarse en el directorio.'), record: name, confirmLabel: tx('Eliminar'), tone: 'danger' }))) return
+    try {
+      await apiClient.deleteJson(`/api/v1/customers/${id}`)
+      setDetail(null)
+      setMenuId(null)
+      setReloadKey((value) => value + 1)
+      setToast(tx('Cliente eliminado.'))
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tx('No se pudo eliminar el cliente.'))
+    }
+  }
+
   async function openDetail(id: string) {
     const body = await apiClient.getJson(`/api/v1/customers/${id}`)
     if (!isDetail(body)) return
@@ -230,9 +284,9 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
         link.click()
         URL.revokeObjectURL(link.href)
         setBulkOpen(false)
-        setToast(`Se exportaron ${ids.length} clientes seleccionados.`)
+        setToast(tx('Se exportaron {v0} clientes seleccionados.', { v0: ids.length }))
       } catch (caught) {
-        setBulkError(caught instanceof ApiError ? caught.message : 'No se pudo exportar la selección.')
+        setBulkError(caught instanceof ApiError ? caught.message : tx('No se pudo exportar la selección.'))
       } finally {
         setBulkBusy(false)
       }
@@ -240,25 +294,38 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
     }
     if (action === 'notify') {
       if (!message.trim()) { setNotifyError('Escribe el mensaje antes de continuar.'); return }
-      setBulkOpen(false)
-      setToast(`Notificación preparada para ${ids.length} clientes. No se realizó ningún envío.`)
+      if (!senderId) { setNotifyError('Seleccione un remitente de WhatsApp conectado.'); return }
+      setBulkBusy(true)
+      try {
+        const body = await apiClient.postJson('/api/v1/customers/notify', {
+          ids,
+          message: message.trim(),
+          whatsappSessionId: senderId,
+          idempotencyKey: notifyKey.current,
+        })
+        if (!isNotify(body)) { setBulkError('No se pudo interpretar el resultado del envío.'); return }
+        setNotifyResult(body)
+        setToast(body.failed === 0 ? tx('Se enviaron {v0} mensajes por WhatsApp.', { v0: body.sent }) : tx('Se enviaron {v0} mensajes y {v1} fallaron.', { v0: body.sent, v1: body.failed }))
+      } catch (caught) {
+        setBulkError(caught instanceof ApiError ? caught.message : tx('No se pudo enviar la notificación.'))
+      } finally {
+        setBulkBusy(false)
+      }
       return
     }
-    if (action === 'deactivate' && !reason.trim()) { setReasonError('Indique el motivo de la baja.'); return }
-    if (action === 'status' && nextStatus === 'SUSPENDED') { setBulkError('El estado suspendido no está definido en el modelo comercial.'); return }
-    const confirmText = action === 'deactivate'
-      ? `Se marcarán ${ids.length} ${ids.length === 1 ? 'cliente' : 'clientes'} como inactivos. ¿Desea confirmar la baja?`
-      : `Se actualizará el estado comercial de ${ids.length} ${ids.length === 1 ? 'cliente' : 'clientes'}. ¿Desea confirmar el cambio?`
-    if (!window.confirm(confirmText)) return
+    if (action === 'status' && (nextStatus === 'SUSPENDED' || nextStatus === 'INACTIVE') && !reason.trim()) {
+      setReasonError('Indique el motivo del cambio de estado.')
+      return
+    }
     setBulkBusy(true)
     try {
       const body = await apiClient.postJson('/api/v1/customers/bulk', {
-        action: action === 'deactivate' ? 'deactivate' : 'status',
+        action: 'status',
         ids,
-        status: action === 'status' ? nextStatus : undefined,
-        reason: action === 'deactivate' ? reason.trim() : undefined,
+        status: nextStatus,
+        reason: reason.trim() || undefined,
       })
-      const result = isBulk(body) ? body : { updated: [], failed: ids.map((id) => ({ id, message: 'Respuesta no reconocida' })) }
+      const result = isBulk(body) ? body : { updated: [], failed: ids.map((id) => ({ id, message: tx('Respuesta no reconocida') })) }
       if (result.failed.length === 0) setSelected(new Map())
       else setSelected((current) => {
         const next = new Map(current)
@@ -267,9 +334,9 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
       })
       setBulkOpen(false)
       setReloadKey((value) => value + 1)
-      setToast(result.failed.length === 0 ? `${result.updated.length} clientes actualizados.` : `${result.updated.length} actualizados y ${result.failed.length} no se pudieron actualizar.`)
+      setToast(result.failed.length === 0 ? tx('{v0} clientes actualizados.', { v0: result.updated.length }) : tx('{v0} actualizados y {v1} no se pudieron actualizar.', { v0: result.updated.length, v1: result.failed.length }))
     } catch (caught) {
-      setBulkError(caught instanceof ApiError ? caught.message : 'No se pudo completar la operación.')
+      setBulkError(caught instanceof ApiError ? caught.message : tx('No se pudo completar la operación.'))
     } finally {
       setBulkBusy(false)
     }
@@ -277,150 +344,151 @@ export function CustomersDirectory({ companies, canManage, notice, onCreate, onE
 
   const chosen = [...selected.values()]
   return (
-    <Workspace title="Clientes">
+    <Workspace title={tx('Clientes')}>
       <div className="hisp-customers">
         <CustomersModuleHeader section={section} onSection={onSection} />
         <header className="heading">
           <div>
-            <p className="sub">Fichas domésticas y corporativas de las empresas a las que tiene acceso. Los servicios se consultan desde cada ficha.</p>
+            <p className="sub">{tx('Fichas domésticas y corporativas de las empresas a las que tiene acceso. Los servicios se consultan desde cada ficha.')}</p>
           </div>
           <div className="heading-actions">
             <button ref={exportRef} type="button" className="btn export-btn" onClick={() => setExportOpen(true)}>
               <DownloadGlyph />
-              Exportar
+              {tx('Exportar')}
             </button>
-            {canManage ? <button type="button" className="btn primary" onClick={onCreate}>＋ Registrar cliente</button> : null}
+            {canManage ? <button type="button" className="btn primary" onClick={onCreate}>{tx('＋ Registrar cliente')}</button> : null}
           </div>
         </header>
         {loading && !data ? <div className="kpis">{Array.from({ length: 4 }, (_, index) => <div key={index} className="skeleton" />)}</div> : (
           <div className="kpis">
-            <Kpi kind="" overline="CARTERA COMERCIAL" label="Total de clientes" value={summary?.total} unit="clientes" left="Registros en el directorio" right="Vista general" />
-            <Kpi kind=" kpi-home" overline="SEGMENTO RESIDENCIAL" label="Clientes domésticos" value={summary?.domestic} total={summary?.total} unit="clientes" right="Residenciales" />
-            <Kpi kind=" kpi-business" overline="SEGMENTO EMPRESARIAL" label="Clientes corporativos" value={summary?.corporate} total={summary?.total} unit="clientes" right="Empresas y organizaciones" />
-            <Kpi kind=" kpi-active" overline="ESTADO COMERCIAL" label="Clientes activos" value={summary?.active} total={summary?.total} unit="clientes" right={summary ? `${summary.inactive} inactivos` : '—'} />
+            <Kpi kind="" overline="CARTERA COMERCIAL" label={tx('Total de clientes')} value={summary?.total} unit="clientes" left="Registros en el directorio" right="Vista general" />
+            <Kpi kind=" kpi-home" overline="SEGMENTO RESIDENCIAL" label={tx('Clientes domésticos')} value={summary?.domestic} total={summary?.total} unit="clientes" right="Residenciales" />
+            <Kpi kind=" kpi-business" overline="SEGMENTO EMPRESARIAL" label={tx('Clientes corporativos')} value={summary?.corporate} total={summary?.total} unit="clientes" right="Empresas y organizaciones" />
+            <Kpi kind=" kpi-active" overline="ESTADO COMERCIAL" label={tx('Clientes activos')} value={summary?.active} total={summary?.total} unit="clientes" right={summary ? tx('{v0} suspendidos · {v1} inactivos', { v0: summary.suspended ?? 0, v1: summary.inactive }) : '—'} />
           </div>
         )}
         <section className="card">
           <div className="card-head">
-            <div><div className="card-title">Directorio de clientes</div><div className="card-desc">Vista consolidada · Información organizada por ficha de cliente</div></div>
+            <div><div className="card-title">{tx('Directorio de clientes')}</div><div className="card-desc">{tx('Vista consolidada · Información organizada por ficha de cliente')}</div></div>
           </div>
           <div className="control-area">
             <div className="controls">
-              <label className="search"><span>⌕</span><input value={draftQuery} placeholder="Buscar por código, nombre, documento, teléfono o correo" onChange={(event) => setDraftQuery(event.target.value)} /></label>
-              <select value={type} onChange={(event) => { setType(event.target.value); setPage(1) }}><option value="">Todos los tipos</option><option value="DOMESTIC">Doméstico</option><option value="CORPORATE">Corporativo</option></select>
-              <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}><option value="">Todos los estados</option><option value="ACTIVE">Activo</option><option value="SUSPENDED">Suspendido</option><option value="INACTIVE">Inactivo</option></select>
-              {companies.length > 1 ? <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }}><option value="">Todas las empresas</option>{companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.legalName}</option>)}</select> : <span />}
-              <button type="button" className="tool-btn" onClick={reset}>↺ Limpiar</button>
+              <label className="search"><span>⌕</span><input value={draftQuery} placeholder={tx('Buscar por código, nombre, documento, teléfono o correo')} onChange={(event) => setDraftQuery(event.target.value)} /></label>
+              <select value={type} onChange={(event) => { setType(event.target.value); setPage(1) }}><option value="">{tx('Todos los tipos')}</option><option value="DOMESTIC">{tx('Doméstico')}</option><option value="CORPORATE">{tx('Corporativo')}</option></select>
+              <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}><option value="">{tx('Todos los estados')}</option><option value="ACTIVE">{tx('Activo')}</option><option value="SUSPENDED">{tx('Suspendido')}</option><option value="INACTIVE">{tx('Inactivo')}</option></select>
+              {companies.length > 1 ? <select value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1) }}><option value="">{tx('Todas las empresas')}</option>{companies.map((company) => <option key={company.companyId} value={company.companyId}>{company.legalName}</option>)}</select> : <span />}
+              <button type="button" className="tool-btn" onClick={reset}>{tx('↺ Limpiar')}</button>
             </div>
             <div className="filterline">
               <div className="tabs">
-                <Tab label="Todos" count={summary?.total} active={tab === ''} onClick={() => { setTab(''); setPage(1) }} />
-                <Tab label="Domésticos" count={summary?.domestic} active={tab === 'DOMESTIC'} onClick={() => { setTab('DOMESTIC'); setPage(1) }} />
-                <Tab label="Corporativos" count={summary?.corporate} active={tab === 'CORPORATE'} onClick={() => { setTab('CORPORATE'); setPage(1) }} />
-                <Tab label="Activos" count={summary?.active} active={tab === 'ACTIVE'} onClick={() => { setTab('ACTIVE'); setPage(1) }} />
+                <Tab label={tx('Todos')} count={summary?.total} active={tab === ''} onClick={() => { setTab(''); setPage(1) }} />
+                <Tab label={tx('Domésticos')} count={summary?.domestic} active={tab === 'DOMESTIC'} onClick={() => { setTab('DOMESTIC'); setPage(1) }} />
+                <Tab label={tx('Corporativos')} count={summary?.corporate} active={tab === 'CORPORATE'} onClick={() => { setTab('CORPORATE'); setPage(1) }} />
+                <Tab label={tx('Activos')} count={summary?.active} active={tab === 'ACTIVE'} onClick={() => { setTab('ACTIVE'); setPage(1) }} />
               </div>
               <div className="filter-meta">{data ? `${total} resultados` : ''}</div>
             </div>
           </div>
           <div className="table-tools">
-            <div className="left-tools"><label>Mostrar</label><select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option></select><label>registros</label></div>
+            <div className="left-tools"><label>{tx('Mostrar')}</label><select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option></select><label>registros</label></div>
             <div className="right-tools">
-              <div className="view-switch">
-                <button type="button" className={view === 'table' ? 'view-btn active' : 'view-btn'} title="Vista de tabla" aria-label="Vista de tabla" aria-pressed={view === 'table'} onClick={() => setView('table')}><TableIcon /></button>
-                <button type="button" className={view === 'cards' ? 'view-btn active' : 'view-btn'} title="Vista de bloques" aria-label="Vista de bloques" aria-pressed={view === 'cards'} onClick={() => setView('cards')}><BlocksIcon /></button>
-              </div>
               <div className="columns-pop">
-                <button type="button" className="tool-btn" onClick={() => setColumnsOpen((open) => !open)}>☷ Columnas</button>
-                {columnsOpen ? <div className="columns-menu open"><strong>Mostrar u ocultar columnas</strong>{COLUMNS.map(([key, label]) => <label key={key}><input type="checkbox" checked={visible.has(key)} disabled={key === 'code' || key === 'name'} onChange={(event) => setVisible((current) => { const next = new Set(current); if (event.target.checked) next.add(key); else next.delete(key); return next })} /> {label}</label>)}</div> : null}
+                <button type="button" className="tool-btn" onClick={() => setColumnsOpen((open) => !open)}>{tx('☷ Columnas')}</button>
+                {columnsOpen ? <div className="columns-menu open"><strong>{tx('Mostrar u ocultar columnas')}</strong>{COLUMNS.map(([key, label]) => <label key={key}><input type="checkbox" checked={visible.has(key)} disabled={key === 'code' || key === 'name'} onChange={(event) => setVisible((current) => { const next = new Set(current); if (event.target.checked) next.add(key); else next.delete(key); return next })} /> {tx(label)}</label>)}</div> : null}
               </div>
+              <ViewModeToggle listActive={view === 'table'} onList={() => setView('table')} onBlocks={() => setView('cards')} />
             </div>
           </div>
-          {selected.size > 0 ? <div className="bulk-bar visible"><div className="bulk-summary"><span className="bulk-count">{selected.size}</span><span>clientes seleccionados</span></div><div className="bulk-actions"><button type="button" className="bulk-clear" onClick={() => setSelected(new Map())}>Quitar selección</button><button type="button" className="bulk-open" onClick={() => setBulkOpen(true)}>Gestionar selección →</button></div></div> : null}
-          {notice ? <p className="empty" role="status">{notice}</p> : null}
-          {error ? <p className="empty error" role="alert">{error} <button type="button" className="text-action" onClick={() => setReloadKey((value) => value + 1)}>Reintentar</button></p> : null}
-          {directoryEmpty ? <div className="empty"><strong>Todavía no hay clientes</strong><p>La cartera autorizada no tiene fichas.</p>{canManage ? <button type="button" className="btn primary" onClick={onCreate}>Registrar primer cliente</button> : null}</div> : null}
-          {filteredEmpty ? <div className="empty"><strong>No se encontraron clientes con los filtros seleccionados.</strong>{status === 'SUSPENDED' || data?.statusAvailability === 'unavailable' ? <p>El estado suspendido no está definido en el modelo comercial.</p> : null}<button type="button" className="text-action" onClick={reset}>Limpiar filtros</button></div> : null}
-          {!error && !directoryEmpty && !filteredEmpty && view === 'cards' ? <div className="cards-view visible">{items.map((item) => <Card key={item.id} item={item} canManage={canManage} onOpen={() => void openDetail(item.id)} onEdit={() => onEdit(item.id)} />)}</div> : null}
+          {selected.size > 0 ? <div className="bulk-bar visible"><div className="bulk-summary"><span className="bulk-count">{selected.size}</span><span>{'clientes seleccionados'}</span></div><div className="bulk-actions"><button type="button" className="bulk-clear" onClick={() => setSelected(new Map())}>{tx('Quitar selección')}</button><button type="button" className="bulk-open" onClick={() => setBulkOpen(true)}>{tx('Gestionar selección →')}</button></div></div> : null}
+          {error ? <p className="empty error" role="alert">{error} <button type="button" className="text-action" onClick={() => setReloadKey((value) => value + 1)}>{tx('Reintentar')}</button></p> : null}
+          {directoryEmpty ? <div className="empty"><strong>{tx('Todavía no hay clientes')}</strong><p>{tx('La cartera autorizada no tiene fichas.')}</p>{canManage ? <button type="button" className="btn primary" onClick={onCreate}>{tx('Registrar primer cliente')}</button> : null}</div> : null}
+          {filteredEmpty ? <div className="empty"><strong>{tx('No se encontraron clientes')}</strong><p>{tx('Modifique la búsqueda o los filtros para ver otros resultados.')}</p><button type="button" className="text-action" onClick={reset}>{tx('Limpiar filtros')}</button></div> : null}
+          {!error && !directoryEmpty && !filteredEmpty && view === 'cards' ? <div className="cards-view visible">{items.map((item) => <Card key={item.id} item={item} canManage={canManage} canDelete={canDelete} onOpen={() => void
+  openDetail(item.id)} onEdit={() => onEdit(item.id)} onDelete={() => void
+  removeCustomer(item.id, item.displayName)} />)}</div> : null}
           {!error && !directoryEmpty && !filteredEmpty && view === 'table' ? (
-            <div className="table-scroll">
+            <div className={`table-scroll${menuId ? ' menu-open' : ''}`}>
               <table>
                 <thead><tr>
-                  <th className="sticky"><input type="checkbox" checked={allPage} ref={(node) => { if (node) node.indeterminate = somePage && !allPage }} aria-label="Seleccionar la página actual" onChange={(event) => togglePage(event.target.checked)} /></th>
-                  {COLUMNS.filter((column) => visible.has(column[0])).map((column) => <th key={column[0]} className={column[0] === 'code' ? 'sticky-2' : undefined}>{column[1]}</th>)}
+                  <th className="sticky"><input type="checkbox" checked={allPage} ref={(node) => { if (node) node.indeterminate = somePage && !allPage }} aria-label={tx('Seleccionar la página actual')} onChange={(event) => togglePage(event.target.checked)} /></th>
+                  {COLUMNS.filter((column) => visible.has(column[0])).map((column) => <th key={column[0]} className={column[0] === 'code' ? 'sticky-2' : undefined}>{tx(column[1])}</th>)}
                 </tr></thead>
                 <tbody>
                   {items.map((item) => (
                     <Fragment key={item.id}>
                       <tr className={selected.has(item.id) ? 'selected' : undefined}>
-                        <td className="sticky"><input type="checkbox" checked={selected.has(item.id)} aria-label={`Seleccionar ${item.code}`} onChange={() => toggle(item)} /></td>
-                        {COLUMNS.filter((column) => visible.has(column[0])).map((column) => <td key={column[0]} className={column[0] === 'code' ? 'sticky-2' : undefined}>{cell(item, column[0], { open: openRow === item.id, canManage, onOpen: () => void openDetail(item.id), onEdit: () => onEdit(item.id), onExpand: () => setOpenRow(openRow === item.id ? null : item.id), menu: menuId === item.id, menuPos, onMenu: (event) => { const rect = event.currentTarget.getBoundingClientRect(); const width = 168; const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)); const top = rect.bottom + 6 + 88 > window.innerHeight ? Math.max(8, rect.top - 88) : rect.bottom + 6; setMenuPos({ top, left }); setMenuId(menuId === item.id ? null : item.id) }, onDeactivate: () => { setMenuId(null); setSelected(new Map([[item.id, item]])); setAction('deactivate'); setBulkOpen(true) } })}</td>)}
+                        <td className="sticky"><input type="checkbox" checked={selected.has(item.id)} aria-label={tx('Seleccionar {v0}', { v0: item.code })} onChange={() => toggle(item)} /></td>
+                        {COLUMNS.filter((column) => visible.has(column[0])).map((column) => <td key={column[0]} className={column[0] === 'code' ? 'sticky-2' : column[0] === 'actions' ? 'actions-cell' : undefined}>{cell(item, column[0], { open: openRow === item.id, canManage, canDelete, onOpen: () => { setMenuId(null); void
+  openDetail(item.id) }, onEdit: () => onEdit(item.id), onExpand: () => setOpenRow(openRow === item.id ? null : item.id), menu: menuId === item.id, onMenu: (event) => { event.stopPropagation(); setMenuId(menuId === item.id ? null : item.id) }, onDeactivate: () => { setMenuId(null); setSelected(new Map([[item.id, item]])); setAction('status'); setBulkOpen(true) }, onDelete: () => { setMenuId(null); void
+  removeCustomer(item.id, item.displayName) } })}</td>)}
                       </tr>
-                      {openRow === item.id ? <tr className="expand-row"><td colSpan={visible.size + 1}><div className="detail-grid"><Field label="Dirección registrada" value={item.installationAddress} /><Field label="Empresa responsable" value={item.companyName} /><Field label="Servicio o plan" value={item.planName} /><Field label="Fecha de registro" value={formatDay(item.createdAt)} /></div></td></tr> : null}
+                      {openRow === item.id ? <tr className="expand-row"><td colSpan={visible.size + 1}><div className="detail-grid"><Field label={tx('Dirección registrada')} value={item.installationAddress} /><Field label={tx('Empresa responsable')} value={item.companyName} /><Field label={tx('Servicio o plan')} value={item.planName} /><Field label={tx('Fecha de registro')} value={formatDay(item.createdAt)} /></div></td></tr> : null}
                     </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : null}
-          <div className="foot"><span>Mostrando {from}–{to} de {total} registros</span><div className="pagination"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><button type="button" className="current">{page}</button><button type="button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>›</button></div></div>
+          <div className="foot"><span>{tx('Mostrando')} {from}–{to} de {total} registros</span><div className="pagination"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><button type="button" className="current">{page}</button><button type="button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>›</button></div></div>
         </section>
         {detail ? <>
           <div className="overlay" onClick={() => setDetail(null)} />
           <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-            <div className="drawer-top"><div><div className="drawer-kicker">FICHA INTEGRAL DEL CLIENTE</div><div className="drawer-title" id={titleId}>Detalle del cliente</div></div><button ref={closeRef} type="button" className="icon-btn" aria-label="Cerrar" onClick={() => setDetail(null)}>×</button></div>
+            <div className="drawer-top"><div><div className="drawer-kicker">{tx('FICHA INTEGRAL DEL CLIENTE')}</div><div className="drawer-title" id={titleId}>{tx('Detalle del cliente')}</div></div><button ref={closeRef} type="button" className="icon-btn" aria-label={tx('Cerrar')} onClick={() => setDetail(null)}>×</button></div>
             <div className="drawer-scroll">
-              <section className="profile-hero"><div className="profile-initial">{initials(detail.displayName)}</div><div><h2>{detail.displayName}</h2><p>{detail.code}</p><div className="cc-badges"><Badge value={typeLabel(detail.customerType)} /> <Badge value={detail.isActive ? 'Activo' : 'Inactivo'} /></div></div><div style={{ marginLeft: 'auto' }}><div>EMPRESA</div><b>{detail.companyName ?? companies.find((company) => company.companyId === detail.companyId)?.legalName ?? '—'}</b></div></section>
-              <Section title="Identificación" note="Información general"><Field label="Código" value={detail.code} /><Field label="Tipo de cliente" value={typeLabel(detail.customerType)} /><Field label="Documento" value={`${detail.documentType} ${detail.documentNumber}`} /><Field label="Nombre o razón social" value={detail.displayName} /></Section>
-              <Section title="Contacto" note="Datos registrados"><Field label="Teléfono" value={detail.phone} /><Field label="Correo electrónico" value={detail.email} />{detail.contacts.map((contact) => <Field key={contact.id} label={contact.role || 'Contacto'} value={[contact.name, contact.phone, contact.email].filter(Boolean).join(' · ')} />)}</Section>
-              <Section title="Dirección del servicio"><Field label="Departamento" value={detail.department} /><Field label="Provincia" value={detail.province} /><Field label="Distrito" value={detail.district} /><Field label="Dirección" value={detail.installationAddress} /><Field label="Zona" value={detail.zone} /><Field label="Coordenadas" value={detail.latitude && detail.longitude ? `${detail.latitude}, ${detail.longitude}` : null} /></Section>
-              <Section title="Ubicación y vivienda" note="Solo datos registrados" wide>
+              <section className="profile-hero"><div className="profile-initial">{initials(detail.displayName)}</div><div><h2>{detail.displayName}</h2><p>{detail.code}</p><div className="cc-badges"><Badge value={typeLabel(detail.customerType)} /> <Badge value={statusLabel(detail)} /></div></div><div style={{ marginLeft: 'auto' }}><div>{'EMPRESA'}</div><b>{detail.companyName ?? companies.find((company) => company.companyId === detail.companyId)?.legalName ?? '—'}</b></div></section>
+              <Section title={tx('Identificación')} note="Información general"><Field label={tx('Código')} value={detail.code} /><Field label={tx('Tipo de cliente')} value={typeLabel(detail.customerType)} /><Field label={tx('Documento')} value={`${detail.documentType} ${detail.documentNumber}`} /><Field label={tx('Nombre o razón social')} value={detail.displayName} /></Section>
+              <Section title={tx('Contacto')} note="Datos registrados"><Field label={tx('Teléfono')} value={detail.phone} /><Field label={tx('Correo electrónico')} value={detail.email} />{detail.contacts.map((contact) => <Field key={contact.id} label={contact.role || tx('Contacto')} value={[contact.name, contact.phone, contact.email].filter(Boolean).join(' · ')} />)}</Section>
+              <Section title={tx('Dirección del servicio')}><Field label={tx('Departamento')} value={detail.department} /><Field label={tx('Provincia')} value={detail.province} /><Field label={tx('Distrito')} value={detail.district} /><Field label={tx('Dirección')} value={detail.installationAddress} /><Field label={tx('Zona')} value={detail.zone} /><Field label={tx('Coordenadas')} value={detail.latitude && detail.longitude ? `${detail.latitude}, ${detail.longitude}` : null} /></Section>
+              <Section title={tx('Ubicación y vivienda')} note="Solo datos registrados" wide>
                 <div className="location-layout">
                   <div className="location-block">
-                    <p className="location-title">Ubicación del cliente</p>
-                    {detail.latitude && detail.longitude ? <SavedMap latitude={detail.latitude} longitude={detail.longitude} /> : <div className="map-box">Sin ubicación registrada</div>}
+                    <p className="location-title">{tx('Ubicación del cliente')}</p>
+                    {detail.latitude && detail.longitude ? <SavedMap latitude={detail.latitude} longitude={detail.longitude} /> : <div className="map-box">{tx('Sin ubicación registrada')}</div>}
                   </div>
                   <div className="location-block">
-                    <p className="location-title">Fotografía de la vivienda</p>
-                    <div className="photo-box">{photo ? <img src={photo} alt="Fotografía del domicilio" /> : 'Sin fotografía registrada'}</div>
+                    <p className="location-title">{tx('Fotografía de la vivienda')}</p>
+                    <div className="photo-box">{photo ? <img src={photo} alt={tx('Fotografía del domicilio')} /> : tx('Sin fotografía registrada')}</div>
                   </div>
                 </div>
               </Section>
-              <Section title="Servicios asociados" note="Relación comercial" wide>{renderServices(detail.id, async () => openDetail(detail.id), detail.services)}</Section>
-              <Section title="Información adicional"><Field label="Registro" value={formatStamp(detail.createdAt)} /><Field label="Actualización" value={formatStamp(detail.updatedAt)} /><Field label="Observaciones" value={detail.notes} /></Section>
+              <Section title={tx('Servicios asociados')} note="Relación comercial" wide>{renderServices(detail.id, async () => openDetail(detail.id), detail.services)}</Section>
+              <Section title={tx('Información adicional')}><Field label={tx('Registro')} value={formatStamp(detail.createdAt)} /><Field label={tx('Actualización')} value={formatStamp(detail.updatedAt)} /><Field label={tx('Observaciones')} value={detail.notes} /></Section>
             </div>
-            {canManage ? <div className="drawer-footer"><button type="button" className="btn primary" onClick={() => onEdit(detail.id)}>Editar ficha</button></div> : null}
+            {canManage || canDelete ? <div className="drawer-footer">{canDelete ? <button type="button" className="btn" onClick={() => void
+  removeCustomer(detail.id, detail.displayName)}>{tx('Eliminar')}</button> : null}{canManage ? <button type="button" className="btn primary" onClick={() => onEdit(detail.id)}>{tx('Editar ficha')}</button> : null}</div> : null}
           </aside>
         </> : null}
+        {dialog}
         {bulkOpen ? <div className="overlay strong bulk-overlay" onClick={(event) => { if (event.target === event.currentTarget && !bulkBusy) setBulkOpen(false) }} onKeyDown={(event) => { if (event.key === 'Escape' && !bulkBusy) setBulkOpen(false) }}>
           <section className="modal bulk-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
             <div className="modal-head bulk-head">
               <div>
-                <div className="bulk-kicker">GESTIÓN DE CARTERA</div>
-                <h2 className="modal-title" id={titleId}>Acciones para clientes seleccionados</h2>
-                <p className="bulk-desc">Elige una operación. Se aplicará únicamente a los registros seleccionados.</p>
+                <div className="bulk-kicker">{tx('GESTIÓN DE CARTERA')}</div>
+                <h2 className="modal-title" id={titleId}>{tx('Acciones para clientes seleccionados')}</h2>
+                <p className="bulk-desc">{tx('Elige una operación. Se aplicará únicamente a los registros seleccionados.')}</p>
               </div>
-              <button type="button" className="bulk-close" aria-label="Cerrar ventana" onClick={() => { if (!bulkBusy) setBulkOpen(false) }}>×</button>
+              <button type="button" className="bulk-close" aria-label={tx('Cerrar ventana')} onClick={() => { if (!bulkBusy) setBulkOpen(false) }}>×</button>
             </div>
             <div className="modal-body bulk-body">
               <div className="bulk-selection">
                 <strong>{chosen.length} {chosen.length === 1 ? 'cliente seleccionado' : 'clientes seleccionados'}</strong>
-                <p>{selectionNames(chosen)}</p>
               </div>
               <div className="option-grid">
-                <Option name="status" current={action} set={setAction} title="Cambiar estado comercial" text="Activar o desactivar los clientes seleccionados" />
-                <Option name="export" current={action} set={setAction} title="Exportar selección" text="Descargar únicamente los clientes marcados" />
-                <Option name="notify" current={action} set={setAction} title="Preparar notificación" text="Redactar un mensaje. No se envía" />
-                <Option name="deactivate" current={action} set={setAction} title="Acción" text="Marcar los registros como inactivos, sin eliminar fichas ni servicios" />
+                <Option name="status" current={action} set={setAction} title={tx('Cambiar estado comercial')} text="Activar, suspender o inactivar los clientes seleccionados" />
+                <Option name="export" current={action} set={setAction} title={tx('Exportar selección')} text="Descargar únicamente los clientes marcados" />
+                <Option name="notify" current={action} set={setAction} title={tx('Preparar notificación')} text="Enviar un mensaje de WhatsApp a los clientes seleccionados" />
               </div>
-              {action === 'status' ? <div className="field"><label htmlFor="bulk-status">Nuevo estado</label><select id="bulk-status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}><option value="ACTIVE">Activo</option><option value="SUSPENDED">Suspendido</option><option value="INACTIVE">Inactivo</option></select></div> : null}
-              {action === 'export' ? <div className="field"><label>Formato del archivo</label><div className="bulk-formats">{([['xlsx', 'Excel'], ['docx', 'Word'], ['pdf', 'PDF']] as const).map(([id, label]) => <label key={id} className={exportFormat === id ? 'bulk-format active' : 'bulk-format'}><input type="radio" name="bulk-export-format" checked={exportFormat === id} onChange={() => setExportFormat(id)} />{label}</label>)}</div></div> : null}
-              {action === 'notify' ? <div className="field"><label htmlFor="bulk-message">Mensaje de notificación</label><textarea id="bulk-message" value={message} maxLength={1000} onChange={(event) => { setMessage(event.target.value); setNotifyError(null) }} placeholder="Escribe el contenido de la notificación..." /><p className="card-desc">El mensaje solo se prepara. El envío requiere un proveedor autorizado.</p>{notifyError ? <p className="error" role="alert">{notifyError}</p> : null}</div> : null}
-              {action === 'deactivate' ? <div className="field"><label htmlFor="bulk-reason">Motivo de la baja (obligatorio)</label><p className="card-desc">Esta acción marcará los clientes seleccionados como inactivos. No se eliminarán sus fichas ni sus servicios.</p><textarea id="bulk-reason" value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); setReasonError(null) }} />{reasonError ? <p className="error" role="alert">{reasonError}</p> : null}</div> : null}
+              {action === 'status' ? <div className="field"><label htmlFor="bulk-status">{tx('Nuevo estado')}</label><select id="bulk-status" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}><option value="ACTIVE">{tx('Activo')}</option><option value="SUSPENDED">{tx('Suspendido')}</option><option value="INACTIVE">{tx('Inactivo')}</option></select></div> : null}
+              {action === 'status' && (nextStatus === 'SUSPENDED' || nextStatus === 'INACTIVE') ? <div className="field"><label htmlFor="bulk-reason">{tx('Motivo del cambio (obligatorio)')}</label><textarea id="bulk-reason" value={reason} maxLength={500} onChange={(event) => { setReason(event.target.value); setReasonError(null) }} />{reasonError ? <p className="error" role="alert">{reasonError}</p> : null}</div> : null}
+              {action === 'export' ? <div className="field"><label>{tx('Formato del archivo')}</label><div className="bulk-formats">{([['xlsx', 'Excel'], ['docx', 'Word'], ['pdf', 'PDF']] as const).map(([id, label]) => <label key={id} className={exportFormat === id ? 'bulk-format active' : 'bulk-format'}><input type="radio" name="bulk-export-format" checked={exportFormat === id} onChange={() => setExportFormat(id)} />{label}</label>)}</div></div> : null}
+              {action === 'notify' ? <div className="field"><label htmlFor="bulk-sender">{tx('Remitente de WhatsApp')}</label><select id="bulk-sender" value={senderId} onChange={(event) => setSenderId(event.target.value)}><option value="">{tx('Seleccione un remitente conectado')}</option>{senders.map((sender) => <option key={sender.id} value={sender.id} disabled={!sender.selectable}>{sender.label}{sender.phoneMasked ? ` · ${sender.phoneMasked}` : ''}{sender.selectable ? '' : tx(' · no disponible')}</option>)}</select><label htmlFor="bulk-message">{tx('Mensaje de notificación')}</label><textarea id="bulk-message" value={message} maxLength={1000} onChange={(event) => { setMessage(event.target.value); setNotifyError(null) }} placeholder={tx('Escribe el contenido de la notificación...')} /><p className="card-desc">{chosen.length} {chosen.length === 1 ? tx('destinatario recibirá') : tx('destinatarios recibirán')} {tx('el mensaje con el teléfono registrado en su ficha.')}</p>{notifyError ? <p className="error" role="alert">{notifyError}</p> : null}{notifyResult ? <div className="notify-result"><p>{tx('Enviados:')} {notifyResult.sent} {tx('· Fallidos:')} {notifyResult.failed}</p>{notifyResult.items.map((item) => <p key={item.customerId}>{item.customerName} · {item.status === 'SENT' ? tx('Enviado') : item.errorMessage || tx('Fallido')}</p>)}</div> : null}</div> : null}
               {bulkError ? <p className="error" role="alert">{bulkError}</p> : null}
             </div>
             <div className="modal-foot bulk-foot">
-              <button type="button" className="btn" disabled={bulkBusy} onClick={() => setBulkOpen(false)}>Cancelar</button>
-              <button type="button" className="bulk-confirm" disabled={bulkBusy} onClick={() => void applyBulk()}>{bulkBusy ? 'Procesando…' : action === 'export' ? 'Exportar selección' : action === 'notify' ? 'Preparar mensaje' : action === 'deactivate' ? 'Confirmar baja' : 'Confirmar cambio'}</button>
+              <button type="button" className="btn" disabled={bulkBusy} onClick={() => setBulkOpen(false)}>{tx('Cancelar')}</button>
+              <button type="button" className="bulk-confirm" disabled={bulkBusy || (action === 'notify' && Boolean(notifyResult))} onClick={() => void
+  applyBulk()}>{bulkBusy ? tx('Procesando…') : action === 'export' ? tx('Exportar selección') : action === 'notify' ? tx('Enviar por WhatsApp') : tx('Confirmar cambio')}</button>
             </div>
           </section>
         </div> : null}
@@ -445,7 +513,7 @@ function Kpi({ kind, overline, label, value, total, unit, left, right }: { kind:
   const known = typeof value === 'number'
   const share =
     known && typeof total === 'number' && total > 0
-      ? `${((value / total) * 100).toFixed(1)}% de la cartera`
+      ? tx('{v0}% de la cartera', { v0: ((value / total) * 100).toFixed(1) })
       : known && total === 0
         ? '0% de la cartera'
         : left ?? '—'
@@ -476,49 +544,50 @@ function Tab({ label, count, active, onClick }: { label: string; count?: number;
   return <button type="button" className={active ? 'tab active' : 'tab'} onClick={onClick}>{label} <em>{count ?? '—'}</em></button>
 }
 
-function Card({ item, canManage, onOpen, onEdit }: { item: Item; canManage: boolean; onOpen: () => void; onEdit: () => void }) {
-  return <article className="client-card"><div className="cc-head"><div className="cc-avatar">{initials(item.displayName)}</div><div><div className="cc-name">{item.displayName}</div><div className="cc-code">{item.code} · {item.documentType} {item.documentNumber}</div></div></div><div className="cc-badges"><Badge value={typeLabel(item.customerType)} /><Badge value={item.isActive ? 'Activo' : 'Inactivo'} /></div><div className="cc-data"><Field label="Teléfono" value={item.phone} /><Field label="Distrito" value={item.district} /><Field label="Correo" value={item.email} /><Field label="Servicio" value={item.planName} /></div><div className="cc-actions"><span className="cc-company">{item.companyName ?? '—'}</span><span className="cc-buttons"><button type="button" className="btn primary" onClick={onOpen}>Ver ficha completa</button>{canManage ? <button type="button" className="btn" onClick={onEdit}>Editar</button> : null}</span></div></article>
+function Card({ item, canManage, canDelete, onOpen, onEdit, onDelete }: { item: Item; canManage: boolean; canDelete: boolean; onOpen: () => void; onEdit: () => void; onDelete: () => void }) {
+  return <article className="client-card"><div className="cc-head"><div className="cc-avatar">{initials(item.displayName)}</div><div><div className="cc-name">{item.displayName}</div><div className="cc-code">{item.code} · {item.documentType} {item.documentNumber}</div></div></div><div className="cc-badges"><Badge value={typeLabel(item.customerType)} /><Badge value={statusLabel(item)} /></div><div className="cc-data"><Field label={tx('Teléfono')} value={item.phone} /><Field label={tx('Distrito')} value={item.district} /><Field label={tx('Correo')} value={item.email} /><Field label={tx('Servicio')} value={item.planName} /></div><div className="cc-actions"><span className="cc-company">{item.companyName ?? '—'}</span><span className="cc-buttons"><button type="button" className="btn primary" onClick={onOpen}>{tx('Ver ficha completa')}</button>{canManage ? <button type="button" className="btn" onClick={onEdit}>{tx('Editar')}</button> : null}{canDelete ? <button type="button" className="btn" onClick={onDelete}>{tx('Eliminar')}</button> : null}</span></div></article>
 }
 
-function cell(item: Item, key: string, actions: { open: boolean; canManage: boolean; onOpen: () => void; onEdit: () => void; onExpand: () => void; menu: boolean; menuPos: { top: number; left: number } | null; onMenu: (event: MouseEvent<HTMLButtonElement>) => void; onDeactivate: () => void }) {
-  if (key === 'code') return <button type="button" className="text-action code" onClick={actions.onOpen}>{item.code}</button>
-  if (key === 'name') return <div className="client"><div className="avatar">{initials(item.displayName)}</div><div><b>{item.displayName}</b><small>{item.customerType === 'CORPORATE' ? 'Cliente corporativo' : 'Cliente residencial'}</small></div></div>
-  if (key === 'type') return <Badge value={typeLabel(item.customerType)} />
-  if (key === 'document') return `${item.documentType} · ${item.documentNumber}`
-  if (key === 'status') return <Badge value={item.isActive ? 'Activo' : 'Inactivo'} />
-  if (key === 'phone') return item.phone || '—'
-  if (key === 'email') return item.email
-  if (key === 'company') return item.companyName || '—'
-  if (key === 'district') return item.district || '—'
-  if (key === 'address') return item.installationAddress || '—'
-  if (key === 'plan') return item.planName || '—'
-  if (key === 'created') return formatDay(item.createdAt)
-  return <div className="actions"><button type="button" className="icon-btn" title="Vista rápida" onClick={actions.onExpand}>{actions.open ? '⌃' : '⌄'}</button>{actions.canManage ? <button type="button" className="icon-btn" title="Editar" onClick={actions.onEdit}>✎</button> : null}<button type="button" className="icon-btn" title="Más opciones" data-row-menu="" onClick={actions.onMenu}>⋯</button>{actions.menu && actions.menuPos ? createPortal(<div className="menu menu-portal" style={{ top: actions.menuPos.top, left: actions.menuPos.left }}><button type="button" onClick={actions.onOpen}>Ver ficha</button>{actions.canManage ? <button type="button" onClick={actions.onDeactivate}>Acción</button> : null}</div>, document.body) : null}</div>
+function cell(item: Item, key: string, actions: { open: boolean; canManage: boolean; canDelete: boolean; onOpen: () => void; onEdit: () => void; onExpand: () => void; menu: boolean; onMenu: (event: MouseEvent<HTMLButtonElement>) => void; onDeactivate: () => void; onDelete: () => void }) {
+  if (key === 'code')
+  return <button type="button" className="text-action code" onClick={actions.onOpen}>{item.code}</button>
+  if (key === 'name')
+  return <div className="client"><div className="avatar">{initials(item.displayName)}</div><div><b>{item.displayName}</b><small>{item.customerType === 'CORPORATE' ? tx('Cliente corporativo') : tx('Cliente residencial')}</small></div></div>
+  if (key === 'type')
+  return <Badge value={typeLabel(item.customerType)} />
+  if (key === 'document')
+  return `${item.documentType} · ${item.documentNumber}`
+  if (key === 'status')
+  return <Badge value={statusLabel(item)} />
+  if (key === 'phone')
+  return item.phone || '—'
+  if (key === 'email')
+  return item.email
+  if (key === 'company')
+  return item.companyName || '—'
+  if (key === 'district')
+  return item.district || '—'
+  if (key === 'address')
+  return item.installationAddress || '—'
+  if (key === 'plan')
+  return item.planName || '—'
+  if (key === 'created')
+  return formatDay(item.createdAt)
+  return <div className="actions"><button type="button" className="icon-btn" title={tx('Vista rápida')} onClick={actions.onExpand}>{actions.open ? '⌃' : '⌄'}</button>{actions.canManage ? <button type="button" className="icon-btn" title={tx('Editar')} onClick={actions.onEdit}>✎</button> : null}<span className="menu-anchor"><button type="button" className="icon-btn" title={tx('Más opciones')} data-row-menu="" aria-expanded={actions.menu} onClick={actions.onMenu}>⋯</button>{actions.menu ? <div className="menu" role="menu"><button type="button" onClick={actions.onOpen}>{tx('Ver ficha')}</button>{actions.canManage ? <button type="button" onClick={actions.onDeactivate}>{tx('Cambiar estado comercial')}</button> : null}{actions.canDelete ? <button type="button" onClick={actions.onDelete}>{tx('Eliminar')}</button> : null}</div> : null}</span></div>
 }
 
 function Section({ title, note, children, wide = false }: { title: string; note?: string; children: ReactNode; wide?: boolean }) {
   return <section className="drawer-section"><div className="cc-actions"><b>{title}</b><span className="card-desc">{note}</span></div><div className={wide ? 'info-grid wide' : 'info-grid'}>{children}</div></section>
 }
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
-  return <div className="info-item"><label>{label}</label><b>{value || 'No registrado'}</b></div>
+  return <div className="info-item"><label>{label}</label><b>{value || tx('No registrado')}</b></div>
 }
 function Badge({ value }: { value: string }) {
-  const kind = value === 'Doméstico' ? 'dom' : value === 'Corporativo' ? 'corp' : value === 'Activo' ? 'active' : 'inactive'
+  const kind = value === 'Doméstico' ? 'dom' : value === 'Corporativo' ? 'corp' : value === 'Activo' ? 'active' : value === 'Suspendido' ? 'suspended' : 'inactive'
   return <span className={`badge ${kind}`}>{value}</span>
 }
-function Option({ name, current, set, title, text }: { name: 'status' | 'export' | 'notify' | 'deactivate'; current: string; set: (value: 'status' | 'export' | 'notify' | 'deactivate') => void; title: string; text: string }) {
+function Option({ name, current, set, title, text }: { name: 'status' | 'export' | 'notify'; current: string; set: (value: 'status' | 'export' | 'notify') => void; title: string; text: string }) {
   return <label className={current === name ? 'option active' : 'option'}><input type="radio" name="bulk-action" checked={current === name} onChange={() => set(name)} /><span><b>{title}</b><small>{text}</small></span></label>
-}
-function selectionNames(rows: Array<{ displayName: string }>) {
-  if (rows.length === 0) return ''
-  if (rows.length <= 3) return rows.map((item) => item.displayName).join(' · ')
-  return `${rows.slice(0, 3).map((item) => item.displayName).join(' · ')} y ${rows.length - 3} más`
-}
-function TableIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" /></svg>
-}
-function BlocksIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /><rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
 }
 function SavedMap({ latitude, longitude }: { latitude: string; longitude: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -531,7 +600,8 @@ function SavedMap({ latitude, longitude }: { latitude: string; longitude: string
       setFailed(true)
       return
     }
-    void loadGoogleMapsApi().then(() => {
+    void
+  loadGoogleMapsApi().then(() => {
       if (cancelled || !ref.current) return
       const maps = getGoogleMapsApi()
       if (!maps) { setFailed(true); return }
@@ -540,7 +610,8 @@ function SavedMap({ latitude, longitude }: { latitude: string; longitude: string
     }).catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [latitude, longitude])
-  if (failed) return <div className="map-box">Sin ubicación registrada</div>
+  if (failed)
+  return <div className="map-box">{tx('Sin ubicación registrada')}</div>
   return <div ref={ref} className="map-canvas-detail" />
 }
 function DownloadGlyph() {
@@ -552,11 +623,20 @@ function DownloadGlyph() {
     </svg>
   )
 }
-function typeLabel(value: string) { return value === 'CORPORATE' ? 'Corporativo' : 'Doméstico' }
+function typeLabel(value: string) { return value === 'CORPORATE' ? tx('Corporativo') : tx('Doméstico') }
+function statusLabel(item: { commercialStatus?: string; isActive: boolean }) {
+  if (item.commercialStatus === 'SUSPENDED')
+  return tx('Suspendido')
+  if (item.commercialStatus === 'INACTIVE' || (!item.commercialStatus && !item.isActive))
+  return tx('Inactivo')
+  return tx('Activo')
+}
 function initials(name: string) { return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'CL' }
-function formatDay(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' }).format(date) }
-function formatStamp(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-PE', { timeZone: 'America/Lima' }) }
+function formatDay(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('es-PE', { timeZone: platformTimeZone() }).format(date) }
+function formatStamp(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('es-PE', { timeZone: platformTimeZone() }) }
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null }
 function isPage(value: unknown): value is PageData { return isRecord(value) && Array.isArray(value.items) && isRecord(value.summary) && typeof value.total === 'number' }
 function isDetail(value: unknown): value is Detail { return isRecord(value) && typeof value.id === 'string' && typeof value.displayName === 'string' && Array.isArray(value.services) }
 function isBulk(value: unknown): value is { updated: string[]; failed: Array<{ id: string; message: string }> } { return isRecord(value) && Array.isArray(value.updated) && Array.isArray(value.failed) }
+function isSender(value: unknown): value is WhatsAppSender { return isRecord(value) && typeof value.id === 'string' && typeof value.label === 'string' && typeof value.selectable === 'boolean' }
+function isNotify(value: unknown): value is NotifyResult { return isRecord(value) && typeof value.sent === 'number' && typeof value.failed === 'number' && Array.isArray(value.items) }

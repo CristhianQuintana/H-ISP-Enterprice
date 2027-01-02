@@ -8,7 +8,9 @@ export async function configureSecurity(
   config: AppConfig,
 ): Promise<void> {
   const fastify = app.getHttpAdapter().getInstance();
-  const healthPrefix = `/${config.apiPrefix}/${config.apiVersion}/health`;
+  const apiRoot = `/${config.apiPrefix}/${config.apiVersion}`;
+  const healthPrefix = `${apiRoot}/health`;
+  const sessionPath = `${apiRoot}/auth/session`;
 
   await fastify.register(helmet, {
     contentSecurityPolicy: false,
@@ -20,7 +22,7 @@ export async function configureSecurity(
     timeWindow: config.rateLimitWindowSeconds * 1_000,
     allowList: (request) => {
       const path = request.url.split('?')[0] ?? '';
-      return path.startsWith(healthPrefix);
+      return path.startsWith(healthPrefix) || path === sessionPath;
     },
   });
 
@@ -28,6 +30,6 @@ export async function configureSecurity(
     origin: config.corsOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token', 'x-csrf-token'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token', 'x-csrf-token', 'X-Hisp-Client', 'x-hisp-client'],
   });
 }
